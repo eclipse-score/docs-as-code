@@ -611,18 +611,21 @@ def _docs_bundle_impl(ctx):
             repository = ctx.label.workspace_name,
         ))
     for index, child in enumerate(ctx.attr.bundles):
-        entries.extend([
-            _rebase_bundle_entry(
-                entry,
-                ctx.attr.bundle_mount_ats[index],
-                ctx.attr.bundle_attach_tos[index],
-                ctx.attr.bundle_toctree_indices[index],
-            )
-            for entry in _entries_visible_through(ctx, child)
-        ])
-        child_source_files.append(child[DefaultInfo].files)
-        child_external_runfiles.append(child[DocsBundleInfo].external_runfiles)
-        sourcelinks.extend(_sourcelinks_visible_through(ctx, child))
+        if DocsBundleInfo in child:
+            entries.extend([
+                _rebase_bundle_entry(
+                    entry,
+                    ctx.attr.bundle_mount_ats[index],
+                    ctx.attr.bundle_attach_tos[index],
+                    ctx.attr.bundle_toctree_indices[index],
+                )
+                for entry in _entries_visible_through(ctx, child)
+            ])
+            child_source_files.append(child[DefaultInfo].files)
+            child_external_runfiles.append(child[DocsBundleInfo].external_runfiles)
+            sourcelinks.extend(_sourcelinks_visible_through(ctx, child))
+        elif child[DefaultInfo].files_to_run.executable != None:
+            fail("%s is an executable and can not be mounted. `bundles` takes a docs_bundle or file target." % child.label)
 
     _ensure_unique_entries(entries)
     all_source_files = depset(
@@ -637,6 +640,7 @@ def _docs_bundle_impl(ctx):
         transitive = [own_data] + [
             child[DocsBundleInfo].data
             for child in ctx.attr.bundles
+            if DocsBundleInfo in child
         ],
     )
 
@@ -713,7 +717,7 @@ _docs_bundle = rule(
         # The semantic Sphinx project name can differ from this rule's target
         # name when an internal sibling provider represents a public bundle.
         "project_name": attr.string(default = ""),
-        "bundles": attr.label_list(providers = [DocsBundleInfo]),
+        "bundles": attr.label_list(allow_files = True),
         "bundle_mount_ats": attr.string_list(),
         "bundle_attach_tos": attr.string_list(),
         "bundle_toctree_indices": attr.int_list(),

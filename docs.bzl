@@ -324,7 +324,8 @@ def _declare_docs_bundle(
         with a mounted bundle.
       entry_doc: bundle-relative docname attached when this bundle is mounted.
         Defaults to `index`.
-      bundles: nested bundles to compose, each a dict
+      bundles: nested bundles to compose, each a dict. Bundles may also be a
+        plain file target(filegroup, genrule, ...). It's files then become assets.
         {
             "bundle": <docs_bundle label>,
             "mount_at": <where it shall me mounted>,
@@ -710,7 +711,9 @@ def docs(
       metamodel: Optional label to a metamodel.yaml file. When set, the extension loads this
                  file instead of the default metamodel shipped with score_metamodel.
       bundles: List of placement dicts describing documentation bundles to overlay
-              into this documentation's source tree. Each entry is a dict
+              into this documentation's source tree. Bundles may also be a plain file target (filegroup, genrule, ...).
+              It's files then become assets.
+              Each entry is a dict
                 {
                     "bundle": <docs_bundle label>,
                     "mount_at": <where it shall me mounted>,
