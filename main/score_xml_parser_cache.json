@@ -576,6 +576,18 @@
     "url": ""
   },
   {
+    "name": "test_rules_file_based__test_rst_files[options/test_req_testlink.rst]",
+    "file": "src/extensions/score_metamodel/tests/rst/options/test_req_testlink.rst",
+    "line": 15,
+    "need": "tool_req__docs_test_link_testcase[version==1]",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": ""
+  },
+  {
     "name": "test_rules_file_based__test_rst_files[options/test_doc_tool_attrs.rst]",
     "file": "src/extensions/score_metamodel/tests/rst/options/test_doc_tool_attrs.rst",
     "line": 16,
@@ -879,6 +891,18 @@
     "name": "test_source_code_link_integration__test_source_link_integration_ok[reports]",
     "file": "src/extensions/score_source_code_linker/tests/test_source_code_link_integration.py",
     "line": 554,
+    "need": "tool_req__docs_test_link_testcase",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "test_source_code_link_integration__test_source_link_integration_ok[reports]",
+    "file": "src/extensions/score_source_code_linker/tests/test_source_code_link_integration.py",
+    "line": 554,
     "need": "potential_tool_malfunction__docs_as_code__m8",
     "verify_type": "fully",
     "result": "passed",
@@ -893,6 +917,18 @@
     "line": 554,
     "need": "potential_tool_malfunction__docs_as_code__m9",
     "verify_type": "fully",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "test_source_code_link_integration__test_source_link_integration_ok[cache]",
+    "file": "src/extensions/score_source_code_linker/tests/test_source_code_link_integration.py",
+    "line": 554,
+    "need": "tool_req__docs_test_link_testcase",
+    "verify_type": "partially",
     "result": "passed",
     "result_text": "",
     "repo_name": "score_docs_as_code",
@@ -950,7 +986,7 @@
   {
     "name": "test_xml_parser__test_read_test_xml_file",
     "file": "src/extensions/score_source_code_linker/tests/test_xml_parser.py",
-    "line": 300,
+    "line": 301,
     "need": "potential_tool_malfunction__docs_as_code__m5",
     "verify_type": "fully",
     "result": "passed",
@@ -962,7 +998,7 @@
   {
     "name": "test_xml_parser__test_read_test_xml_file",
     "file": "src/extensions/score_source_code_linker/tests/test_xml_parser.py",
-    "line": 300,
+    "line": 301,
     "need": "potential_tool_malfunction__docs_as_code__m6",
     "verify_type": "fully",
     "result": "passed",
