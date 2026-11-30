@@ -50,6 +50,18 @@ def dirname(path):
     idx = path.rfind("/")
     return "" if idx < 0 else path[:idx]
 
+def get_relative_path(target_repo, target_package, short_path):
+    target_repo_pre = "../" + target_repo + "/" if target_repo != "" else ""
+    target_package_pre = target_package + "/" if target_package != "" else ""
+    prefix = target_repo_pre + target_package_pre
+    if target_repo == "":
+        if short_path.startswith("../"):
+            return (None, "File can not be from another repo")
+    if short_path.startswith(prefix):
+        return short_path.removeprefix(prefix), None
+    else:
+        return (None, "file outside the package")
+
 def glob_doc_sources(prefix):
     """Return glob patterns for documentation sources below ``prefix``."""
     extensions = [

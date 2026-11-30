@@ -14,7 +14,7 @@
 
 load("@bazel_skylib//lib:partial.bzl", "partial")
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts", "unittest")
-load("//:bzl/basics.bzl", "join_path")
+load("//:bzl/basics.bzl", "get_relative_path", "join_path")
 
 def _join_path_test_impl(ctx):
     """Check path joining and normalization at the Starlark level."""
@@ -40,6 +40,40 @@ def _join_path_test_impl(ctx):
     return unittest.end(env)
 
 join_path_test = unittest.make(_join_path_test_impl)
+
+def _get_relative_path_test_impl(ctx):
+    """Check the package-relative path of a file, or why it is outside."""
+    env = unittest.begin(ctx)
+
+    outside = (None, "file outside the package")
+    other_repo = (None, "File can not be from another repo")
+
+    # Each tuple contains ``target_repo``, ``target_package``, ``short_path``,
+    # and the expected ``(path, reason)`` pair.
+    cases = [
+        # Checked-in file, generated file and folder output have the same shape.
+        ("", "pkg", "pkg/assets/a.txt", ("assets/a.txt", None)),
+        ("", "pkg", "pkg/gen/g.txt", ("gen/g.txt", None)),
+        ("", "pkg", "pkg/html", ("html", None)),
+        ("", "", "a.txt", ("a.txt", None)),
+        ("repo+", "", "../repo+/a.txt", ("a.txt", None)),
+        ("repo+", "pkg", "../repo+/pkg/a.txt", ("a.txt", None)),
+        # A package name that is only a prefix of another folder.
+        ("", "pkg", "pkg2/a.txt", outside),
+        ("", "pkg", "other/a.txt", outside),
+        ("repo+", "pkg", "../repo+/other/a.txt", outside),
+        ("repo+", "", "pkg/a.txt", outside),
+        ("", "", "../repo+/a.txt", other_repo),
+    ]
+    for target_repo, target_package, short_path, expected in cases:
+        asserts.equals(
+            env,
+            expected,
+            get_relative_path(target_repo, target_package, short_path),
+        )
+    return unittest.end(env)
+
+get_relative_path_test = unittest.make(_get_relative_path_test_impl)
 
 def _join_path_none_none_target_impl(ctx):
     """Invoke the invalid input so the analysis test can inspect its failure."""
@@ -72,6 +106,7 @@ def basics_test_suite(name):
     unittest.suite(
         name,
         join_path_test,
+        get_relative_path_test,
         partial.make(
             join_path_none_none_test,
             target_under_test = ":" + name + "_none_none_target",
