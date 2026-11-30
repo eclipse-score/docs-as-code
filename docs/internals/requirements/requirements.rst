@@ -1237,14 +1237,14 @@ is described in the platform.
 
 .. tool_req:: Safety Analysis Sufficient Check
   :id: tool_req__docs_saf_attrs_sufficient_check
-  :implemented: NO
+  :implemented: YES
   :version: 1
   :tags: Safety Analysis
   :satisfies: gd_req__saf_attr_sufficient[version==1]
   :parent_covered: YES
 
   Docs-As-Code shall ensure needs of type :need:`tool_req__docs_saf_types` with
-  `sufficient` == `yes` have a `mitigated_by` entry.
+  `status` == `valid` and `sufficient` == `yes` have a `mitigated_by` entry.
 
 
 .. tool_req:: Safety Analysis Mandatory Content
@@ -1288,6 +1288,10 @@ is described in the platform.
      comp_saf_fmea  comp_arc_dyn, comp_arc_sta
      =============  ==========================
 
+  .. note::
+
+     To enable migration for :need:`gd_req__saf_linkage_check` v3,
+     the "plat_saf_dfa" link is only optional for now.
 
 
 .. tool_req:: FMEA: fault id attribute
