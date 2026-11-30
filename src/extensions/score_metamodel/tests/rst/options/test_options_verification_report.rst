@@ -150,14 +150,14 @@
    :belongs_to: mod__verification_module
    :expect: mod_vrep__verification__bad_security.security (MAYBE): does not follow pattern
 
-.. mod_ver_report:: Verification Report Invalid Status
+.. mod_ver_report:: Verification Report Draft Status Is Bypassed
    :id: mod_vrep__verification__bad_status
    :safety: ASIL_B
    :security: YES
    :status: draft
    :verification_method: test
    :belongs_to: mod__verification_module
-   :expect: mod_vrep__verification__bad_status.status (draft): does not follow pattern
+   :expect_not: mod_vrep__verification__bad_status.status (draft): does not follow pattern
 
 
 .. Invalid coverage percentage value in module verification report

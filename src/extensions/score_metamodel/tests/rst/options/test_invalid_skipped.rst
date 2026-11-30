@@ -15,11 +15,13 @@
 
 .. test_metadata:: Invalid Needs are skipped and not tested
    :id: test_metadata__invalid_needs_skipped
-   :fully_verifies_list: tool_req__docs_common_attr_status_invalid[version==1]
+   :fully_verifies_list:
+     tool_req__docs_common_attr_status_invalid[version==1],
+     tool_req__docs_common_attr_status_draft[version==1]
    :test_type: requirements_based
    :derivation_technique: requirements_based
 
-   Test that invalid needs are skipped and are not checked
+   Test that invalid and draft needs are skipped and are not checked.
 
 
 
@@ -153,6 +155,31 @@
    The parent is invalid, but still visible to the graph check.
 
 
+.. Draft parent: draft needs stay part of the graph, so a valid child is still checked against them.
+
+.. feat_req:: Draft ASIL_B parent requirement
+   :id: feat_req__options__asil_parent_draft
+   :reqtype: Functional
+   :safety: ASIL_B
+   :status: draft
+   :security: NO
+   :valid_from: v1.0
+
+   Draft ASIL_B parent requirement.
+
+.. comp_req:: QM requirement derived from a draft ASIL_B requirement
+   :id: comp_req__options__qm_from_draft_parent
+   :reqtype: Functional
+   :safety: QM
+   :status: valid
+   :security: NO
+   :satisfied_by: comp__options_inv_target
+   :derived_from: feat_req__options__asil_parent_draft
+   :expect: comp_req__options__qm_from_draft_parent: Parent need `feat_req__options__asil_parent_draft` does not fulfill condition `safety == QM`. Explanation: QM requirements cannot be derived from ASIL requirements.
+
+   The parent is draft, but still visible to the graph check.
+
+
 .. An invalid need that violates every check above must not produce any warning.
 .. Every metamodel warning starts with the need id, so `expect_not` on the id catches all of them.
 
@@ -164,3 +191,15 @@
    :satisfied_by: comp__options_inv_target
    :derived_from: comp__options_inv_target, feat_req__options__asil_parent
    :expect_not: comp_req__options__all_checks_violated_invalid
+
+
+.. A draft need that violates every check above must not produce any warning.
+
+.. comp_req:: The draft component shall do everything wrong
+   :id: comp_req__options__all_checks_violated_draft
+   :safety: QM
+   :status: draft
+   :security: MAYBE
+   :satisfied_by: comp__options_inv_target
+   :derived_from: comp__options_inv_target, feat_req__options__asil_parent
+   :expect_not: comp_req__options__all_checks_violated_draft

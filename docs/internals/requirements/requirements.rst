@@ -274,6 +274,21 @@ This section provides an overview of current process requirements and their clar
   Findings on a valid need that links to an invalid need shall still be reported.
 
 
+.. tool_req:: Status: skip checks for draft needs
+  :id: tool_req__docs_common_attr_status_draft
+  :tags: Common Attributes
+  :implemented: YES
+  :version: 1
+  :satisfies:
+    gd_req__saf_attr_status[version==2],
+  :parent_covered: YES
+
+  Docs-as-Code shall not report any check findings for needs with ``status == draft``.
+
+  Needs with ``status == draft`` shall stay visible to the checks of other needs.
+  Findings on a valid need that links to a draft need shall still be reported.
+
+
 
 ----------
 Versioning

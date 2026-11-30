@@ -152,7 +152,7 @@
    :version: 1
    :status: draft
    :safety: QM
-   :expect: doc__attr_missing: is missing required attribute: `security`., doc__attr_missing: is missing required link: `realizes`.
+   :expect_not: doc__attr_missing: is missing required attribute: `security`., doc__attr_missing: is missing required link: `realizes`.
 
 .. document:: Generic Document With Invalid Realizes Target
    :id: doc__attr_bad_realizes

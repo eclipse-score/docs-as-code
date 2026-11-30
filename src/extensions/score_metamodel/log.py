@@ -108,9 +108,10 @@ class CheckLogger:
         category: str = "metamodel",
     ):
         # req-Id: tool_req__docs_common_attr_status_invalid
-        # Needs with status `invalid` are exempt from all checks. They stay part
-        # of the graph, so valid needs linking to them are still reported.
-        if need is not None and need.get("status") == "invalid":
+        # req-Id: tool_req__docs_common_attr_status_draft
+        # Draft and invalid needs are exempt from all checks. They stay part of
+        # the graph, so valid needs linking to them are still reported.
+        if need is not None and need.get("status") in ("draft", "invalid"):
             return
         if need is not None and self._compatibility is not None:
             source = (

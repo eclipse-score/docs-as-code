@@ -55,10 +55,10 @@
    :reqtype: Functional
    :safety: QM
    :security: NO
-   :status: draft
+   :status: unknown
    :rationale: invalid status
    :valid_from: v1.0
-   :expect: status (draft): does not follow pattern
+   :expect: status (unknown): does not follow pattern
 
 
 .. stkh_req:: Missing status on a requirement type
