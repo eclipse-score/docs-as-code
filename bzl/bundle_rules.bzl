@@ -246,15 +246,22 @@ def declare_docs_config_target(
     )
     return ":" + name
 
+def _first_duplicate(items, key_of):
+    """Return the first two items that share a key, or None"""
+    seen = {}
+    for item in items:
+        key = key_of(item)
+        if key in seen:
+            return struct(first = seen[key], second = item, key = key)
+        seen[key] = item
+    return None
+
 def _ensure_unique_entries(entries):
     """Reject a source directory reached through more than one bundle path."""
-    seen = {}
-    for entry in entries:
-        key = entry.runtime_path
-        if key in seen:
-            fail(("bundle conflict: source directory %r is included through more " +
-                  "than one bundle path; include every documentation source directory once") % key)
-        seen[key] = entry
+    duplicate = _first_duplicate(entries, lambda entry: entry.runtime_path)
+    if duplicate:
+        fail(("bundle conflict: source directory %r is included through more " +
+              "than one bundle path; include every documentation source directory once") % duplicate.key)
 
 def _source_dir_runtime_path(ctx):
     """Return this bundle source directory's Bazel runtime path.
