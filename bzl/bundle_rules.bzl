@@ -611,6 +611,7 @@ def _docs_bundle_impl(ctx):
             repository = ctx.label.workspace_name,
         ))
     for index, child in enumerate(ctx.attr.bundles):
+        executable = child[DefaultInfo].files_to_run.executable
         if DocsBundleInfo in child:
             entries.extend([
                 _rebase_bundle_entry(
@@ -624,8 +625,10 @@ def _docs_bundle_impl(ctx):
             child_source_files.append(child[DefaultInfo].files)
             child_external_runfiles.append(child[DocsBundleInfo].external_runfiles)
             sourcelinks.extend(_sourcelinks_visible_through(ctx, child))
-        elif child[DefaultInfo].files_to_run.executable != None:
+        elif executable != None and not executable.is_source:
             fail("%s is an executable and can not be mounted. `bundles` takes a docs_bundle or file target." % child.label)
+        elif ctx.attr.bundle_attach_tos[index] != "" or ctx.attr.bundle_toctree_indices[index] != 0:
+            fail("%s: attach_to / toctree_index are not allowed on a file target; assets get no toctree entry, link to them from a page instead" % child.label)
 
     _ensure_unique_entries(entries)
     all_source_files = depset(
