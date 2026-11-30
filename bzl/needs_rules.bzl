@@ -89,8 +89,7 @@ def _sphinx_docs_impl(ctx):
     }
 
     # Data and mounted sources must be present at their execution-root paths.
-    # The executable separately carries these labels in its Python runfiles
-    # for extensions that locate external inventories through Bazel labels.
+    # External inventories arrive only through the executable's runfiles.
     ctx.actions.run(
         executable = ctx.executable.sphinx,
         env = env,
