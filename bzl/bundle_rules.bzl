@@ -28,7 +28,7 @@
 # its entries are consumed by the mounts manifest action. Keeping both consumers
 # on this provider ensures that source ownership and runtime placement agree.
 
-load("@score_docs_as_code//:bzl/basics.bzl", "join_path", "require_bazel_module_name")
+load("@score_docs_as_code//:bzl/basics.bzl", "get_relative_path", "join_path", "require_bazel_module_name")
 
 # Internal data passed between bundle targets and eventually consumed by an
 # adapter such as the Sphinx mounts manifest. Users configure bundles through
@@ -40,6 +40,7 @@ DocsBundleInfo = provider(
         # the runtime manifest, plus the identity, primary Need, and
         # direct-target metadata of the bundle that declared it.
         "entries": "Ordered entries with sources, placement, primary Need, direct targets, and bounded implementation files.",
+        "assets": "Entries with sources, that wont get rendered but are available in the final bundle & documentation",
         "own_source_files": "This bundle's direct source files, excluding nested bundles.",
         "source_dir_execroot_path": "Execution-root-relative path of this bundle's direct source root.",
         "sourcelinks": "Source-code-link JSON files together with their owning repository.",
@@ -612,6 +613,7 @@ def _docs_bundle_impl(ctx):
     child_source_files = []
     child_external_runfiles = []
     sourcelinks = []
+    assets = []
     if ctx.file.sourcelinks_json:
         sourcelinks.append(struct(
             file = ctx.file.sourcelinks_json,
@@ -636,6 +638,12 @@ def _docs_bundle_impl(ctx):
             fail("%s is an executable and can not be mounted. `bundles` takes a docs_bundle or file target." % child.label)
         elif ctx.attr.bundle_attach_tos[index] != "" or ctx.attr.bundle_toctree_indices[index] != 0:
             fail("%s: attach_to / toctree_index are not allowed on a file target; assets get no toctree entry, link to them from a page instead" % child.label)
+        else:
+            for file in child[DefaultInfo].files.to_list():
+                path, reason = get_relative_path(child.label.workspace_name, child.label.package, file.short_path)
+                if reason != None:
+                    fail(child.label, reason)
+                assets.append(struct(file = file, path = join_path(ctx.attr.bundle_mount_ats[index], path), repository = ctx.label.workspace_name, own = True))
 
     _ensure_unique_entries(entries)
     all_source_files = depset(
@@ -698,6 +706,7 @@ def _docs_bundle_impl(ctx):
         DefaultInfo(files = depset(transitive = [all_source_files, all_data])),
         DocsBundleInfo(
             entries = entries,
+            assets = assets,
             own_source_files = depset(direct = own_source_files),
             source_dir_execroot_path = source_dir_execroot_path,
             sourcelinks = sourcelinks,
