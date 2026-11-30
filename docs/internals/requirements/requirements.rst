@@ -1266,7 +1266,7 @@ is described in the platform.
   :tags: Safety Analysis
   :version: 3
   :satisfies:
-    gd_req__saf_linkage_check[version==3],
+    gd_req__saf_linkage_check,
     gd_req__saf_linkage[version==1],
     gd_req__sec_linkage_check[version==1],
     gd_req__sec_linkage[version==1],
@@ -1287,11 +1287,6 @@ is described in the platform.
      feat_saf_fmea  feat_arc_dyn, feat_arc_sta
      comp_saf_fmea  comp_arc_dyn, comp_arc_sta
      =============  ==========================
-
-  .. note::
-
-     To enable migration for :need:`gd_req__saf_linkage_check` v3,
-     the "plat_saf_dfa" link is only optional for now.
 
 
 .. tool_req:: FMEA: fault id attribute

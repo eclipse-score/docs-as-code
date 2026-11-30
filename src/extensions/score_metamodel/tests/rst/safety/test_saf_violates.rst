@@ -22,14 +22,10 @@
 
    * plat_saf_dfa -> feat
    * feat_saf_dfa -> feat_arc_sta
-   * feat_saf_dfa -> feat (optional)
    * comp_saf_dfa -> comp_arc_sta
    * feat_saf_fmea -> feat_arc_dyn, feat_arc_sta
    * comp_saf_fmea -> comp_arc_dyn, comp_arc_sta
 
-
-.. feat:: Stub Feature
-   :id: feat__001
 
 .. feat_arc_sta:: Stub Feature Static Architecture
    :id: feat_arc_sta__001
@@ -189,14 +185,13 @@
    :expect: must reference Component Sequence Diagram
 
 
-.. feat_saf_dfa:: feat DFA violates feat
-   :id: feat_saf_dfa__viol__feat_001
-   :failure_id: df_feat_link
-   :failure_effect: shared resource exhausted
+.. feat_saf_dfa:: Missing violates link
+   :id: feat_saf_dfa__viol__missing_001
+   :failure_id: df_missing_violates
+   :failure_effect: missing link
    :sufficient: no
    :status: valid
-   :violates: feat__001
-   :expect_not: as 'violates'
+   :expect: is missing required link: `violates`
 
 
 .. comp_saf_dfa:: Missing violates link
