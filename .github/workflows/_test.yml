@@ -31,7 +31,7 @@ jobs:
     steps:
       - name: 🛡️ Harden Runner
         if: github.repository_owner == 'eclipse-score'
-        uses: step-security/harden-runner@v2.22.3
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: audit
 
@@ -67,7 +67,7 @@ jobs:
         run: >-
           .venv_docs/bin/python -m pytest -vv
           -m "${{ matrix.marker }}"
-          src/tests/docs_bzl
+          src/tests/end_to_end
           --junitxml=tests-report/docs_bzl_${{ matrix.python-version }}_${{ matrix.suite }}.xml
 
       - name: Upload docs.bzl test report
@@ -88,7 +88,7 @@ jobs:
     steps:
       - name: 🛡️ Harden Runner
         if: github.repository_owner == 'eclipse-score'
-        uses: step-security/harden-runner@v2.22.3
+        uses: step-security/harden-runner@v2.23.0
         with:
           egress-policy: audit
 

@@ -17,6 +17,7 @@ needs_types_base_options:
     # req-Id: tool_req__docs_dd_link_source_code_link
     source_code_link: ^https://github.com/.*
     testlink: ^https://github.com/.*
+    bazel_module: ^[a-zA-Z0-9_.+~-]+$
     bazel_target: ^.*$
     bazel_type: ^.*$
     # Version will be mandatory global option in future releases
@@ -139,10 +140,10 @@ needs_types:
     mandatory_options:
       # req-Id: tool_req__docs_common_attr_description
       content: ^[\s\S]+$
-    optional_links:
+    mandatory_links:
       # req-Id: tool_req__docs_req_link_satisfies_allowed
-      # TODO: fix once process_description is fixed
       satisfies: workflow
+    optional_links:
       complies: std_req
     tags:
       - requirement
@@ -472,8 +473,6 @@ needs_types:
       status: ^(valid|invalid|valid_inspected)$
     optional_links:
       # req-Id: tool_req__arch_linkage_safety
-      # Old direction kept optional during migration; superseded by logic_arc_int included_by feat
-      includes: logic_arc_int, logic_arc_int_op
       uses: logic_arc_int, logic_arc_int_op
       provides: logic_arc_int, logic_arc_int_op # preparation for linking change according to DR-005
     tags:
@@ -545,10 +544,10 @@ needs_types:
       safety: ^(QM|ASIL_B)$
       # req-Id: tool_req__docs_common_attr_status
       status: ^(valid|invalid|valid_inspected)$
-    optional_links:
+    mandatory_links:
       # req-Id: tool_req__arch_linkage_safety
-      # New direction kept optional during migration; will supersede feat includes logic_arc_int
       included_by: feat
+    optional_links:
       fulfils: feat_req
     tags:
       - architecture_element
@@ -757,11 +756,13 @@ needs_types:
       failure_id: ^.+$
       # req-Id: tool_req__docs_saf_attr_fmea_failure_effect
       failure_effect: ^.+$
+      # req-Id: tool_req__docs_saf_attrs_sufficient
       sufficient: ^(yes|no)$
-      status: ^(valid|invalid)$
+      status: ^(draft|valid|invalid)$
       # req-Id: tool_req__docs_common_attr_description
       content: ^[\s\S]+$
     mandatory_links:
+      # req-Id: tool_req__docs_saf_attrs_violates
       violates: feat_arc_sta
     optional_options:
       safety_relevant: ^(yes|no)$
@@ -781,13 +782,10 @@ needs_types:
       failure_effect: ^.+$
       # req-Id: tool_req__docs_saf_attrs_sufficient
       sufficient: ^(yes|no)$
-      status: ^(valid|invalid)$
+      status: ^(draft|valid|invalid)$
       # req-Id: tool_req__docs_saf_attrs_content
       # req-Id: tool_req__docs_common_attr_description
       content: ^[\s\S]+$
-    mandatory_links:
-      # req-Id: tool_req__docs_saf_attrs_violates
-      violates: feat_arc_sta
     optional_options:
       # req-Id: tool_req__docs_saf_attrs_mitigation_issue
       safety_relevant: ^(yes|no)$
@@ -797,10 +795,13 @@ needs_types:
       # req-Id: tool_req__docs_saf_attrs_mitigated_by
       # (only mandatory once valid status == valid)
       mitigated_by: feat_req, aou_req
+      # req-Id: tool_req__docs_saf_attrs_violates
+      violates: feat_arc_sta, feat
     tags:
       - dependent_failure_analysis
       - safety_analysis
     parts: 3
+
 
   # req-Id: tool_req__docs_saf_types
   comp_saf_dfa:
@@ -813,7 +814,7 @@ needs_types:
       failure_effect: ^.+$
       # req-Id: tool_req__docs_saf_attrs_sufficient
       sufficient: ^(yes|no)$
-      status: ^(valid|invalid)$
+      status: ^(draft|valid|invalid)$
       # req-Id: tool_req__docs_saf_attrs_content
       content: ^[\s\S]+$
     optional_options:
@@ -844,7 +845,7 @@ needs_types:
       failure_effect: ^.+$
       # req-Id: tool_req__docs_saf_attrs_sufficient
       sufficient: ^(yes|no)$
-      status: ^(valid|invalid)$
+      status: ^(draft|valid|invalid)$
       # req-Id: tool_req__docs_saf_attrs_content
       content: ^[\s\S]+$
     optional_options:
@@ -877,7 +878,7 @@ needs_types:
       failure_effect: ^.+$
       # req-Id: tool_req__docs_saf_attrs_sufficient
       sufficient: ^(yes|no)$
-      status: ^(valid|invalid)$
+      status: ^(draft|valid|invalid)$
       # req-Id: tool_req__docs_saf_attrs_content
       content: ^[\s\S]+$
     optional_options:
@@ -971,6 +972,7 @@ needs_types:
     mandatory_options:
       threat_scenario_id: ^(AS_01_(01|02|04|05|06|07|09|10)|CO_01_0[1-7]|SC_01_0[2-5]|SI_01_0[2-5]|UI_01_(0[1-9]|1[0-2]))$
       status: ^(valid|invalid)$
+      # req-Id: tool_req__docs_sec_attrs_mandatory
       sufficient: ^(yes|no)$
       threat_effect: ^.+$
       # req-Id: tool_req__docs_common_attr_description
@@ -991,6 +993,7 @@ needs_types:
     mandatory_options:
       threat_scenario_id: ^(AS_01_(01|02|04|05|06|07|09|10)|CO_01_0[1-7]|SC_01_0[2-5]|SI_01_0[2-5]|UI_01_(0[1-9]|1[0-2]))$
       status: ^(valid|invalid)$
+      # req-Id: tool_req__docs_sec_attrs_mandatory
       sufficient: ^(yes|no)$
       threat_effect: ^.+$
       # req-Id: tool_req__docs_common_attr_description
@@ -1245,7 +1248,7 @@ graph_checks:
     check_all:
       fulfils: safety == QM
     explanation: A QM architecture element cannot fulfil safety requirements.
-    info_only: true
+
 
   # Allocation compatibility is checked from the requirement, where the
   # mandatory satisfied_by link identifies every allocated feature/component.
@@ -1258,10 +1261,12 @@ graph_checks:
     check_all:
       satisfied_by: safety != QM
     explanation: A safety requirement cannot be allocated to a QM architecture element.
-    info_only: true
+
 
   # Features/components receive requirements through incoming satisfied_by
   # links. Their optional fulfils links do not replace this allocation.
+  # Views and interfaces link requirements only optionally via fulfils
+  # (tool_req__docs_arch_link_fulfils), so no completeness check applies to them.
   # req-Id: tool_req__docs_arch_link_safety_to_req
   tool_req__docs_allocation_safety_to_req:
     needs:
@@ -1271,14 +1276,8 @@ graph_checks:
       satisfied_by_back: safety != QM
     explanation: A safety relevant feature or component must have at least one safety requirement allocated via satisfied_by.
 
-  # req-Id: tool_req__docs_arch_link_safety_to_req
-  tool_req__docs_arch_link_safety_to_req:
-    needs:
-      include: feat_arc_sta, feat_arc_dyn, logic_arc_int, comp_arc_sta, comp_arc_dyn, real_arc_int
-      condition: safety != QM
-    check_one:
-      fulfils: safety != QM
-    explanation: A safety relevant architecture element must be linked to at least one safety requirement via fulfils.
+
+
 
   # req-Id: tool_req__docs_req_arch_link_safety_to_arch
   tool_req__docs_req_arch_link_safety_to_arch:
@@ -1320,6 +1319,7 @@ graph_checks:
           - id contains std_wp
     explanation: Workproducts may only link to ASPICE 40 IIC stakeholder requirements. Please ensure that the linked requirement is an ASPICE 40 IIC stakeholder requirement.
 
+  # req-Id: tool_req__docs_saf_attrs_sufficient_check
   # req-Id: tool_req__docs_saf_attrs_mitigated_by
   tool_req__docs_saf_attrs_mitigated_by:
     needs:
@@ -1329,7 +1329,6 @@ graph_checks:
       mitigated_by:
         safety == ASIL_B
     explanation: Valid safety analyses should link to at least one same-level or higher-safety requirement.
-    info_only: true
 
   # req-Id: tool_req__arch_consistency_interf
   tool_req__arch_consistency_interf:

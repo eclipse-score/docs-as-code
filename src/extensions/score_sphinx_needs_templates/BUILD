@@ -18,7 +18,7 @@ filegroup(
     name = "all_sources",
     srcs = [
         "__init__.py",
-        "report_pie.py",
+        "report_charts.py",
     ],
     visibility = ["//visibility:public"],
 )
@@ -30,6 +30,7 @@ py_library(
     visibility = ["//visibility:public"],
     deps = all_requirements + [
         "//src/extensions:score_coverage",
+        "//src/extensions/score_mounts",
         "@score_docs_as_code//src/helper_lib",
     ],
 )
@@ -41,7 +42,7 @@ score_pytest(
     size = "medium",
     srcs = [
         "tests/test_needs_templates.py",
-        "tests/test_report_pie.py",
+        "tests/test_report_charts.py",
     ],
     pytest_config = "//:pyproject.toml",
     deps = [

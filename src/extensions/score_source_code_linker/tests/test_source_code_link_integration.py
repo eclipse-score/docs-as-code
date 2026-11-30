@@ -24,9 +24,6 @@ from score_pytest.attribute_plugin import add_test_properties
 from sphinx.testing.util import SphinxTestApp
 from sphinx_needs.data import SphinxNeedsData
 
-from src.extensions.score_source_code_linker.helpers import get_github_link
-from src.extensions.score_source_code_linker.needlinks import NeedLink
-from src.extensions.score_source_code_linker.repo_source_links import RepoInfo
 from src.extensions.score_source_code_linker.testlink import (
     DataForTestLink,
     DataForTestLink_JSON_Decoder,
@@ -34,6 +31,10 @@ from src.extensions.score_source_code_linker.testlink import (
 from src.extensions.score_source_code_linker.tests.test_need_source_links import (
     SourceCodeLinks_TEST_JSON_Decoder,
 )
+from src.helper_lib.needlinks import NeedLink
+from src.helper_lib.repo_info import DefaultRepoInfo, RepoInfo, get_github_link
+
+HOST_REPO = RepoInfo(name="local_module", hash="", url="")
 
 
 @pytest.fixture(scope="module")
@@ -81,6 +82,34 @@ def create_demo_files(sphinx_base_dir: Path, git_repo_setup: Path):
     (docs_dir / "index.rst").write_text(basic_needs())
     (docs_dir / "conf.py").write_text(basic_conf())
 
+    (repo_path / "mounts.json").write_text(
+        json.dumps(
+            {
+                "mounts": [
+                    {
+                        "src_root": "docs",
+                        "runtime_path": "docs",
+                        "mount_at": "",
+                        "attach_to": "",
+                        "toctree_index": 0,
+                        "entry_doc": "index",
+                        "external": False,
+                        "repository": "",
+                        "generated": False,
+                        "data": [],
+                        "root_bundle": True,
+                        "bundle": {
+                            "label": "@@//:docs_bundle",
+                            "name": "docs_bundle",
+                            "bazel_module": HOST_REPO.name,
+                            "code_targets": [],
+                        },
+                    }
+                ]
+            }
+        )
+    )
+
     # Create test.xml files
     bazel_testdir1 = repo_path / "bazel-testlogs"
     bazel_testdir1.mkdir()
@@ -92,17 +121,38 @@ def create_demo_files(sphinx_base_dir: Path, git_repo_setup: Path):
     testsdir.mkdir()
     (testsdir / "test.xml").write_text(make_test_xml_2())
 
-    curr_dir = Path(__file__).absolute().parent
-    # print("CURR_dir", curr_dir)
-    shutil.copyfile(
-        curr_dir / "expected_codelink.json", repo_path / ".expected_codelink.json"
+    external_tests = bazel_testdir1 / "external" / "other_module+" / "tests"
+    external_tests.mkdir(parents=True)
+    (external_tests / "test.xml").write_text(
+        '<testsuites><testsuite><testcase name="test_dependency_api_response"'
+        ' file="src/testfile_1.py" line="10"/></testsuite></testsuites>'
     )
-    shutil.copyfile(
-        curr_dir / "expected_testlink.json", repo_path / ".expected_testlink.json"
+    (repo_path / "known_good.json").write_text(
+        json.dumps(
+            {
+                "modules": {
+                    "tooling": {
+                        HOST_REPO.name: {
+                            "repo": "https://github.com/testorg/pinned-local",
+                            "hash": "old-local-revision",
+                        },
+                        "other_module": {
+                            "repo": "https://github.com/testorg/other",
+                            "hash": "other-revision",
+                        },
+                    }
+                }
+            }
+        )
     )
-    shutil.copyfile(
-        curr_dir / "expected_grouped.json", repo_path / ".expected_grouped.json"
-    )
+
+    fixture_dir = Path(__file__).parent
+    for filename in (
+        "expected_codelink.json",
+        "expected_testlink.json",
+        "expected_grouped.json",
+    ):
+        shutil.copyfile(fixture_dir / filename, repo_path / f".{filename}")
 
     # Add files to git and commit
     subprocess.run(["git", "add", "."], cwd=repo_path, check=True)
@@ -213,8 +263,9 @@ def sphinx_app_setup(
     create_demo_files: None,
     git_repo_setup: Path,
     monkeypatch: pytest.MonkeyPatch,
-) -> Callable[[], SphinxTestApp]:
-    def _create_app():
+    tmp_path: Path,
+) -> Callable[..., SphinxTestApp]:
+    def _create_app(*, reuse_testcase_cache: bool = False):
         base_dir = sphinx_base_dir
         docs_dir = base_dir / "docs"
 
@@ -224,10 +275,11 @@ def sphinx_app_setup(
         return SphinxTestApp(
             freshenv=True,
             srcdir=docs_dir,
-            confdir=docs_dir,
-            outdir=sphinx_base_dir / "out",
+            builddir=tmp_path / "out",
             buildername="html",
             warningiserror=True,
+            # Writes the debug dumps (score_*grouped*_cache.json) read below
+            verbosity=2,
             # Source links are generated before Sphinx starts; the docs CLI
             # passes the resolved path via ``--define``, matching the Bazel
             # build contract used by the extension in production.
@@ -235,6 +287,9 @@ def sphinx_app_setup(
                 "score_sourcelinks_json": str(
                     sphinx_base_dir / ".expected_codelink.json"
                 ),
+                "mounts_manifest": str(base_dir / "mounts.json"),
+                "KNOWN_GOOD_JSON": str(base_dir / "known_good.json"),
+                "skip_rescanning_via_source_code_linker": reuse_testcase_cache,
             },
         )
 
@@ -245,6 +300,8 @@ def basic_conf():
     return """
 extensions = [
     "sphinx_needs",
+    "sphinx_mounts",
+    "score_mounts",
     "score_source_code_linker",
 ]
 needs_types = [
@@ -274,6 +331,7 @@ needs_extra_options = [
     "result",
     "result_text",
 ]
+needs_fields = {"bazel_module": {"schema": {"type": "string"}}}
 needs_extra_links =  [{
       "option": "partially_verifies",
       "incoming": "paritally_verified_by",
@@ -317,9 +375,7 @@ def example_source_link_text_all_ok(sphinx_base_dir: Path) -> dict[str, list[Nee
                 tag="#" + " req-Id:",
                 need="TREQ_ID_1",
                 full_line="#" + " req-Id: TREQ_ID_1",
-                repo_name="local_repo",
-                url="",
-                hash="",
+                repo=DefaultRepoInfo(),
             ),
             NeedLink(
                 file=Path("src/implementation1.py"),
@@ -327,9 +383,7 @@ def example_source_link_text_all_ok(sphinx_base_dir: Path) -> dict[str, list[Nee
                 tag="#" + " req-Id:",
                 need="TREQ_ID_1",
                 full_line="#" + " req-Id: TREQ_ID_1",
-                repo_name="local_repo",
-                url="",
-                hash="",
+                repo=DefaultRepoInfo(),
             ),
         ],
         "TREQ_ID_2": [
@@ -339,9 +393,7 @@ def example_source_link_text_all_ok(sphinx_base_dir: Path) -> dict[str, list[Nee
                 tag="#" + " req-Id:",
                 need="TREQ_ID_2",
                 full_line="#" + " req-Id: TREQ_ID_2",
-                repo_name="local_repo",
-                url="",
-                hash="",
+                repo=DefaultRepoInfo(),
             )
         ],
         "TREQ_ID_3": [],
@@ -360,9 +412,7 @@ def example_test_link_text_all_ok(sphinx_base_dir: Path):
                 verify_type="fully",
                 result="passed",
                 result_text="",
-                repo_name="local_repo",
-                url="",
-                hash="",
+                repo=DefaultRepoInfo(),
             ),
         ],
         "TREQ_ID_2": [
@@ -374,9 +424,7 @@ def example_test_link_text_all_ok(sphinx_base_dir: Path):
                 verify_type="partially",
                 result="passed",
                 result_text="",
-                repo_name="local_repo",
-                url="",
-                hash="",
+                repo=DefaultRepoInfo(),
             ),
             DataForTestLink(
                 name="test_error_handling",
@@ -386,9 +434,7 @@ def example_test_link_text_all_ok(sphinx_base_dir: Path):
                 verify_type="partially",
                 result="passed",
                 result_text="",
-                repo_name="local_repo",
-                url="",
-                hash="",
+                repo=DefaultRepoInfo(),
             ),
         ],
         "TREQ_ID_3": [
@@ -400,9 +446,7 @@ def example_test_link_text_all_ok(sphinx_base_dir: Path):
                 verify_type="partially",
                 result="passed",
                 result_text="",
-                repo_name="local_repo",
-                url="",
-                hash="",
+                repo=DefaultRepoInfo(),
             ),
             DataForTestLink(
                 name="test_error_handling",
@@ -412,9 +456,7 @@ def example_test_link_text_all_ok(sphinx_base_dir: Path):
                 verify_type="partially",
                 result="passed",
                 result_text="",
-                repo_name="local_repo",
-                url="",
-                hash="",
+                repo=DefaultRepoInfo(),
             ),
         ],
     }
@@ -438,24 +480,18 @@ def example_source_link_text_non_existent(sphinx_base_dir: Path):
 
 
 def make_source_link(needlinks: list[NeedLink]):
-    metadata = RepoInfo(
-        name="local_repo",
-        url="",
-        hash="",
-    )
+    metadata = DefaultRepoInfo()
     return ", ".join(
-        f"{get_github_link(metadata, n)}<>{n.file}:{n.line}" for n in needlinks
+        f"{get_github_link(metadata, n.file, n.line)}<>{n.file}:{n.line}"
+        for n in needlinks
     )
 
 
 def make_test_link(testlinks: list[DataForTestLink]):
-    metadata = RepoInfo(
-        name="local_repo",
-        url="",
-        hash="",
-    )
+    metadata = DefaultRepoInfo()
     return ", ".join(
-        f"{get_github_link(metadata, n)}<>{n.name}<>{n.result}" for n in testlinks
+        f"{get_github_link(metadata, n.file, n.line)}<>{n.name}<>{n.result}"
+        for n in testlinks
     )
 
 
@@ -515,7 +551,9 @@ def compare_grouped_json_files(file1: Path, golden_file: Path):
         )
 
 
+@pytest.mark.parametrize("import_mode", ["reports", "cache"])
 @add_test_properties(
+    partially_verifies=["tool_req__docs_test_link_testcase"],
     fully_verifies=[
         "potential_tool_malfunction__docs_as_code__m8",
         "potential_tool_malfunction__docs_as_code__m9",
@@ -524,21 +562,56 @@ def compare_grouped_json_files(file1: Path, golden_file: Path):
     derivation_technique="requirements-analysis",
 )
 def test_source_link_integration_ok(
-    sphinx_app_setup: Callable[[], SphinxTestApp],
+    sphinx_app_setup: Callable[..., SphinxTestApp],
     example_source_link_text_all_ok: dict[str, list[NeedLink]],
     example_test_link_text_all_ok: dict[str, list[DataForTestLink]],
     sphinx_base_dir: Path,
     git_repo_setup: Path,
     create_demo_files: None,
     monkeypatch: pytest.MonkeyPatch,
+    import_mode: str,
 ):
-    """This is a test description"""
+    """Resolve JUnit provenance and source links from both reports and the cache."""
     monkeypatch.setenv("BUILD_WORKSPACE_DIRECTORY", str(sphinx_base_dir))
-    app = sphinx_app_setup()
+    if import_mode == "cache":
+        app = sphinx_app_setup()
+        try:
+            app.build()
+        finally:
+            app.cleanup()
+    app = sphinx_app_setup(reuse_testcase_cache=import_mode == "cache")
     try:
         app.build()
+        cached_testcases = json.loads(
+            (app.outdir / "score_testcaseneeds_cache.json").read_text(encoding="utf-8")
+        )
+        # Both modules use the same relative path. The external case has no JUnit properties.
+        assert Counter(
+            (case["name"], case["repo_name"]) for case in cached_testcases
+        ) == {
+            ("test_api_response_format", HOST_REPO.name): 1,
+            ("test_dependency_api_response", "other_module"): 1,
+            ("test_error_handling", HOST_REPO.name): 1,
+            ("test_error_handling_skipped", HOST_REPO.name): 1,
+            ("TestRequirementsCoverage__test_system_startup_time", HOST_REPO.name): 1,
+        }
+
         Needs_Data = SphinxNeedsData(app.env)
         needs_data = {x["id"]: x for x in Needs_Data.get_needs_view().values()}
+        local_test = needs_data["testcase__test_api_response_format_vlyyo"]
+        other_test = needs_data["testcase__test_dependency_api_response_wtrqv"]
+        assert local_test["bazel_module"] == HOST_REPO.name
+        assert other_test["bazel_module"] == "other_module"
+        assert local_test["external_url"] == get_github_link(
+            HOST_REPO,
+            "src/testfile_1.py",
+            10,
+            git_root=git_repo_setup,
+            local_module=HOST_REPO.name,
+        )
+        assert other_test["external_url"] == (
+            "https://github.com/testorg/other/blob/other-revision/src/testfile_1.py#L10"
+        )
         compare_json_files(
             app.outdir / "score_xml_parser_cache.json",
             sphinx_base_dir / ".expected_testlink.json",
@@ -586,6 +659,11 @@ def test_source_link_integration_ok(
         app.cleanup()
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_source_link_integration_non_existent_id(
     sphinx_app_setup: Callable[[], SphinxTestApp],
     example_source_link_text_non_existent: dict[str, list[str]],

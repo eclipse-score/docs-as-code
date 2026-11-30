@@ -161,71 +161,6 @@ def test_get_key_values_appends_values_when_metrics_loaded() -> None:
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
-def test_get_metrics_with_overall_total_considered_when_metrics_loaded() -> None:
-    """It computes remainder from overall total and selected metrics."""
-    sphinx_filters.CALCULATED_METRICS = EXAMPLE_METRICS
-    results: list[int] = []
-
-    sphinx_filters.get_metrics_with_first_value_total(
-        needs=[],
-        results=results,
-        total="overall_metrics:total",
-        code="overall_metrics:with_code_link",
-        test="overall_metrics:with_test_link",
-        fully="overall_metrics:fully_linked",
-    )
-
-    assert results == [10, 46, 3, 2]
-
-
-@add_test_properties(
-    partially_verifies=[],
-    test_type="interface-test",
-    derivation_technique="explorative-testing",
-)
-def test_get_metrics_with_custom_type_total_considered_with_total_suffix() -> None:
-    """It uses trailing ':total' as baseline and computes remainder."""
-    sphinx_filters.CALCULATED_METRICS = EXAMPLE_METRICS
-    results: list[int] = []
-
-    sphinx_filters.get_metrics_with_first_value_total(
-        needs=[],
-        results=results,
-        total="metrics_by_type:tool_req:total",
-        code="metrics_by_type:tool_req:with_code_link",
-        test="metrics_by_type:tool_req:with_test_link",
-    )
-    print(results)
-
-    assert results == [12, 46, 3]
-
-
-@add_test_properties(
-    partially_verifies=[],
-    test_type="interface-test",
-    derivation_technique="explorative-testing",
-)
-def test_get_metrics_with_custom_type_total_considered_without_total_suffix() -> None:
-    """It appends values directly when trailing ':total' is not provided."""
-    sphinx_filters.CALCULATED_METRICS = EXAMPLE_METRICS
-    results: list[int] = []
-
-    sphinx_filters.get_metrics_with_first_value_total(
-        needs=[],
-        results=results,
-        code="metrics_by_type:tool_req:with_code_link",
-        test="metrics_by_type:tool_req:with_test_link",
-    )
-    print(results)
-
-    assert results == [43, 3]
-
-
-@add_test_properties(
-    partially_verifies=[],
-    test_type="interface-test",
-    derivation_technique="explorative-testing",
-)
 def test_get_just_metrics_appends_values_when_metrics_loaded() -> None:
     """It appends selected values without remainder logic."""
     sphinx_filters.CALCULATED_METRICS = EXAMPLE_METRICS
@@ -239,22 +174,6 @@ def test_get_just_metrics_appends_values_when_metrics_loaded() -> None:
     )
 
     assert results == [61, 16]
-
-
-@add_test_properties(
-    partially_verifies=[],
-    test_type="interface-test",
-    derivation_technique="explorative-testing",
-)
-def test_get_metrics_with_custom_type_total_considered_empty_kwargs_raises_index_error() -> (
-    None
-):
-    """Current behavior: empty kwargs raises IndexError."""
-    sphinx_filters.CALCULATED_METRICS = EXAMPLE_METRICS
-    results: list[int] = []
-
-    with pytest.raises(IndexError):
-        sphinx_filters.get_metrics_with_first_value_total(needs=[], results=results)
 
 
 _PROPS: dict[str, Any] = {
@@ -384,31 +303,27 @@ def test_filter_func_arguments_must_not_contain_a_dot() -> None:
 _DEFAULTS: dict[str, list[str]] = {"satisfied_by": [], "belongs_to": []}
 
 
-def _pie_counts(rst: str, needs: list[NeedItem]) -> list[list[int]]:
-    """Evaluate every needpie in a ``safety_pie_row`` block like sphinx-needs."""
-    pies: list[list[int]] = []
-    for block in rst.split(".. needpie::")[1:]:
+def _bar_counts(rst: str, needs: list[NeedItem]) -> list[list[int]]:
+    """Evaluate every bar in a ``safety_chart_row`` block like sphinx-needs."""
+    bars: list[list[int]] = []
+    for block in rst.split(".. score-report-bar::")[1:]:
         body = [line.strip() for line in block.splitlines()[1:]]
         func = next((line for line in body if line.startswith(":filter-func:")), None)
         if func:
-            pies.append(_call_like_needpie(func.split(" ", 1)[1], needs))
+            bars.append(_call_like_needpie(func.split(" ", 1)[1], needs))
             continue
         filters = [line for line in body if line and not line.startswith(":")]
-        filters = (
-            filters[: filters.index(".. grid-item::")]
-            if ".. grid-item::" in filters
-            else filters
-        )
-        pies.append(
+        bars.append(
             [sum(bool(eval(f, {}, {**_DEFAULTS, **n})) for n in needs) for f in filters]  # noqa: S307
         )
-    return pies
+    assert bars
+    return bars
 
 
 @add_test_properties(**_PROPS)
-def test_safety_pie_row_filter_funcs_match_inline_filters() -> None:
+def test_safety_chart_row_filter_funcs_match_inline_filters() -> None:
     """The central filter functions count exactly what the inline filters count."""
-    row = vars(sphinx_needs_templates)["_safety_pie_row_callable"]
+    row = vars(sphinx_needs_templates)["_safety_chart_row_callable"]
     in_scope = ["r1", "r2", "r3"]
     req_base = f'type == "comp_req" and "comp__x" in satisfied_by and id in {in_scope}'
     arc_base = 'type in ["comp_arc_sta", "comp_arc_dyn"] and "comp__x" in belongs_to'
@@ -431,6 +346,6 @@ def test_safety_pie_row_filter_funcs_match_inline_filters() -> None:
                 version=version,
             )
             assert ":filter-func:" in central
-            assert _pie_counts(central, _COMPONENT_NEEDS) == _pie_counts(
+            assert _bar_counts(central, _COMPONENT_NEEDS) == _bar_counts(
                 inline, _COMPONENT_NEEDS
             )

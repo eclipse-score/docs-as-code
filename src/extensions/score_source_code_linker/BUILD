@@ -45,15 +45,15 @@ py_library(
     srcs = [":sources"],
     imports = ["."],
     visibility = ["//visibility:public"],
-    deps = ["@score_docs_as_code//src/helper_lib"],
+    deps = [
+        "//src/extensions/score_mounts",
+        "//src/helper_lib",
+    ],
 )
 
 py_library(
     name = "source_code_linker_helpers",
     srcs = [
-        "helpers.py",
-        "needlinks.py",
-        "repo_source_links.py",
         "testlink.py",
         "xml_parser.py",
     ],
@@ -78,5 +78,6 @@ score_pytest(
     deps = [
         ":score_source_code_linker",
         "//src/extensions/score_metamodel",
+        "//src/helper_lib",
     ],
 )

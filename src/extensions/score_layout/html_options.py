@@ -10,12 +10,16 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
+from pathlib import Path
 from typing import Any
 
 from sphinx.application import Sphinx
 
 
 def return_html_theme_options(app: Sphinx) -> dict[str, Any]:
+    asset_directory = Path(__file__).parent / "assets" / "images"
+    logo_path = str(asset_directory / "Eclipse-S-CORE-colour-horizontal.png")
+    dark_logo_path = str(asset_directory / "Eclipse-S-CORE-dark.png")
     theme_options: dict[str, Any] = {
         "navbar_align": "content",
         "header_links_before_dropdown": 5,
@@ -31,7 +35,9 @@ def return_html_theme_options(app: Sphinx) -> dict[str, Any]:
         "use_edit_page_button": True,
         "collapse_navigation": True,
         "logo": {
-            "text": "Eclipse S-CORE",
+            "image_light": logo_path,
+            "image_dark": dark_logo_path,
+            "alt_text": "Eclipse S-CORE documentation - Home",
         },
     }
 
@@ -47,6 +53,11 @@ def return_html_theme_options(app: Sphinx) -> dict[str, Any]:
             ),  # URL to JSON file, hardcoded for now
             "version_match": app.config.release,
         }
+        # The browser loads versions.json when a reader opens the page. The
+        # theme's build-time check only downloads the currently deployed file,
+        # without a timeout, and reports problems as info logs that never fail
+        # the build. A stalled connection then blocks the build for ~2 minutes.
+        theme_options["check_switcher"] = False
         theme_options["navbar_end"] = [
             "theme-switcher",
             "navbar-icon-links",

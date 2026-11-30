@@ -31,7 +31,7 @@ from sphinx_autobuild.__main__ import (
 
 from src.docs_cli.lcov_summary import generate_summary
 from src.extensions.score_mounts._resolver import load_mounts_manifest, resolve_walk_dir
-from src.helper_lib import Environment, get_runfiles_dir
+from src.helper_lib import Environment, get_runfiles_dir, ws_root_in_git_root
 from src.helper_lib.config import DocsCliConfig
 
 logger = logging.getLogger(__name__)
@@ -44,20 +44,17 @@ env = Environment()
 def _build_external_needs_source_config() -> str:
     """Build the JSON label list for Sphinx's ``external_needs_source`` config.
 
-    ``DATA`` contains all data dependencies of the documentation target,
     ``EXTERNAL_NEEDS_FILES`` contains explicitly declared external-needs
     dependencies, and the sandboxed Needs action uses
     ``EXTERNAL_NEEDS_LABELS`` for its explicitly declared label list. All
     variables contain JSON arrays of Bazel labels.
 
-    The metamodel extension filters ordinary data dependencies and resolves
-    supported labels against the runfiles directory supplied as a separate
+    The metamodel extension resolves supported labels against the runfiles directory supplied as a separate
     Sphinx configuration value.
     """
-    data = env.string_list("DATA", "[]")
     external = env.string_list("EXTERNAL_NEEDS_FILES", "[]")
     labels = env.string_list("EXTERNAL_NEEDS_LABELS", "[]")
-    return json.dumps(data + external + labels)
+    return json.dumps(external + labels)
 
 
 def _compute_hash(files: list[Path]) -> str:
@@ -264,8 +261,11 @@ def sphinx_arguments(
         base_arguments.append(f"-A=github_repo={github_repo}")
         base_arguments.append("-A=github_version=main")
         # doc_path must be repo-relative so the edit URL does not contain the
-        # absolute runner filesystem path (e.g. /home/runner/work/…/docs).
-        relative_doc_path = config.source_dir_relative_to_ws
+        # absolute runner filesystem path (e.g. /home/runner/work/…/docs). The
+        # workspace can sit below the Git root, so prefix its path in the repo.
+        relative_doc_path = (
+            ws_root_in_git_root(config.ws_root) / config.source_dir_relative_to_ws
+        )
         base_arguments.append(f"-A=doc_path={relative_doc_path}")
 
     if known_good_json := env.optional_path("KNOWN_GOOD_JSON"):

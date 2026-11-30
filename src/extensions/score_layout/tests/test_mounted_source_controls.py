@@ -10,16 +10,65 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
-"""Tests for the secondary sidebar handling of mounted documents."""
+"""Tests for the shared layout and mounted-document source controls."""
 
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
+from html_options import return_html_theme_options
+from score_pytest.attribute_plugin import add_test_properties
 from sphinx.application import Sphinx
 
 from src.extensions.score_layout import configure_mounted_source_controls
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_default_logo_assets_are_available() -> None:
+    """The default logo assets shipped with the docs theme are reachable."""
+    app = cast(
+        Sphinx,
+        SimpleNamespace(config=SimpleNamespace(html_context={"github_user": "dummy"})),
+    )
+
+    logo = return_html_theme_options(app)["logo"]
+
+    assert Path(logo["image_light"]).name == "Eclipse-S-CORE-colour-horizontal.png"
+    assert Path(logo["image_dark"]).name == "Eclipse-S-CORE-dark.png"
+    assert Path(logo["image_light"]).is_file()
+    assert Path(logo["image_dark"]).is_file()
+    assert logo["alt_text"] == "Eclipse S-CORE documentation - Home"
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_version_switcher_is_not_fetched_at_build_time() -> None:
+    """The switcher is rendered, but the build never downloads versions.json."""
+    app = cast(
+        Sphinx,
+        SimpleNamespace(
+            config=SimpleNamespace(
+                html_context={"github_user": "eclipse-score", "github_repo": "repo"},
+                release="1.0.0",
+            )
+        ),
+    )
+
+    options = return_html_theme_options(app)
+
+    assert options["switcher"]["json_url"] == (
+        "https://eclipse-score.github.io/repo/versions.json"
+    )
+    assert "version-switcher" in options["navbar_end"]
+    assert options["check_switcher"] is False
 
 
 def _app(source_path: str) -> Sphinx:
@@ -41,6 +90,11 @@ def _context() -> dict[str, Any]:
     }
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_local_page_keeps_all_source_controls() -> None:
     """A page with a relative source path is not a mounted page."""
     context = _context()
@@ -52,6 +106,11 @@ def test_local_page_keeps_all_source_controls() -> None:
     assert context == _context()
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_mounted_page_keeps_page_toc(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

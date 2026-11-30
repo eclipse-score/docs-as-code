@@ -39,12 +39,11 @@ The tested parent bundle composes the child like this:
            "bundle": ":child",
            "mount_at": "child",
        }],
-       data = [":generated_doc_output"],
        visibility = ["//visibility:public"],
    )
 
 See the `complete nested-bundles fixture on GitHub
-<https://github.com/eclipse-score/docs-as-code/tree/main/src/tests/docs_bzl/scenarios/nested_bundles>`_.
+<https://github.com/eclipse-score/docs-as-code/tree/main/src/tests/end_to_end/scenarios/nested_bundles>`_.
 
 If the parent is mounted at ``guides/example``, its page is rendered at
 ``guides/example/index.html`` and the child landing page at
@@ -87,7 +86,7 @@ and mount a page like this:
    )
 
 See the `complete generated-data fixture on GitHub
-<https://github.com/eclipse-score/docs-as-code/tree/main/src/tests/docs_bzl/scenarios/data_files_runfiles>`_.
+<https://github.com/eclipse-score/docs-as-code/tree/main/src/tests/end_to_end/scenarios/data_files_runfiles>`_.
 
 The generated page is rendered at ``data_test/index.html`` and is added to the
 consuming project's index page's toctree. A generated source bundle is mounted
@@ -104,7 +103,6 @@ like this:
 
    docs(
        source_dir = "host_docs",
-       test_sources = ["src/tests/docs_bzl/scenarios/external_bundle"],
        bundles = [{
            "bundle": "@score_process_description//:docs_bundle",
            "mount_at": "process",
@@ -112,7 +110,7 @@ like this:
    )
 
 See the `complete external-bundle fixture on GitHub
-<https://github.com/eclipse-score/docs-as-code/tree/main/src/tests/docs_bzl/scenarios/external_bundle>`_.
+<https://github.com/eclipse-score/docs-as-code/tree/main/src/tests/end_to_end/scenarios/external_bundle>`_.
 
 The external bundle's entry page is rendered at ``process/index.html`` and is
 added to the consuming project's index by ``attach_to``. Mounted sources also

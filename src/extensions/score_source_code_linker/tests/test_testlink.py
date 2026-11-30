@@ -35,12 +35,13 @@ from src.extensions.score_source_code_linker.testlink import (
     store_data_of_test_case_json,
     store_test_xml_parsed_json,
 )
+from src.helper_lib.repo_info import RepoInfo
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
-    test_type="requirements-based",
-    derivation_technique="requirements-analysis",
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
 )
 def test_testlink_serialization_roundtrip():
     """Ensure that Encode/Decode is reversible"""
@@ -53,9 +54,9 @@ def test_testlink_serialization_roundtrip():
         result="passed",
         result_text="All good",
         # ADAPTED: Added new fields
-        repo_name="test_repo",
-        hash="abc12345",
-        url="https://github.com/org/repo",
+        repo=RepoInfo(
+            name="test_repo", hash="abc12345", url="https://github.com/org/repo"
+        ),
     )
     dumped = json.dumps(link, cls=DataForTestLink_JSON_Encoder)
     loaded = json.loads(dumped, object_hook=DataForTestLink_JSON_Decoder)
@@ -64,16 +65,22 @@ def test_testlink_serialization_roundtrip():
     assert loaded == link
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_testlink_encoder_handles_path():
+    """The encoder keeps a Path as its plain string form."""
     data = {"file": Path("some/thing.py")}
     encoded = json.dumps(data, cls=DataForTestLink_JSON_Encoder)
     assert '"file": "some/thing.py"' in encoded
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
-    test_type="requirements-based",
-    derivation_technique="requirements-analysis",
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
 )
 def test_decoder_ignores_irrelevant_dicts():
     """Ensure Decoder ignores data it doesn't understand"""
@@ -83,9 +90,9 @@ def test_decoder_ignores_irrelevant_dicts():
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
-    test_type="requirements-based",
-    derivation_technique="requirements-analysis",
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
 )
 def test_clean_text_removes_ansi_and_html_unescapes():
     """
@@ -98,7 +105,7 @@ def test_clean_text_removes_ansi_and_html_unescapes():
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
+    partially_verifies=[],
     fully_verifies=[
         "potential_tool_malfunction__docs_as_code__m5",
         "potential_tool_malfunction__docs_as_code__m6",
@@ -121,9 +128,7 @@ def test_testcaseneed_to_dict_multiple_links():
         PartiallyVerifies="REQ-1, REQ-2",
         FullyVerifies="REQ-3",
         # ADAPTED: Added new fields which are now required for valid TestLinks
-        repo_name="test_repo",
-        hash="hash123",
-        url="http://github.com",
+        repo=RepoInfo(name="test_repo", hash="hash123", url="http://github.com"),
     )
 
     links = case.get_test_links()
@@ -138,15 +143,15 @@ def test_testcaseneed_to_dict_multiple_links():
         assert link.name == "TC_01"
         assert link.result == "failed"
         # ADAPTED: Verify new fields are propagated
-        assert link.repo_name == "test_repo"
-        assert link.hash == "hash123"
-        assert link.url == "http://github.com"
+        assert link.repo.name == "test_repo"
+        assert link.repo.hash == "hash123"
+        assert link.repo.url == "http://github.com"
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
-    test_type="requirements-based",
-    derivation_technique="requirements-analysis",
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
 )
 def test_store_and_load_testlinks_roundtrip(tmp_path: Path):
     """Ensure that Encode/Decode is reversible"""
@@ -162,9 +167,7 @@ def test_store_and_load_testlinks_roundtrip(tmp_path: Path):
             result="passed",
             result_text="Looks good",
             # ADAPTED: Added new fields
-            repo_name="mod1",
-            hash="h1",
-            url="u1",
+            repo=RepoInfo(name="mod1", hash="h1", url="u1"),
         ),
         DataForTestLink(
             name="L2",
@@ -175,9 +178,7 @@ def test_store_and_load_testlinks_roundtrip(tmp_path: Path):
             result="failed",
             result_text="Needs work",
             # ADAPTED: Added new fields
-            repo_name="mod2",
-            hash="h2",
-            url="u2",
+            repo=RepoInfo(name="mod2", hash="h2", url="u2"),
         ),
     ]
 
@@ -191,6 +192,11 @@ def test_store_and_load_testlinks_roundtrip(tmp_path: Path):
         assert isinstance(link, DataForTestLink)
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_datafortestlink_to_dict_full():
     """Cover line 85: to_dict_full includes all fields"""
     link = DataForTestLink(
@@ -201,9 +207,9 @@ def test_datafortestlink_to_dict_full():
         verify_type="fully",
         result="passed",
         result_text="All good",
-        repo_name="test_repo",
-        hash="abc123",
-        url="https://github.com/test/repo",
+        repo=RepoInfo(
+            name="test_repo", hash="abc123", url="https://github.com/test/repo"
+        ),
     )
     result = link.to_dict_full()
 
@@ -213,6 +219,11 @@ def test_datafortestlink_to_dict_full():
     assert result["name"] == "test_full"
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_datafortestlink_equality_with_non_testlink():
     """Cover line 69: __eq__ with non-DataForTestLink returns NotImplemented"""
     link = DataForTestLink(
@@ -231,6 +242,11 @@ def test_datafortestlink_equality_with_non_testlink():
 #            ──────────────────────[ DataOfTestCase ]──────────────────────
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
 def test_dataoftestcase_check_verifies_fields_missing_both():
     """Cover lines 200-206: check_verifies_fields returns False when both are None"""
     case = DataOfTestCase(
@@ -243,14 +259,17 @@ def test_dataoftestcase_check_verifies_fields_missing_both():
         result_text="",
         PartiallyVerifies=None,
         FullyVerifies=None,
-        repo_name="mod",
-        hash="h",
-        url="u",
+        repo=RepoInfo(name="mod", hash="h", url="u"),
     )
 
     assert case.check_verifies_fields() is False
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
 def test_dataoftestcase_is_valid_fails_on_none_field():
     """Cover lines 232-238: is_valid returns False when required field is None"""
     case = DataOfTestCase(
@@ -262,14 +281,17 @@ def test_dataoftestcase_is_valid_fails_on_none_field():
         DerivationTechnique="manual",
         result_text="",
         PartiallyVerifies="REQ_1",
-        repo_name="mod",
-        hash="h",
-        url="u",
+        repo=RepoInfo(name="mod", hash="h", url="u"),
     )
 
     assert case.is_valid() is False
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
 def test_dataoftestcase_get_test_links_returns_empty_when_invalid():
     """Cover line 245: get_test_links returns [] when is_valid is False"""
     case = DataOfTestCase(
@@ -286,6 +308,11 @@ def test_dataoftestcase_get_test_links_returns_empty_when_invalid():
     assert links == []
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_dataoftestcase_decoder_valid_dict():
     """Cover lines 314-324: Decoder reconstructs DataOfTestCase from valid dict"""
     json_data = {
@@ -309,6 +336,11 @@ def test_dataoftestcase_decoder_valid_dict():
     assert result.file == "src/test.py"
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
 def test_dataoftestcase_decoder_non_testcase_dict():
     """Cover line 326: Decoder returns dict unchanged for non-TestCase data"""
     json_data = {"some": "other", "data": "here"}
@@ -316,6 +348,11 @@ def test_dataoftestcase_decoder_non_testcase_dict():
     assert result == json_data
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_store_and_load_data_of_test_case_roundtrip(tmp_path: Path):
     """Cover lines 376-386: store and load DataOfTestCase roundtrip"""
     test_cases = [
@@ -329,9 +366,7 @@ def test_store_and_load_data_of_test_case_roundtrip(tmp_path: Path):
             result_text="OK",
             PartiallyVerifies="REQ_A",
             FullyVerifies=None,
-            repo_name="mod_a",
-            hash="hash_a",
-            url="url_a",
+            repo=RepoInfo(name="mod_a", hash="hash_a", url="url_a"),
         ),
         DataOfTestCase(
             name="TC_B",
@@ -343,9 +378,7 @@ def test_store_and_load_data_of_test_case_roundtrip(tmp_path: Path):
             result_text="Failed",
             PartiallyVerifies=None,
             FullyVerifies="REQ_B",
-            repo_name="mod_b",
-            hash="hash_b",
-            url="url_b",
+            repo=RepoInfo(name="mod_b", hash="hash_b", url="url_b"),
         ),
     ]
 
@@ -353,11 +386,14 @@ def test_store_and_load_data_of_test_case_roundtrip(tmp_path: Path):
     store_data_of_test_case_json(test_file, test_cases)
     loaded = load_data_of_test_case_json(test_file)
 
-    assert len(loaded) == 2
-    assert loaded[0].name == "TC_A"
-    assert loaded[1].name == "TC_B"
+    assert loaded == test_cases
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
 def test_load_data_of_test_case_validates_list(tmp_path: Path):
     """Cover line 380: Load validates result is a list"""
     test_file = tmp_path / "not_list.json"
@@ -367,6 +403,11 @@ def test_load_data_of_test_case_validates_list(tmp_path: Path):
         _ = load_data_of_test_case_json(test_file)
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
 def test_load_data_of_test_case_validates_items(tmp_path: Path):
     """Cover line 383: Load validates all items are DataOfTestCase"""
     test_file = tmp_path / "invalid_items.json"
@@ -376,6 +417,11 @@ def test_load_data_of_test_case_validates_items(tmp_path: Path):
         _ = load_data_of_test_case_json(test_file)
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
 def test_dataoftestcase_encoder_fallback():
     """Cover line 299: Encoder falls back to parent for unknown types"""
     encoder = DataOfTestCase_JSON_Encoder()
@@ -385,6 +431,11 @@ def test_dataoftestcase_encoder_fallback():
         _ = encoder.default(object())
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
 def test_datafortestlink_encoder_fallback():
     """Cover line 103: DataForTestLink encoder falls back to parent for unknown types"""
     from src.extensions.score_source_code_linker.testlink import (
@@ -398,6 +449,11 @@ def test_datafortestlink_encoder_fallback():
         _ = encoder.default(object())
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
 def test_datafortestlink_decoder_non_testlink_dict():
     """Cover line 132: DataForTestLink decoder returns dict unchanged"""
     from src.extensions.score_source_code_linker.testlink import (

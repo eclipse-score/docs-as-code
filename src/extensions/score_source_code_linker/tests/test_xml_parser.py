@@ -21,12 +21,10 @@ Keep in mind that this is with the 'assertions' inside xml_parser disabled so fa
 Once we enable those we will need to change the tests
 """
 
-import json
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
 
 import pytest
 
@@ -35,6 +33,9 @@ from attribute_plugin import add_test_properties  # type: ignore[import-untyped]
 
 import src.extensions.score_source_code_linker.xml_parser as xml_parser
 from src.extensions.score_source_code_linker.testlink import DataOfTestCase
+from src.helper_lib.repo_info import RepoInfo
+
+LOCAL_MODULE = "local_module"
 
 
 # Unsure if I should make these last a session or not
@@ -152,9 +153,9 @@ def tmp_xml_dirs(
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
-    test_type="requirements-based",
-    derivation_technique="requirements-analysis",
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
 )
 def test_find_xml_files(
     tmp_xml_dirs: Callable[..., tuple[Path, Path, Path, Path, Path]],
@@ -174,6 +175,11 @@ def test_find_xml_files(
     assert set(found) == expected
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_find_xml_folder(
     tmp_xml_dirs: Callable[..., tuple[Path, Path, Path, Path, Path]],
 ):
@@ -185,17 +191,29 @@ def test_find_xml_folder(
     assert found == root
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_find_xml_folder_test_reports(
     tmp_xml_dirs: Callable[..., tuple[Path, Path, Path, Path, Path]],
 ):
+    """A tests-report folder is preferred over bazel-testlogs for parsing."""
     # root is the 'tests-report' folder inside tmp_path
     root, _, _, _, _ = tmp_xml_dirs(test_folder="tests-report")
+    (root.parent / "bazel-testlogs").mkdir()
     # We pass the PARENT of 'tests-report' as the workspace root
     found = xml_parser.find_test_folder(base_path=root.parent)
     assert found is not None
     assert found == root
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_find_xml_files_test_reports(
     tmp_xml_dirs: Callable[..., tuple[Path, Path, Path, Path, Path]],
 ):
@@ -215,6 +233,11 @@ def test_find_xml_files_test_reports(
     assert set(found) == expected
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
 def test_early_return(tmp_path: Path):
     """
     Ensure that if tests-report & bazel-testlogs is not found,
@@ -227,9 +250,9 @@ def test_early_return(tmp_path: Path):
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
-    test_type="requirements-based",
-    derivation_technique="requirements-analysis",
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
 )
 def test_parse_testcase_result():
     """Ensure Testcase results are parsed as intended"""
@@ -260,9 +283,9 @@ def test_parse_testcase_result():
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
-    test_type="requirements-based",
-    derivation_technique="requirements-analysis",
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
 )
 def test_parse_properties():
     """Ensure properties of testcases are parsed as intended"""
@@ -276,7 +299,7 @@ def test_parse_properties():
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
+    partially_verifies=[],
     fully_verifies=[
         "potential_tool_malfunction__docs_as_code__m5",
         "potential_tool_malfunction__docs_as_code__m6",
@@ -284,45 +307,36 @@ def test_parse_properties():
     test_type="requirements-based",
     derivation_technique="requirements-analysis",
 )
-# ADAPTED: Added patching for metadata functions
-@patch("src.extensions.score_source_code_linker.xml_parser.parse_repo_name_from_path")
 def test_read_test_xml_file(
-    mock_parse_module: Any,
     tmp_xml_dirs: Callable[..., tuple[Path, Path, Path, Path, Path]],
 ):
     """Ensure a whole pre-defined xml file is parsed correctly"""
-    # ADAPTED: Mock return value to ensure metadata is populated.
-    # 'local_module' triggers the path where hash/url are empty strings,
-    # which is valid but avoids the need to mock parse_info_from_known_good.
-    mock_parse_module.return_value = "local_repo"
 
     _: Path
     dir1: Path
     dir2: Path
     _, dir1, dir2, dir3, dir4 = tmp_xml_dirs()
     needs1, no_props1, missing_props1 = xml_parser.read_test_xml_file(
-        dir1 / "test.xml", None
+        dir1 / "test.xml", None, local_module=LOCAL_MODULE
     )
     # Should parse the properties and create a 'valid' testlink
     assert isinstance(needs1, list) and len(needs1) == 1
     tcneed = needs1[0]
     assert isinstance(tcneed, DataOfTestCase)
     assert tcneed.result == "failed"
-    # ADAPTED: Verify metadata fields were populated
-    assert tcneed.repo_name == "local_repo"
-    assert tcneed.hash == ""
-    assert tcneed.url == ""
+    assert tcneed.repo == RepoInfo(name=LOCAL_MODULE, hash="", url="")
 
     assert no_props1 == []
     assert missing_props1 == []
 
     # No properties at all => Should not be a 'valid' testlink
     needs2, no_props2, missing_props2 = xml_parser.read_test_xml_file(
-        dir2 / "test.xml", None
+        dir2 / "test.xml", None, local_module=LOCAL_MODULE
     )
     assert isinstance(needs2, list) and len(needs2) == 1
     tcneed2 = needs2[0]
     assert isinstance(tcneed2, DataOfTestCase)
+    assert tcneed2.repo == RepoInfo(name=LOCAL_MODULE, hash="", url="")
     assert no_props2 == ["tc_no_props"]
     assert missing_props2 == []
 
@@ -348,56 +362,22 @@ def test_read_test_xml_file(
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
-    test_type="requirements-based",
-    derivation_technique="requirements-analysis",
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
 )
-def test_short_hash_consistency_and_format():
-    """Ensure shorthash has the intended format"""
-    h1 = xml_parser.short_hash("foo")
-    h2 = xml_parser.short_hash("foo")
-    assert h1 == h2
-    assert h1.isalpha()
-    assert len(h1) == 5
-
-
-def test_construct_and_add_need_uses_fallback_url_for_missing_repo_metadata(
-    monkeypatch: pytest.MonkeyPatch,
+def test_parse_test_xml_files_without_sphinx(
+    tmp_xml_dirs: Callable[..., tuple[Path, Path, Path, Path, Path]],
 ):
-    calls: list[dict[str, object]] = []
+    """All test.xml files are parsed into testcases with plain inputs, no Sphinx app."""
+    _, dir1, dir2, dir3, dir4 = tmp_xml_dirs()
+    xml_paths = [d / "test.xml" for d in (dir1, dir2, dir3, dir4)]
 
-    def _fake_add_external_need(**kwargs: object) -> object:
-        calls.append(kwargs)
-        return object()
+    testcases = xml_parser.parse_test_xml_files(xml_paths, known_good=None)
 
-    monkeypatch.setattr(xml_parser, "add_external_need", _fake_add_external_need)
-
-    testcase = DataOfTestCase(
-        name="tc_missing_meta",
-        file="tests/foo_test.py",
-        line="10",
-        result="passed",
-        result_text="",
-        FullyVerifies="REQ_1",
-        PartiallyVerifies="",
-        TestType="requirements-based",
-        DerivationTechnique="analysis",
-        repo_name=None,
-        hash=None,
-        url=None,
-    )
-
-    app_stub: Any = object()
-    xml_parser.construct_and_add_need(
-        app=app_stub,
-        tn=testcase,
-    )
-
-    # Must not crash and should create an external need using fallback metadata.
-    assert len(calls) == 1
-    assert calls[0]["external_url"] == (
-        "https://github.com/placeholder/placeholder/blob/unknown/tests/foo_test.py#L10"
-    )
+    assert len(testcases) == 4
+    assert all(isinstance(tc, DataOfTestCase) for tc in testcases)
+    assert testcases[0].result == "failed"
 
 
 #           ╭───────────────────────────────────────────────────────────────╮
@@ -406,9 +386,9 @@ def test_construct_and_add_need_uses_fallback_url_for_missing_repo_metadata(
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
-    test_type="requirements-based",
-    derivation_technique="requirements-analysis",
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
 )
 def test_is_testcase_in_scope_empty_allow_list_is_unfiltered():
     """An empty allow-list disables filtering: everything is in scope."""
@@ -418,9 +398,9 @@ def test_is_testcase_in_scope_empty_allow_list_is_unfiltered():
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
-    test_type="requirements-based",
-    derivation_technique="requirements-analysis",
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
 )
 def test_is_testcase_in_scope_positive_match():
     """A file located under an allowed dir is in scope (positive match)."""
@@ -431,9 +411,9 @@ def test_is_testcase_in_scope_positive_match():
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
-    test_type="requirements-based",
-    derivation_technique="requirements-analysis",
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
 )
 def test_is_testcase_in_scope_not_under_any_allowed_dir():
     """A file outside every allowed dir is out of scope."""
@@ -441,9 +421,9 @@ def test_is_testcase_in_scope_not_under_any_allowed_dir():
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
-    test_type="requirements-based",
-    derivation_technique="requirements-analysis",
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
 )
 def test_is_testcase_in_scope_none_file_with_allow_list():
     """With a non-empty allow-list a testcase without a `file` is out of scope."""
@@ -451,9 +431,9 @@ def test_is_testcase_in_scope_none_file_with_allow_list():
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
-    test_type="requirements-based",
-    derivation_technique="requirements-analysis",
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
 )
 def test_is_testcase_in_scope_no_string_prefix_match():
     """Matching is component-wise, not a raw string-prefix match."""
@@ -468,9 +448,9 @@ def test_is_testcase_in_scope_no_string_prefix_match():
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
-    test_type="requirements-based",
-    derivation_technique="requirements-analysis",
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
 )
 def test_parse_testcase_source_dirs():
     """`str(list)` config values are parsed into a list of paths."""
@@ -480,9 +460,9 @@ def test_parse_testcase_source_dirs():
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_test_link_testcase"],
-    test_type="requirements-based",
-    derivation_technique="requirements-analysis",
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
 )
 def test_parse_testcase_source_dirs_non_list_raises():
     """A malformed (non-list) config value fails loudly instead of downstream."""
@@ -493,7 +473,13 @@ def test_parse_testcase_source_dirs_non_list_raises():
 #            ─────────────[ Boilerplate generated by CoPilot ]─────────────
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_clean_test_file_name_local_path():
+    """The local bazel-testlogs prefix is stripped from a test file path."""
     raw_path = Path(
         "/home/root/folder/docs-as-code/bazel-testlogs/src/extensions/score_any_folder/score_any_folder_tests/test.xml"
     )
@@ -503,7 +489,13 @@ def test_clean_test_file_name_local_path():
     )
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_clean_test_file_name_combo_path():
+    """An external repository prefix is kept after the bazel-testlogs marker."""
     raw_path = Path(
         "/root/bazel-testlogs/external/score_docs_as_code+/src/extensions/score_any_folder/score_any_folder_tests/test.xml"
     )
@@ -513,19 +505,37 @@ def test_clean_test_file_name_combo_path():
     )
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_clean_test_file_name_tests_report_path():
+    """A tests-report prefix is stripped from a test file path."""
     raw_path = Path("/some/path/tests-report/test-report/unit/test_module.xml")
     result = xml_parser.clean_test_file_name(raw_path)
     assert result == Path("test-report/unit/test_module.xml")
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_clean_test_file_name_nested_bazel_testlogs():
+    """Only the last bazel-testlogs marker starts the cleaned path."""
     raw_path = Path("/deeply/nested/bazel-testlogs/bazel-testlogs/final/path.xml")
     result = xml_parser.clean_test_file_name(raw_path)
     assert result == Path("final/path.xml")
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
 def test_clean_test_file_name_invalid_path_raises_error():
+    """A path without bazel-testlogs or tests-report markers is rejected."""
     raw_path = Path("/invalid/path/without/markers/test.xml")
     with pytest.raises(
         ValueError, match="Filepath does not have 'bazel-testlogs' nor 'tests-report'"
@@ -533,7 +543,13 @@ def test_clean_test_file_name_invalid_path_raises_error():
         xml_parser.clean_test_file_name(raw_path)
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
 def test_clean_test_file_name_empty_path_raises_error():
+    """An empty path is rejected as a test file path."""
     raw_path = Path("")
     with pytest.raises(
         ValueError, match="Filepath does not have 'bazel-testlogs' nor 'tests-report'"
@@ -572,32 +588,60 @@ _COMBO_TEST_PATH = Path(
 )
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_get_metadata_from_test_path_local():
-    """Local builds produce empty hash/url without reading known_good.json."""
+    """The local report ignores a known-good pin for its own module."""
     local_path = Path(
         "/home/root/docs-as-code/bazel-testlogs/src/extensions/foo/test.xml"
     )
-    md = xml_parser.get_metadata_from_test_path(local_path, None)
-    assert md["repo_name"] == "local_repo"
-    assert md["hash"] == ""
-    assert md["url"] == ""
+    md = xml_parser.get_metadata_from_test_path(
+        local_path, _KNOWN_GOOD_WITH_HASH, "score_docs_as_code"
+    )
+    assert md.name == "score_docs_as_code"
+    assert md.hash == ""
+    assert md.url == ""
 
 
-def test_get_metadata_from_test_path_combo_with_hash(tmp_path: Path):
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
+def test_get_metadata_from_test_path_combo_with_hash():
     """Combo builds with 'hash' in known_good.json populate metadata correctly."""
-    json_file = tmp_path / "known_good.json"
-    json_file.write_text(json.dumps(_KNOWN_GOOD_WITH_HASH))
-    md = xml_parser.get_metadata_from_test_path(_COMBO_TEST_PATH, json_file)
-    assert md["repo_name"] == "score_docs_as_code"
-    assert md["hash"] == "abc123hashvalue"
-    assert md["url"] == "https://github.com/eclipse-score/docs-as-code"
+    md = xml_parser.get_metadata_from_test_path(
+        _COMBO_TEST_PATH, _KNOWN_GOOD_WITH_HASH, "host_module"
+    )
+    assert md.name == "score_docs_as_code"
+    assert md.hash == "abc123hashvalue"
+    assert md.url == "https://github.com/eclipse-score/docs-as-code"
 
 
-def test_get_metadata_from_test_path_combo_with_version(tmp_path: Path):
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
+def test_get_metadata_from_test_path_combo_with_version():
     """Combo builds with 'version' in known_good.json populate metadata correctly."""
-    json_file = tmp_path / "known_good.json"
-    json_file.write_text(json.dumps(_KNOWN_GOOD_WITH_VERSION))
-    md = xml_parser.get_metadata_from_test_path(_COMBO_TEST_PATH, json_file)
-    assert md["repo_name"] == "score_docs_as_code"
-    assert md["hash"] == "v2.1.0"
-    assert md["url"] == "https://github.com/eclipse-score/docs-as-code"
+    md = xml_parser.get_metadata_from_test_path(
+        _COMBO_TEST_PATH, _KNOWN_GOOD_WITH_VERSION, "host_module"
+    )
+    assert md.name == "score_docs_as_code"
+    assert md.hash == "v2.1.0"
+    assert md.url == "https://github.com/eclipse-score/docs-as-code"
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_get_metadata_from_test_path_external_without_known_good():
+    """Keep the external module when Git metadata is unavailable."""
+    md = xml_parser.get_metadata_from_test_path(_COMBO_TEST_PATH, None, "host_module")
+    assert md == RepoInfo(name="score_docs_as_code", hash="", url="")

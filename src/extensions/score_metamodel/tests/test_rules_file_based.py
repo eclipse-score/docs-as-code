@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from score_metamodel.tests import need as test_need
+from score_metamodel.tests import need as make_need
 from score_pytest.attribute_plugin import add_test_properties, apply_test_metadata
 from sphinx.testing.util import SphinxTestApp
 from sphinx_needs.data import NeedsExtendType, SphinxNeedsData
@@ -222,7 +222,7 @@ def _validate_need_count(
 
 
 def _get_default_metadata_need() -> NeedItem:
-    return test_need(
+    return make_need(
         fully_verifies=[],
         partially_verifies=[],
         test_type="",
@@ -284,9 +284,11 @@ def _check_need_messages(
     label = "info" if info else "warning"
     expected_option = "expect_info" if info else "expect"
     unexpected_option = "expect_info_not" if info else "expect_not"
-    # needextend-affected needs (those with 'modifications') are skipped here;
-    # their expectations are checked on the extending need itself.
-    if need.get("modifications"):
+    # On a NeedItem, "modifications" counts how many times the Need was extended.
+    # Check the expectations at the location of the needextend directive, where
+    # its diagnostics are reported. On that directive, "modifications" holds
+    # the parsed options, including the expectations themselves.
+    if isinstance(need, NeedItem) and need.get("modifications"):
         return
 
     line_nr = need.get("lineno")

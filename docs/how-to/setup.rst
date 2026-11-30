@@ -12,8 +12,8 @@
    # SPDX-License-Identifier: Apache-2.0
    # *******************************************************************************
 
-Setup
-=====
+Set Up Docs-as-Code in a New Project
+====================================
 
 docs-as-code enables you to integrate Sphinx documentation generation into a
 Bazel build system.
@@ -22,28 +22,26 @@ It contains utilities and extensions that improve documentation in S-CORE.
 1. MODULE.bazel file
 --------------------
 
-Add the module to the ``MODULE.bazel`` file::
+Name your project's Bazel module and add the docs-as-code dependency in ``MODULE.bazel``::
 
-    bazel_dep(name = "score_docs_as_code", version = "7.0.0")
+    module(name = "my_project")
+
+    bazel_dep(name = "score_docs_as_code", version = "9.1.1")
 
 Add the S-CORE Bazel registry to the ``.bazelrc`` file::
 
     common --registry=https://raw.githubusercontent.com/eclipse-score/bazel_registry/main/
     common --registry=https://bcr.bazel.build
 
-2. .bazelrc file
+2. Diagram tools
 ----------------
 
-The system uses `PlantUML <https://www.plantuml.com>`_ for diagrams. This action
-requires Java.
-If the system does not contain Java, Bazel downloads a remote JDK
-from the network.
-This action requires configuration in the ``.bazelrc`` file::
+Bazel downloads a native `PlantUML <https://www.plantuml.com>`_ distribution
+for the platform running Sphinx. PlantUML does not require a separate Java
+installation. Supported platforms are Linux x86-64, Linux ARM64 and macOS ARM64.
 
-    build --java_language_version=17
-    build --java_runtime_version=remotejdk_17
-    build --tool_java_language_version=17
-    build --tool_java_runtime_version=remotejdk_17
+Install `Graphviz <https://graphviz.org/download/>`_ and make its ``dot``
+executable available on ``PATH`` for diagrams that require Graphviz layout.
 
 3. BUILD file
 -------------
