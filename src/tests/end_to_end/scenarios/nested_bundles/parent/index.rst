@@ -38,6 +38,7 @@ Parent bundle
 
 .. tool_req:: A nested bundle can be mounted into a documentation tree
    :id: tool_req__docs_bzl_nested_bundle
+   :status: valid
    :version: 1
    :satisfies: gd_req__docs_bzl_nested_bundle
 
