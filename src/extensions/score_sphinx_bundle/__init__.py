@@ -11,9 +11,14 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 import matplotlib
+from docutils import nodes
+from docutils.utils import Reporter
 from sphinx.application import Sphinx
+from sphinx.util import logging
 
 from src.helper_lib import config_setdefault
+
+logger = logging.getLogger(__name__)
 
 # Note: order matters!
 # Extensions are loaded in this order.
@@ -44,8 +49,67 @@ score_extensions = [
 ]
 
 
+# A user-facing warning every residual write-phase problem is routed through
+# ``sphinx.util.logging``, so ``-W`` treats it as an error.
+_SYSTEM_MESSAGE_WARNING_TYPE = "score_system_message"
+# Runs after sphinx-needs (500) and the report-chart handlers (600) have
+# rendered their content into the doctree.
+_SYSTEM_MESSAGE_SCAN_PRIORITY = 800
+
+
+def residual_system_messages(doctree: nodes.document) -> list[nodes.system_message]:
+    """Return the warning-or-worse ``system_message`` nodes of a doctree.
+
+    Parsing paths that are not wired to Sphinx's ``LoggingReporter`` (e.g.
+    Needs template content rendered during ``doctree-resolved``) append raw
+    ``system_message`` nodes directly to the doctree instead of logging them.
+    Sphinx's ``FilterSystemMessages`` transform has already removed every node
+    that a normal parse both logged and embedded, so whatever remains here was
+    never counted by ``sphinx.util.logging`` and ``-W`` would have missed it.
+    """
+    return [
+        node
+        for node in doctree.findall(nodes.system_message)
+        if node.get("level", 0) >= Reporter.WARNING_LEVEL
+    ]
+
+
+def _system_message_text(node: nodes.system_message) -> str:
+    """Return the message body without requiring a ``source`` attribute.
+
+    docutils' ``system_message.astext()`` interpolates ``self['source']`` and
+    raises if the attribute is absent, which is common for nodes fabricated
+    by write-phase parsers. The message itself lives in the child paragraphs.
+    """
+    return "\n".join(child.astext() for child in node.children).rstrip()
+
+
+def warn_on_residual_system_messages(
+    app: Sphinx, doctree: nodes.document, docname: str
+) -> None:
+    """Log residual doctree problems through Sphinx so ``-W`` fails the build."""
+    for node in residual_system_messages(doctree):
+        source = node.get("source")
+        line = node.get("line")
+        location = (source, line) if source else None
+        logger.warning(
+            _system_message_text(node),
+            location=location,
+            type=_SYSTEM_MESSAGE_WARNING_TYPE,
+        )
+
+
 def setup(app: Sphinx) -> dict[str, object]:
     matplotlib.rcParamsDefault["savefig.bbox"] = "tight"
+
+    # A raw ``system_message`` appended to a doctree during the write phase
+    # bypasses Sphinx's warning counter. Re-log whatever is left at the end of
+    # the write phase, so a broken output fails the build (see issue #1112).
+    app.connect(
+        "doctree-resolved",
+        warn_on_residual_system_messages,
+        priority=_SYSTEM_MESSAGE_SCAN_PRIORITY,
+    )
 
     # Keep the project URL available when Sphinx runs in configuration-free
     # mode. A normal conf.py can define arbitrary values directly, but CLI
