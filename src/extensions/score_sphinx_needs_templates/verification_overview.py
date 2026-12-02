@@ -28,12 +28,13 @@ import html
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 from docutils import nodes
 from sphinx.application import Sphinx
 from sphinx.util.docutils import SphinxDirective
 from sphinx_needs.data import SphinxNeedsData
+from sphinx_needs.need_item import NeedItem
 
 from src.extensions.score_coverage import (
     note_coverage_dependency,
@@ -44,6 +45,7 @@ from src.helper_lib.verification_metrics import (
     count_status_filtered,
 )
 
+# NeedItem is no Mapping, but the shared helpers only use ``need[...]``/``get``.
 Need = Mapping[str, Any]
 
 # Same list as ``component_workproducts`` in module_verification_report.need.
@@ -352,8 +354,9 @@ def collect_feature_rows(
     rows: list[FeatureRow] = []
     for feature in needs.values():
         feature_id = str(feature["id"])
+        feat_reqs = index.feat_reqs_of[feature_id]
         if feature["type"] != "feat" or not any_req_in_report_version(
-            index.feat_reqs_of[feature_id], scope
+            cast(list[NeedItem], feat_reqs), scope
         ):
             continue
         title = str(feature["title"])
@@ -361,11 +364,12 @@ def collect_feature_rows(
         anchor = nodes.make_id("feat-" + title.replace("_", "-").replace(" ", "-"))
         row = FeatureRow(title=title, anchor=anchor)
         row.feat_status, row.feat_coverage = _tally(
-            index.feat_reqs_of[feature_id], lambda r: req_in_report_version(r, scope)
+            feat_reqs, lambda r: req_in_report_version(cast(NeedItem, r), scope)
         )
         components = {str(c["id"]): c for c in index.components_of[feature_id]}
         for component_id, component in components.items():
-            if any_req_in_report_version(index.reqs_of[component_id], scope):
+            reqs = cast(list[NeedItem], index.reqs_of[component_id])
+            if any_req_in_report_version(reqs, scope):
                 _add_component(
                     row, index, component, scope, coverage.get(component_id, {})
                 )
@@ -519,9 +523,8 @@ def _process_overviews(app: Sphinx, doctree: nodes.document, docname: str) -> No
         for placeholder in placeholders:
             placeholder.replace_self([])
         return
-    rows, report = collect_feature_rows(
-        SphinxNeedsData(app.env).get_needs_view(), read_coverage_summaries(app)
-    )
+    needs = cast(Mapping[str, Need], SphinxNeedsData(app.env).get_needs_view())
+    rows, report = collect_feature_rows(needs, read_coverage_summaries(app))
     report_doc = str(report["docname"]) if report else ""
     total = FeatureRow(title="All features", anchor="")
     for row in rows:

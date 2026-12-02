@@ -34,7 +34,8 @@ class FakeNeed(dict[str, Any]):
 
     def get_links(self, link_name: str, *, as_str: bool) -> list[FakeLink]:
         del as_str
-        return [FakeLink(link) for link in self.get(link_name) or []]
+        links: list[str] = self.get(link_name) or []
+        return [FakeLink(link) for link in links]
 
     def get_backlinks(self, link_name: str, *, as_str: bool) -> list[FakeLink]:
         del link_name, as_str
