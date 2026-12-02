@@ -50,6 +50,12 @@ def dirname(path):
     idx = path.rfind("/")
     return "" if idx < 0 else path[:idx]
 
+def visible_through(parent_repo, child_repo, items):
+    """Keep all items for a same-repo child, else only the child repo's own items."""
+    if parent_repo == child_repo:
+        return items
+    return [item for item in items if item.repository == child_repo]
+
 def get_relative_path(target_repo, target_package, short_path):
     target_repo_pre = "../" + target_repo + "/" if target_repo != "" else ""
     target_package_pre = target_package + "/" if target_package != "" else ""

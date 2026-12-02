@@ -14,7 +14,7 @@
 
 load("@bazel_skylib//lib:partial.bzl", "partial")
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts", "unittest")
-load("//:bzl/basics.bzl", "get_relative_path", "join_path")
+load("//:bzl/basics.bzl", "get_relative_path", "join_path", "visible_through")
 
 def _join_path_test_impl(ctx):
     """Check path joining and normalization at the Starlark level."""
@@ -75,6 +75,35 @@ def _get_relative_path_test_impl(ctx):
 
 get_relative_path_test = unittest.make(_get_relative_path_test_impl)
 
+def _visible_through_test_impl(ctx):
+    """Check which items a child bundle passes to its parent."""
+    env = unittest.begin(ctx)
+
+    own = struct(repository = "a+")
+    also_own = struct(repository = "a+")
+    third = struct(repository = "b+")
+    main = struct(repository = "")
+
+    # Each tuple contains ``parent_repo``, ``child_repo``, ``items``, and the
+    # expected visible items.
+    cases = [
+        # Same repo: everything stays, including items from other repos.
+        ("", "", [main, own], [main, own]),
+        # Other repo: its own items travel.
+        ("", "a+", [own, also_own], [own, also_own]),
+        # Other repo: items it mounted from a third repo do not travel.
+        ("", "a+", [own, third], [own]),
+    ]
+    for parent_repo, child_repo, items, expected in cases:
+        asserts.equals(
+            env,
+            expected,
+            visible_through(parent_repo, child_repo, items),
+        )
+    return unittest.end(env)
+
+visible_through_test = unittest.make(_visible_through_test_impl)
+
 def _join_path_none_none_target_impl(ctx):
     """Invoke the invalid input so the analysis test can inspect its failure."""
     join_path(None, None)
@@ -107,6 +136,7 @@ def basics_test_suite(name):
         name,
         join_path_test,
         get_relative_path_test,
+        visible_through_test,
         partial.make(
             join_path_none_none_test,
             target_under_test = ":" + name + "_none_none_target",

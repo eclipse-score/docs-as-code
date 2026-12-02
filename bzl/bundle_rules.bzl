@@ -28,7 +28,7 @@
 # its entries are consumed by the mounts manifest action. Keeping both consumers
 # on this provider ensures that source ownership and runtime placement agree.
 
-load("@score_docs_as_code//:bzl/basics.bzl", "get_relative_path", "join_path", "require_bazel_module_name")
+load("@score_docs_as_code//:bzl/basics.bzl", "get_relative_path", "join_path", "require_bazel_module_name", "visible_through")
 
 # Internal data passed between bundle targets and eventually consumed by an
 # adapter such as the Sphinx mounts manifest. Users configure bundles through
@@ -427,18 +427,12 @@ def _rebase_bundle_entry(entry, mount_at, attach_to, toctree_index):
 def _entries_visible_through(ctx, child):
     """Keep an external module's own docs, but not its foreign mounts."""
     entries = child[DocsBundleInfo].entries
-    child_repository = child.label.workspace_name
-    if child_repository == ctx.label.workspace_name:
-        return entries
-    return [entry for entry in entries if entry.repository == child_repository]
+    return visible_through(ctx.label.workspace_name, child.label.workspace_name, entries)
 
 def _sourcelinks_visible_through(ctx, child):
     """Return source-code links that may cross a module boundary."""
     sourcelinks = child[DocsBundleInfo].sourcelinks
-    child_repository = child.label.workspace_name
-    if child_repository == ctx.label.workspace_name:
-        return sourcelinks
-    return [link for link in sourcelinks if link.repository == child_repository]
+    return visible_through(ctx.label.workspace_name, child.label.workspace_name, sourcelinks)
 
 def _parse_bundle_declaration(bundle):
     """Read one nested-bundle declaration and fill in optional values."""
@@ -633,6 +627,8 @@ def _docs_bundle_impl(ctx):
             ])
             child_source_files.append(child[DefaultInfo].files)
             child_external_runfiles.append(child[DocsBundleInfo].external_runfiles)
+            for asset in visible_through(ctx.label.workspace_name, child.label.workspace_name, child[DocsBundleInfo].assets):
+                assets.append(struct(file = asset.file, path = join_path(ctx.attr.bundle_mount_ats[index], asset.path), repository = asset.repository, own = False))
             sourcelinks.extend(_sourcelinks_visible_through(ctx, child))
         elif executable != None and not executable.is_source:
             fail("%s is an executable and can not be mounted. `bundles` takes a docs_bundle or file target." % child.label)
@@ -645,7 +641,14 @@ def _docs_bundle_impl(ctx):
                     fail(child.label, reason)
                 assets.append(struct(file = file, path = join_path(ctx.attr.bundle_mount_ats[index], path), repository = ctx.label.workspace_name, own = True))
 
+                # Files not inside the workspace directly (via sources etc.) must be staged for bazel run
+                if not file.is_source or file.short_path.startswith("../"):
+                    own_external_runfiles.append(file)
+
     _ensure_unique_entries(entries)
+    duplicate = _first_duplicate(assets, lambda asset: asset.path)
+    if duplicate:
+        fail("asset conflict: %s and %s both land at %s; mount them at different places" % (duplicate.first.file.short_path, duplicate.second.file.short_path, duplicate.key))
     all_source_files = depset(
         direct = own_source_files,
         transitive = child_source_files,
@@ -703,7 +706,7 @@ def _docs_bundle_impl(ctx):
         )
 
     return [
-        DefaultInfo(files = depset(transitive = [all_source_files, all_data])),
+        DefaultInfo(files = depset(direct = [asset.file for asset in assets], transitive = [all_source_files, all_data])),
         DocsBundleInfo(
             entries = entries,
             assets = assets,
