@@ -48,7 +48,12 @@ def parse_bazel_external_need(s: str) -> ExternalNeedsSource | None:
         )
     repo_and_path, target = s.split(":", 1)
     repo, path_to_target = repo_and_path.split("//", 1)
-    repo = repo.lstrip("@")
+    # ``str(Label)`` may yield the canonical ``@@repo+//...`` form in a
+    # Bzlmod build. The ``+`` is a version marker Bazel appends to the
+    # repository name; the runfiles layout uses that canonical name directly.
+    # ``_runfiles_module_dir`` already derives it as ``{repo}+``, so drop the
+    # marker here to avoid resolving an inventory as ``{repo}++``.
+    repo = repo.lstrip("@").removesuffix("+")
 
     if target in ("needs_json", "needs_json_file") or target.endswith(
         ".__internal__.needs_local"
