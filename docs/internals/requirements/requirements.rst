@@ -983,8 +983,9 @@ is described in the platform.
   :satisfies: gd_req__verification_reporting[version==1]
   :parent_covered: NO: the overview condenses the verification reports, it is not a report itself.
 
-  Docs-as-Code shall provide a table with one row per Feature of the platform
-  verification report, limited to its ``report_version``, showing:
+  Docs-as-Code shall provide a table with one row per Feature, limited to an
+  explicitly configured ``report_version`` (all requirements if none is set),
+  showing:
 
   * the modules including the Feature's components, with their maturity
   * the number of components belonging to the Feature

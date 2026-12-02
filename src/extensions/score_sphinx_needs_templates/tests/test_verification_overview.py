@@ -50,13 +50,6 @@ def _needs(*needs: FakeNeed) -> dict[str, FakeNeed]:
 def platform(monkeypatch: pytest.MonkeyPatch) -> dict[str, FakeNeed]:
     """One Feature with one component of one module, links version-qualified."""
     needs = _needs(
-        FakeNeed(
-            "doc__platform_report",
-            "document",
-            post_template="platform_verification_report",
-            report_version="v1.0",
-            docname="platform_report",
-        ),
         FakeNeed("feat__a", "feat", title="Feature A"),
         FakeNeed(
             "feat_req__a_1",
@@ -140,9 +133,8 @@ def test_feature_row_sums_feature_and_component_figures(
     platform: dict[str, FakeNeed],
 ) -> None:
     """Version-qualified links count; requirements after ``report_version`` do not."""
-    rows, report = overview.collect_feature_rows(platform, COVERAGE)
+    rows = overview.collect_feature_rows(platform, COVERAGE, "v1.0")
 
-    assert report is platform["doc__platform_report"]
     [row] = rows
     assert (row.title, row.anchor) == ("Feature A", "feat-feature-a")
     assert (row.feat_status.valid, row.feat_status.invalid) == (1, 1)
@@ -163,13 +155,27 @@ def test_feature_row_sums_feature_and_component_figures(
 def test_feature_without_requirement_in_scope_is_left_out(
     platform: dict[str, FakeNeed],
 ) -> None:
-    """Only Features with a requirement in the report's scope get a row."""
+    """Only Features with a requirement in the ``report_version`` scope get a row."""
     for req_id in ("feat_req__a_1", "feat_req__a_2"):
         platform[req_id]["valid_from"] = "v2.0.0"
 
-    rows, _ = overview.collect_feature_rows(platform, COVERAGE)
+    rows = overview.collect_feature_rows(platform, COVERAGE, "v1.0")
 
     assert rows == []
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_verification_overview"],
+    test_type="interface-test",
+    derivation_technique="boundary-values",
+)
+def test_without_report_version_every_requirement_counts(
+    platform: dict[str, FakeNeed],
+) -> None:
+    """Without ``:report_version:`` later requirements count as well."""
+    [row] = overview.collect_feature_rows(platform, COVERAGE, None)
+
+    assert (row.feat_status.valid, row.feat_status.invalid) == (2, 1)
 
 
 @add_test_properties(
@@ -194,7 +200,7 @@ def test_coverage_is_weighted_by_size_and_skips_unmeasured() -> None:
 )
 def test_rendered_row_has_one_cell_per_header(platform: dict[str, FakeNeed]) -> None:
     """Every column is filled; a Feature without components shows a dash."""
-    [row] = overview.collect_feature_rows(platform, COVERAGE)[0]
+    [row] = overview.collect_feature_rows(platform, COVERAGE, "v1.0")
     empty = overview.FeatureRow(title="Empty", anchor="feat-empty")
 
     def link(title: str, _doc: str) -> nodes.Node:

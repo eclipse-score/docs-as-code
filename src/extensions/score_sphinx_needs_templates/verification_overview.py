@@ -13,10 +13,12 @@
 """``score-verification-overview``: one summary row per Feature.
 
 The table condenses the platform and module verification reports. Every Feature
-with a requirement in the platform report's ``report_version`` scope gets a row
-with its own requirements and the components that ``belongs_to`` it, summed
-over all modules including them. Component requirements are counted with the
-helpers behind the module verification report charts, so the figures agree.
+with a requirement in the ``:report_version:`` scope (all requirements without
+the option) gets a row with its own requirements and the components that
+``belongs_to`` it, summed over all modules including them. Component
+requirements are counted with the helpers behind the module verification report
+charts, so the figures agree. ``:report:`` names the platform verification
+report Need whose Feature sections the Feature names link to.
 
 Like ``score-coverage-report``, the directive leaves a placeholder that is
 resolved once all Needs, including test backlinks, are available.
@@ -31,7 +33,9 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 
 from docutils import nodes
+from docutils.parsers.rst import directives
 from sphinx.application import Sphinx
+from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
 from sphinx_needs.data import SphinxNeedsData
 from sphinx_needs.need_item import NeedItem
@@ -44,6 +48,8 @@ from src.helper_lib.verification_metrics import (
     count_coverage_filtered,
     count_status_filtered,
 )
+
+logger = logging.getLogger(__name__)
 
 # NeedItem is no Mapping, but the shared helpers only use ``need[...]``/``get``.
 Need = Mapping[str, Any]
@@ -332,21 +338,14 @@ def _add_component(
 
 
 def collect_feature_rows(
-    needs: Mapping[str, Need], coverage: Mapping[str, Mapping[str, Any]]
-) -> tuple[list[FeatureRow], Need | None]:
-    """Summarise every Feature in scope; also return the platform report Need."""
+    needs: Mapping[str, Need],
+    coverage: Mapping[str, Mapping[str, Any]],
+    scope: str | None,
+) -> list[FeatureRow]:
+    """Summarise every Feature with a requirement in ``scope`` (all if ``None``)."""
     # This module is imported by the package, so import its helpers at call time.
     from . import any_req_in_report_version, req_in_report_version
 
-    report = next(
-        (
-            n
-            for n in needs.values()
-            if n.get("post_template") == "platform_verification_report"
-        ),
-        None,
-    )
-    scope = str(report.get("report_version") or "") or None if report else None
     index = _Index()
     for need in needs.values():
         index.add(need)
@@ -374,7 +373,7 @@ def collect_feature_rows(
                     row, index, component, scope, coverage.get(component_id, {})
                 )
         rows.append(row)
-    return sorted(rows, key=lambda r: r.title.lower()), report
+    return sorted(rows, key=lambda r: r.title.lower())
 
 
 def _percent(part: int, total: int) -> str:
@@ -495,11 +494,32 @@ class VerificationOverview(nodes.General, nodes.Element):
 
 
 class VerificationOverviewDirective(SphinxDirective):
-    """Show one summary row per Feature of the platform verification report."""
+    """Show one summary row per Feature.
+
+    ``:report_version:`` limits the requirements like the reports do;
+    ``:report:`` is the ID of the platform verification report Need to link to.
+    """
+
+    option_spec = {
+        "report_version": directives.unchanged_required,
+        "report": directives.unchanged_required,
+    }
 
     def run(self) -> Sequence[nodes.Node]:
+        from . import parse_version
+
+        version = self.options.get("report_version")
+        if version:
+            try:
+                parse_version(version)
+            except ValueError:
+                raise self.error(
+                    f"Invalid :report_version: {version!r}, expected e.g. v1.0"
+                ) from None
         note_coverage_dependency(self.env.app)
-        node = VerificationOverview()
+        node = VerificationOverview(
+            report_version=version, report=self.options.get("report")
+        )
         self.set_source_info(node)
         return [node]
 
@@ -524,8 +544,28 @@ def _process_overviews(app: Sphinx, doctree: nodes.document, docname: str) -> No
             placeholder.replace_self([])
         return
     needs = cast(Mapping[str, Need], SphinxNeedsData(app.env).get_needs_view())
-    rows, report = collect_feature_rows(needs, read_coverage_summaries(app))
-    report_doc = str(report["docname"]) if report else ""
+    coverage = read_coverage_summaries(app)
+    for placeholder in placeholders:
+        placeholder.replace_self(_overview(app, docname, placeholder, needs, coverage))
+
+
+def _overview(
+    app: Sphinx,
+    docname: str,
+    placeholder: VerificationOverview,
+    needs: Mapping[str, Need],
+    coverage: Mapping[str, Mapping[str, Any]],
+) -> list[nodes.Node]:
+    report_doc = ""
+    if report_id := placeholder.get("report"):
+        if report := needs.get(report_id):
+            report_doc = str(report["docname"])
+        else:
+            logger.warning(
+                f"score-verification-overview: unknown :report: {report_id!r}",
+                location=placeholder,
+            )
+    rows = collect_feature_rows(needs, coverage, placeholder.get("report_version"))
     total = FeatureRow(title="All features", anchor="")
     for row in rows:
         total += row
@@ -543,8 +583,7 @@ def _process_overviews(app: Sphinx, doctree: nodes.document, docname: str) -> No
     # Every module is already listed in the rows above.
     total_cells[1] = nodes.Text("")
     table_rows.append(total_cells)
-    for placeholder in placeholders:
-        placeholder.replace_self([_raw(_STYLE), _table(table_rows)])
+    return [_raw(_STYLE), _table(table_rows)]
 
 
 def setup(app: Sphinx) -> None:
