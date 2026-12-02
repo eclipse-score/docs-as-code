@@ -17,8 +17,8 @@ with a requirement in the ``:report_version:`` scope (all requirements without
 the option) gets a row with its own requirements and the components that
 ``belongs_to`` it, summed over all modules including them. Component
 requirements are counted with the helpers behind the module verification report
-charts, so the figures agree. ``:report:`` names the platform verification
-report Need whose Feature sections the Feature names link to.
+charts, so the figures agree. The same ``:report_version:`` selects the
+platform and module verification reports that Feature and module names link to.
 
 Like ``score-coverage-report``, the directive leaves a placeholder that is
 resolved once all Needs, including test backlinks, are available.
@@ -273,11 +273,14 @@ class _Index:
 
     comp_reqs: list[Need] = field(default_factory=list)
     documents: list[Need] = field(default_factory=list)
+    platform_reports: list[Need] = field(default_factory=list)
     reqs_of: dict[str, list[Need]] = field(default_factory=_by_target)
     feat_reqs_of: dict[str, list[Need]] = field(default_factory=_by_target)
     components_of: dict[str, list[Need]] = field(default_factory=_by_target)
     modules_of: dict[str, list[Need]] = field(default_factory=_by_target)
     reports_of: dict[str, list[Need]] = field(default_factory=_by_target)
+    # module ID -> docname of its report for the overview's report_version
+    report_docs: dict[str, str] = field(default_factory=dict)
 
     def add(self, need: Need) -> None:
         kind = need["type"]
@@ -286,6 +289,8 @@ class _Index:
             self.comp_reqs.append(need)
         elif kind == "document":
             self.documents.append(need)
+        if need.get("post_template") == "platform_verification_report":
+            self.platform_reports.append(need)
         link, targets = {
             "comp_req": ("satisfied_by", self.reqs_of),
             "feat_req": ("satisfied_by", self.feat_reqs_of),
@@ -295,6 +300,50 @@ class _Index:
         }.get(kind, ("", {}))
         for target in dict.fromkeys(map(_base, _as_list(need.get(link)))):
             targets[target].append(need)
+
+
+def _same_version(value: Any, version: str) -> bool:
+    from . import parse_version
+
+    try:
+        return parse_version(str(value or "")) == parse_version(version)
+    except ValueError:
+        return False
+
+
+def pick_report(
+    reports: Sequence[Need],
+    version_field: str,
+    version: str | None,
+    owner: str,
+    warnings: list[str],
+) -> str:
+    """Docname of the one report for ``version`` (any version if ``None``).
+
+    Without exactly one match there is no link; if the owner has reports at
+    all, a warning names the candidates.
+    """
+    matching = [
+        r
+        for r in reports
+        if not version or _same_version(r.get(version_field), version)
+    ]
+    if len(matching) == 1:
+        return str(matching[0]["docname"])
+    if reports:
+        ids = ", ".join(sorted(str(r["id"]) for r in matching or reports))
+        problem = "several reports" if matching else "no report"
+        wanted = f"{version_field} {version}" if version else "any version"
+        warnings.append(f"{owner}: {problem} for {wanted} ({ids}), not linked")
+    return ""
+
+
+@dataclass
+class Overview:
+    rows: list[FeatureRow]
+    # docname of the platform verification report for the report_version, or ""
+    report_doc: str
+    warnings: list[str]
 
 
 def _add_component(
@@ -310,10 +359,9 @@ def _add_component(
     component_id = str(component["id"])
     row.components += 1
     for module in index.modules_of[component_id]:
-        reports = index.reports_of[str(module["id"])]
         row.modules[str(module["title"])] = (
             str(module.get("maturity") or "—"),
-            str(reports[0]["docname"]) if reports else "",
+            index.report_docs.get(str(module["id"]), ""),
         )
     for safety in SAFETY_CLASSES:
         args = (
@@ -341,14 +389,30 @@ def collect_feature_rows(
     needs: Mapping[str, Need],
     coverage: Mapping[str, Mapping[str, Any]],
     scope: str | None,
-) -> list[FeatureRow]:
-    """Summarise every Feature with a requirement in ``scope`` (all if ``None``)."""
+) -> Overview:
+    """Summarise every Feature with a requirement in ``scope`` (all if ``None``).
+
+    Platform and module verification reports are linked if exactly one matches
+    ``scope`` in its ``report_version`` or ``applies_to_module_version``.
+    """
     # This module is imported by the package, so import its helpers at call time.
     from . import any_req_in_report_version, req_in_report_version
 
     index = _Index()
     for need in needs.values():
         index.add(need)
+    warnings: list[str] = []
+    report_doc = pick_report(
+        index.platform_reports,
+        "report_version",
+        scope,
+        "platform verification report",
+        warnings,
+    )
+    for module_id, reports in sorted(index.reports_of.items()):
+        index.report_docs[module_id] = pick_report(
+            reports, "applies_to_module_version", scope, module_id, warnings
+        )
 
     rows: list[FeatureRow] = []
     for feature in needs.values():
@@ -373,7 +437,7 @@ def collect_feature_rows(
                     row, index, component, scope, coverage.get(component_id, {})
                 )
         rows.append(row)
-    return sorted(rows, key=lambda r: r.title.lower())
+    return Overview(sorted(rows, key=lambda r: r.title.lower()), report_doc, warnings)
 
 
 def _percent(part: int, total: int) -> str:
@@ -496,14 +560,11 @@ class VerificationOverview(nodes.General, nodes.Element):
 class VerificationOverviewDirective(SphinxDirective):
     """Show one summary row per Feature.
 
-    ``:report_version:`` limits the requirements like the reports do;
-    ``:report:`` is the ID of the platform verification report Need to link to.
+    ``:report_version:`` limits the requirements like the reports do and selects
+    the platform and module verification reports to link to.
     """
 
-    option_spec = {
-        "report_version": directives.unchanged_required,
-        "report": directives.unchanged_required,
-    }
+    option_spec = {"report_version": directives.unchanged_required}
 
     def run(self) -> Sequence[nodes.Node]:
         from . import parse_version
@@ -517,9 +578,7 @@ class VerificationOverviewDirective(SphinxDirective):
                     f"Invalid :report_version: {version!r}, expected e.g. v1.0"
                 ) from None
         note_coverage_dependency(self.env.app)
-        node = VerificationOverview(
-            report_version=version, report=self.options.get("report")
-        )
+        node = VerificationOverview(report_version=version)
         self.set_source_info(node)
         return [node]
 
@@ -556,16 +615,13 @@ def _overview(
     needs: Mapping[str, Need],
     coverage: Mapping[str, Mapping[str, Any]],
 ) -> list[nodes.Node]:
-    report_doc = ""
-    if report_id := placeholder.get("report"):
-        if report := needs.get(report_id):
-            report_doc = str(report["docname"])
-        else:
-            logger.warning(
-                f"score-verification-overview: unknown :report: {report_id!r}",
-                location=placeholder,
-            )
-    rows = collect_feature_rows(needs, coverage, placeholder.get("report_version"))
+    overview = collect_feature_rows(needs, coverage, placeholder.get("report_version"))
+    # Not a warning: -W would fail every build on one module's report metadata.
+    for warning in overview.warnings:
+        logger.info(
+            f"WARNING: score-verification-overview: {warning}", location=placeholder
+        )
+    rows, report_doc = overview.rows, overview.report_doc
     total = FeatureRow(title="All features", anchor="")
     for row in rows:
         total += row

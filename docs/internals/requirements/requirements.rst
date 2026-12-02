@@ -995,6 +995,8 @@ is described in the platform.
   * line and branch coverage of those components
   * the verification work products found per component
 
+  Feature and module names shall link to the platform and module verification
+  report for that ``report_version``, if exactly one exists.
 🧪 Tool Verification Reports
 ############################
 
