@@ -1,0 +1,211 @@
+# *******************************************************************************
+# Copyright (c) 2026 Contributors to the Eclipse Foundation
+#
+# See the NOTICE file(s) distributed with this work for additional
+# information regarding copyright ownership.
+#
+# This program and the accompanying materials are made available under the
+# terms of the Apache License 2.0 which is available at
+# https://www.apache.org/licenses/LICENSE-2.0
+#
+# SPDX-License-Identifier: Apache-2.0
+# *******************************************************************************
+"""Tests for the ``score-verification-overview`` table."""
+
+from typing import Any
+
+import pytest
+import score_sphinx_needs_templates as templates
+from docutils import nodes
+from score_pytest.attribute_plugin import add_test_properties
+from score_sphinx_needs_templates import verification_overview as overview
+
+
+class FakeLink(str):
+    def to_link_string(self) -> str:
+        return str(self)
+
+
+class FakeNeed(dict[str, Any]):
+    """Need-shaped test double; links are read from the Need's own fields."""
+
+    def __init__(self, need_id: str, need_type: str, **fields: Any):
+        super().__init__(id=need_id, type=need_type, **fields)
+
+    def get_links(self, link_name: str, *, as_str: bool) -> list[FakeLink]:
+        del as_str
+        return [FakeLink(link) for link in self.get(link_name) or []]
+
+    def get_backlinks(self, link_name: str, *, as_str: bool) -> list[FakeLink]:
+        del link_name, as_str
+        return []
+
+
+def _needs(*needs: FakeNeed) -> dict[str, FakeNeed]:
+    return {str(need["id"]): need for need in needs}
+
+
+@pytest.fixture
+def platform(monkeypatch: pytest.MonkeyPatch) -> dict[str, FakeNeed]:
+    """One Feature with one component of one module, links version-qualified."""
+    needs = _needs(
+        FakeNeed(
+            "doc__platform_report",
+            "document",
+            post_template="platform_verification_report",
+            report_version="v1.0",
+            docname="platform_report",
+        ),
+        FakeNeed("feat__a", "feat", title="Feature A"),
+        FakeNeed(
+            "feat_req__a_1",
+            "feat_req",
+            satisfied_by=["feat__a[version==1]"],
+            valid_from="v1.0.0",
+            safety="ASIL_B",
+            status="valid_inspected",
+            fully_verifies_back=["tc__1"],
+        ),
+        FakeNeed(
+            "feat_req__a_2",
+            "feat_req",
+            satisfied_by=["feat__a"],
+            valid_from="v1.0.0",
+            safety="QM",
+            status="invalid",
+            partially_verifies_back=["tc__2"],
+        ),
+        FakeNeed(
+            "feat_req__a_later",
+            "feat_req",
+            satisfied_by=["feat__a"],
+            valid_from="v2.0.0",
+            safety="ASIL_B",
+            status="valid",
+        ),
+        FakeNeed(
+            "comp__a",
+            "comp",
+            title="Comp A",
+            belongs_to=["feat__a[version==1]"],
+        ),
+        FakeNeed(
+            "comp_req__a",
+            "comp_req",
+            satisfied_by=["comp__a[version==1]"],
+            derived_from=["feat_req__a_1[version==1]"],
+            safety="ASIL_B",
+            status="valid",
+            fully_verifies_back=["tc__3"],
+        ),
+        FakeNeed(
+            "mod__m",
+            "mod",
+            title="Module M",
+            maturity="preview",
+            includes=["comp__a[version==1]"],
+        ),
+        FakeNeed(
+            "mod_vrep__m",
+            "mod_ver_report",
+            belongs_to=["mod__m"],
+            docname="m/report",
+        ),
+        FakeNeed(
+            "doc__a_req_inspection",
+            "document",
+            realizes=["wp__requirements_inspect[version==1]"],
+            belongs_to=["comp__a"],
+        ),
+    )
+    monkeypatch.setattr(templates, "_get_available_needs", lambda: needs)
+    return needs
+
+
+COVERAGE = {
+    "comp__a": {
+        "lines": {"total": 200, "percent": 90},
+        "branches": {"total": 40, "percent": 50},
+    }
+}
+
+
+@add_test_properties(
+    fully_verifies=["tool_req__docs_verification_overview"],
+    test_type="interface-test",
+    derivation_technique="requirements-analysis",
+)
+def test_feature_row_sums_feature_and_component_figures(
+    platform: dict[str, FakeNeed],
+) -> None:
+    """Version-qualified links count; requirements after ``report_version`` do not."""
+    rows, report = overview.collect_feature_rows(platform, COVERAGE)
+
+    assert report is platform["doc__platform_report"]
+    [row] = rows
+    assert (row.title, row.anchor) == ("Feature A", "feat-feature-a")
+    assert (row.feat_status.valid, row.feat_status.invalid) == (1, 1)
+    assert (row.feat_coverage.fully, row.feat_coverage.partially) == (1, 1)
+    assert row.components == 1
+    assert row.modules == {"Module M": ("preview", "m/report")}
+    assert (row.comp_status.valid, row.comp_coverage.fully) == (1, 1)
+    assert (row.lines.covered, row.lines.total) == (180, 200)
+    assert (row.branches.covered, row.branches.total) == (20, 40)
+    assert (row.workproducts_found, row.workproducts_expected) == (1, 5)
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_verification_overview"],
+    test_type="interface-test",
+    derivation_technique="boundary-values",
+)
+def test_feature_without_requirement_in_scope_is_left_out(
+    platform: dict[str, FakeNeed],
+) -> None:
+    """Only Features with a requirement in the report's scope get a row."""
+    for req_id in ("feat_req__a_1", "feat_req__a_2"):
+        platform[req_id]["valid_from"] = "v2.0.0"
+
+    rows, _ = overview.collect_feature_rows(platform, COVERAGE)
+
+    assert rows == []
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_verification_overview"],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
+def test_coverage_is_weighted_by_size_and_skips_unmeasured() -> None:
+    """Totals weight every component by its size; ``None`` means not measured."""
+    lines = overview.Measured()
+    lines.add({"total": 100, "percent": 100})
+    lines.add({"total": 300, "percent": 50})
+    lines.add({"total": None, "percent": None})
+
+    assert (lines.covered, lines.total) == (250, 400)
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_verification_overview"],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_rendered_row_has_one_cell_per_header(platform: dict[str, FakeNeed]) -> None:
+    """Every column is filled; a Feature without components shows a dash."""
+    [row] = overview.collect_feature_rows(platform, COVERAGE)[0]
+    empty = overview.FeatureRow(title="Empty", anchor="feat-empty")
+
+    def link(title: str, _doc: str) -> nodes.Node:
+        return nodes.Text(title)
+
+    table = overview._table(  # type: ignore[reportPrivateUsage]
+        [
+            overview._cells(row, nodes.Text(row.title), link),  # type: ignore[reportPrivateUsage]
+            overview._cells(empty, nodes.Text(empty.title), link),  # type: ignore[reportPrivateUsage]
+        ]
+    )
+
+    body_rows = list(table.findall(nodes.row))[1:]
+    assert all(len(r.children) == len(overview.HEADERS) for r in body_rows)
+    assert body_rows[1].children[1].astext() == "—"
