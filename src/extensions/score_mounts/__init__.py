@@ -614,9 +614,12 @@ def _allow_asset_roots(app: Sphinx, env: BuildEnvironment) -> None:
         location.resolve()
         for location in getattr(app, "_score_asset_paths", {}).values()
     )
+    doc_roots = getattr(env.project, "_doc_roots", {})
+    if not doc_roots:
+        return
     new_doc_roots: dict[str, DocRoot] = {
         docname: doc_root._replace(roots=doc_root.roots + asset_roots)
-        for docname, doc_root in project._doc_roots.items()  # pyright: ignore[reportPrivateUsage]
+        for docname, doc_root in doc_roots.items()
     }
     project._doc_roots = new_doc_roots  # pyright: ignore[reportPrivateUsage]
 

@@ -107,6 +107,25 @@ def test_no_assets_leaves_the_doc_roots_unchanged(tmp_path: Path) -> None:
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
+def test_host_without_mounts_is_left_alone(tmp_path: Path) -> None:
+    """Without mounts, sphinx-mounts keeps the Sphinx ``Project``. It has no
+    ``_doc_roots`` and no path check, so the handler does nothing."""
+    project = SimpleNamespace()
+    app = SimpleNamespace(
+        _score_asset_paths={"x/assets/index.html": tmp_path / "index.html"}
+    )
+    env = SimpleNamespace(project=project)
+
+    _allow_asset_roots(cast(Sphinx, app), cast(BuildEnvironment, env))
+
+    assert not hasattr(project, "_doc_roots")
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_sphinx_mounts_still_checks_paths_with_doc_roots() -> None:
     """The handler uses private names of sphinx-mounts 0.2.0.
 
