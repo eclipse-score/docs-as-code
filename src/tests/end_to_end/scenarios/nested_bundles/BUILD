@@ -16,6 +16,9 @@ load("@score_docs_as_code//:bzl/mount_rules.bzl", "create_composition_manifest")
 load("@score_docs_as_code//:docs.bzl", "docs", "docs_bundle")
 load(":fake_doxygen.bzl", "fake_doxygen")
 
+# Read by invalid_bundle_placements, as a file from outside its package.
+exports_files(["child_assets/diagram.svg"])
+
 docs_bundle(
     name = "child",
     # Assets of every kind travel with the child to each place it is mounted.

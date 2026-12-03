@@ -62,11 +62,13 @@ def visible_through(parent_repo, child_repo, items):
     return [item for item in items if item.repository == child_repo]
 
 def get_relative_path(target_repo, target_package, short_path):
-    """Return ``(path below the target's package, None)`` or ``(None, reason)``.
+    """Return ``(path below the target's package folder, None)`` or ``(None, reason)``.
 
     An asset lands at ``mount_at`` + this path, so the source tree shows where
     it ends up and two packages cannot collide. A file outside the package has
     no such place: the target of its own package belongs in ``bundles``.
+    The check is folder-based: files of a subpackage are allowed (decided
+    2026-12-03), their path stays unique.
     Returns the reason instead of failing so the caller can name the label.
     """
     target_repo_pre = "../" + target_repo + "/" if target_repo != "" else ""
