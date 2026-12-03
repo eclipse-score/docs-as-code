@@ -159,7 +159,8 @@ def mounted_watch_dirs(
             else:
                 walk_file = Path.cwd() / data_file
             add_watch_dir(walk_file.parent)
-
+    for asset in manifest.assets:
+        add_watch_dir(resolve_walk_dir(asset, ws_root, runfiles_dir))
     return watch_dirs
 
 
