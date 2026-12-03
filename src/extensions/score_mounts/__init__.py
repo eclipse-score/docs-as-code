@@ -35,18 +35,22 @@ positive ``include_patterns``, while a mounted child bundle uses
 
 from __future__ import annotations
 
+import os
+import posixpath
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Protocol, cast
 
 from sphinx.application import Sphinx
 from sphinx.config import Config
+from sphinx.environment import BuildEnvironment
 from sphinx.util import logging
 
 from src.extensions.score_mounts._resolver import (
     BundleMetadata,
     MountsManifest,
     MountSpec,
+    find_asset,
     load_mounts_manifest,
     resolve_asset_paths,
     resolve_source_files,
@@ -550,6 +554,29 @@ def _on_config_inited(app: Sphinx, config: Config) -> None:
     _set_runtime_attribute(app, "_score_mount_runtime_specs", tuple(runtime_specs))
 
 
+_original_relfn2path = BuildEnvironment.relfn2path
+
+
+def score_relfn2path(
+    self: BuildEnvironment, filename: str, docname: str | None = None
+) -> tuple[str, str]:
+    rel_path, abs_path = _original_relfn2path(self, filename, docname)
+    if Path(abs_path).exists():
+        return rel_path, abs_path
+    mounted_path = posixpath.join(posixpath.dirname(docname or self.docname), filename)
+    table = getattr(self, "_score_asset_paths", {})
+    asset_path = find_asset(table, mounted_path)
+    if asset_path is None or not asset_path.exists():
+        return rel_path, abs_path
+    return os.path.relpath(asset_path, self.srcdir), str(asset_path)
+
+
+def _set_asset_paths(app: Sphinx, env: BuildEnvironment, docnames: list[str]) -> None:
+    _set_runtime_attribute(
+        env, "_score_asset_paths", getattr(app, "_score_asset_paths", {})
+    )
+
+
 def setup(app: Sphinx) -> dict[str, object]:
     """Sphinx extension entry point: register the config value and event hook.
 
@@ -560,9 +587,11 @@ def setup(app: Sphinx) -> dict[str, object]:
     """
     app.add_config_value("mounts_manifest", default="", rebuild="env", types=(str,))
     app.connect("config-inited", _on_config_inited, priority=300)
+    app.connect("env-before-read-docs", _set_asset_paths)
     # The document-to-bundle mapping is calculated after Sphinx has completed
     # discovery so it contains only documents that really entered the environment.
     app.connect("env-updated", _set_document_bundles, priority=500)
+    _set_runtime_attribute(BuildEnvironment, "relfn2path", score_relfn2path)
     return {
         "version": "0.1",
         "parallel_read_safe": True,
