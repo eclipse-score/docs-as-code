@@ -553,6 +553,7 @@ def compare_grouped_json_files(file1: Path, golden_file: Path):
 
 @pytest.mark.parametrize("import_mode", ["reports", "cache"])
 @add_test_properties(
+    partially_verifies=["tool_req__docs_test_link_testcase"],
     fully_verifies=[
         "potential_tool_malfunction__docs_as_code__m8",
         "potential_tool_malfunction__docs_as_code__m9",
@@ -658,6 +659,11 @@ def test_source_link_integration_ok(
         app.cleanup()
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_source_link_integration_non_existent_id(
     sphinx_app_setup: Callable[[], SphinxTestApp],
     example_source_link_text_non_existent: dict[str, list[str]],

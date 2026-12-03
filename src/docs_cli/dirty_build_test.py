@@ -191,11 +191,6 @@ def test_missing_hash_file_triggers_clean(fs: FFS) -> None:
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
-@add_test_properties(
-    partially_verifies=[],
-    test_type="interface-test",
-    derivation_technique="explorative-testing",
-)
 def test_successful_build_reuses_output_until_module_changes(
     docs_workspace: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -467,6 +462,11 @@ def test_coverage_summary_is_a_sentinel_preserved_during_output_cleanup(
     assert (build_dir / "output").exists()
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_cleanup_preserves_generated_sentinels_and_removes_stale_outputs(
     fs: FFS,
 ) -> None:
@@ -490,6 +490,11 @@ def test_cleanup_preserves_generated_sentinels_and_removes_stale_outputs(
 
 
 @pytest.mark.parametrize("action", ["check", "linkcheck"])
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_checks_ignore_coverage_even_with_a_configured_file_list(
     docs_workspace: Path,
     monkeypatch: pytest.MonkeyPatch,
