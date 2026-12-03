@@ -189,6 +189,23 @@ docs_bundle(
     tags = ["manual"],
 )
 
+# A page of the bundle's own source_dir as an asset: Sphinx would make a
+# page of it, but an asset must never become a page.
+filegroup(
+    name = "own_page_file",
+    srcs = ["child/a.rst"],
+)
+
+docs_bundle(
+    name = "bad_asset_in_source_dir",
+    bundles = [{
+        "bundle": ":own_page_file",
+        "mount_at": "x",
+    }],
+    source_dir = "child",
+    tags = ["manual"],
+)
+
 # An asset that overwrites a page. Only the HTML build (`bazel run :docs`) copies
 # assets, so `bazel build //...` stays green and the test runs :docs.
 filegroup(

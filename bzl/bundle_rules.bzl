@@ -656,6 +656,13 @@ def _docs_bundle_impl(ctx):
                 path, reason = get_relative_path(child.label.workspace_name, child.label.package, file.short_path)
                 if reason != None:
                     fail(child.label, reason)
+
+                # Why: sphinx-mounts reads each .rst and .md file below
+                # source_dir as a page. Such a file can not also be an asset,
+                # which must never become a page. A page can use it directly.
+                source_dir_prefix = source_dir_execroot_path + "/" if source_dir_execroot_path else ""
+                if ctx.files.source_dir_globbed and file.extension in ("rst", "md") and file.path.startswith(source_dir_prefix):
+                    fail("%s: %s is below the source_dir of this bundle, so Sphinx makes a page of it; pages can use it without an asset entry" % (child.label, file.short_path))
                 assets.append(struct(file = file, path = join_path(ctx.attr.bundle_mount_ats[index], path), repository = ctx.label.workspace_name, own = True))
 
                 # Why: `bazel run` reads files from the source tree of the

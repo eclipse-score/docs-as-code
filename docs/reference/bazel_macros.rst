@@ -386,11 +386,19 @@ Mounted in another bundle
 Errors
    The build fails when:
 
-   * two assets get the same mounted path;
-   * an asset would overwrite a file that Sphinx writes: a page, a file in
-     ``_static/``, ``_images/``, ``_sources/``, ``_downloads/`` or
-     ``_modules/``, or a root file such as ``genindex.html``, ``search.html``
-     or ``py-modindex.html``;
+   * two assets get the same mounted path. HTML builds also stop when a file
+     in a folder asset gets the same path as another asset;
+   * an asset would overwrite a file that the HTML build writes (HTML builds
+     only): a page, a file in ``_static/``, ``_images/``, ``_sources/``,
+     ``_downloads/`` or ``_modules/``, or a root file such as
+     ``genindex.html``, ``search.html``, ``py-modindex.html`` or a report of
+     the docs-as-code extensions (``metrics.json``,
+     ``compatibility-findings.html``, ...);
+   * the path of an asset goes out of the site: its ``mount_at`` contains
+     ``..`` or starts with ``/`` (HTML builds only);
+   * an ``.rst`` or ``.md`` asset is below the ``source_dir`` of the bundle that
+     mounts it. Sphinx would make a page of it; a page can use the file
+     without an asset entry;
    * an asset entry sets ``attach_to`` or ``toctree_index``: an asset is not a
      page, so no toctree shows it;
    * a file is not below the package folder of its target. Put the target of

@@ -54,6 +54,10 @@ def test_invalid_bundle_placements_are_rejected_during_analysis():
             "both land at x/assets/note.txt",
         ),
         (":bad_asset_executable", "is an executable and can not be mounted"),
+        (
+            ":bad_asset_in_source_dir",
+            "is below the source_dir of this bundle, so Sphinx makes a page of it",
+        ),
     ],
 )
 def test_invalid_asset_entries_are_rejected_during_analysis(target: str, message: str):
