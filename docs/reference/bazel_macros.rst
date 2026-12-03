@@ -396,6 +396,8 @@ Errors
      ``compatibility-findings.html``, ...);
    * the path of an asset goes out of the site: its ``mount_at`` contains
      ``..`` or starts with ``/`` (HTML builds only);
+   * the path of an asset is not in normal form, for example ``x/./a.svg`` or
+     ``x//a.svg`` (HTML builds only);
    * an ``.rst`` or ``.md`` asset is below the ``source_dir`` of the bundle that
      mounts it. Sphinx would make a page of it; a page can use the file
      without an asset entry;

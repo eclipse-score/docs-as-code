@@ -119,6 +119,48 @@ def test_asset_outside_the_output_stops_the_build(output_path: str) -> None:
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
+@pytest.mark.parametrize(
+    "output_path",
+    [
+        # A "." part: the text differs from the page x/index.html.
+        "x/./index.html",
+        # Two "/" in a row.
+        "x//index.html",
+        # A "." part at the start.
+        "./x/index.html",
+    ],
+)
+def test_asset_path_not_in_normal_form_stops_the_build(output_path: str) -> None:
+    """A path such as ``x/./index.html`` is the same file as the page
+    ``x/index.html``. The check must not let it pass as a different path."""
+    with pytest.raises(ValueError, match="not in normal form"):
+        check_asset_conflicts({output_path: Path("/ws/x")}, ["x/index.html"])
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_two_spellings_of_one_asset_path_stop_the_build(tmp_path: Path) -> None:
+    """``x/a.svg`` and ``x/./a.svg`` are one output file. The plan keeps both
+    texts, and the check then stops the build."""
+    first = tmp_path / "first.svg"
+    first.write_text("1")
+    second = tmp_path / "second.svg"
+    second.write_text("2")
+
+    copies = plan_asset_copies({"x/a.svg": first, "x/./a.svg": second})
+
+    with pytest.raises(ValueError, match="not in normal form"):
+        check_asset_conflicts(copies, [])
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_file_in_a_folder_asset_and_a_file_asset_on_one_path_stop_the_build(
     tmp_path: Path,
 ) -> None:

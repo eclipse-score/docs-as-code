@@ -119,17 +119,26 @@ def check_asset_conflicts(
     The check also stops an output path that is absolute or contains ``..``.
     Why: such a path is outside the output folder. sphinx-mounts stops such
     a ``mount_at`` for pages, but assets do not go through sphinx-mounts.
+    It also stops an output path that is not in normal form, for example
+    ``x/./index.html`` or ``x//index.html``. Why: the conflict check compares
+    text, so such a path would pass it and then overwrite ``x/index.html``.
     """
     pages = set(sphinx_pages)
     for output_path, source in copies.items():
-        parts = PurePosixPath(output_path).parts
-        if PurePosixPath(output_path).is_absolute() or ".." in parts:
+        path = PurePosixPath(output_path)
+        if path.is_absolute() or ".." in path.parts:
             raise ValueError(
                 f"score_mounts: asset {source} has the output path {output_path}, "
                 "which is outside the HTML output; use a mount_at without '..' "
                 "and without a leading '/'"
             )
-        first_part = parts[0]
+        if path.as_posix() != output_path:
+            raise ValueError(
+                f"score_mounts: asset {source} has the output path {output_path}, "
+                f"which is not in normal form ({path.as_posix()}); use a mount_at "
+                "without '.' parts and without '//'"
+            )
+        first_part = path.parts[0]
         if (
             output_path in pages
             or output_path in _SPHINX_ROOT_FILES
