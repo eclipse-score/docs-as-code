@@ -147,6 +147,13 @@ def test_mounted_page_reads_its_assets(build_dir: Path):
 
 
 @pytest.mark.bazel_slow
+def test_rst_and_md_assets_are_not_pages(build_dir: Path):
+    """An .rst or .md asset can be included, but Sphinx never makes a page of it."""
+    for name in ("snippet.html", "notes.html"):
+        assert not list(build_dir.rglob(name)), f"asset became a page: {name}"
+
+
+@pytest.mark.bazel_slow
 def test_docs_build_reports_no_compatibility_findings(build_dir: Path):
     assert_no_compatibility_findings(build_dir)
 
@@ -324,3 +331,12 @@ def test_generated_assets_are_in_the_runfiles(target: str):
     }
     missing = GENERATED_ASSETS - runfiles
     assert not missing, f"generated assets missing from runfiles: {missing}"
+
+
+# Keep this test last in the file: docs_check writes into the same _build
+# folder as :docs, with another builder.
+@pytest.mark.bazel_slow
+def test_docs_check_passes_with_assets_in_a_mounted_page():
+    """docs_check reads the asset files of the mounted child page, like
+    needs_json (see the ``needs`` fixture)."""
+    run_scenario("run", SCENARIO, ":docs_check")
