@@ -81,12 +81,57 @@ def test_plan_gives_one_entry_per_file(tmp_path: Path) -> None:
         "_modules/pkg.html",
         # The Python module index.
         "py-modindex.html",
+        # Reports of the docs-as-code extensions at the output root.
+        "metrics.json",
+        "compatibility-findings.html",
     ],
 )
 def test_asset_that_overwrites_sphinx_output_stops_the_build(output_path: str) -> None:
     """An asset must not replace a file that Sphinx writes."""
     with pytest.raises(ValueError, match="would overwrite Sphinx output"):
         check_asset_conflicts({output_path: Path("/ws/x")}, [f"{CHILD}/index.html"])
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+@pytest.mark.parametrize(
+    "output_path",
+    [
+        # A mount_at that goes up out of the output folder.
+        "../outside/diagram.svg",
+        # A deeper path that still goes up out of the output folder.
+        "api/../../diagram.svg",
+        # A mount_at with a leading "/".
+        "/tmp/diagram.svg",
+    ],
+)
+def test_asset_outside_the_output_stops_the_build(output_path: str) -> None:
+    """An asset must not be copied to a place outside the output folder."""
+    with pytest.raises(ValueError, match="outside the HTML output"):
+        check_asset_conflicts({output_path: Path("/ws/x")}, [])
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_file_in_a_folder_asset_and_a_file_asset_on_one_path_stop_the_build(
+    tmp_path: Path,
+) -> None:
+    """A folder asset at ``x/html`` and a file asset at ``x/html/index.html``
+    have one output file. The plan stops, so that no file replaces the other."""
+    folder = tmp_path / "doxygen"
+    folder.mkdir()
+    (folder / "index.html").write_text("folder")
+    single = tmp_path / "index.html"
+    single.write_text("file")
+
+    with pytest.raises(ValueError, match="both have the output path x/html/index.html"):
+        plan_asset_copies({"x/html": folder, "x/html/index.html": single})
 
 
 @add_test_properties(
