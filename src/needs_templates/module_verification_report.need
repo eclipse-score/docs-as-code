@@ -247,7 +247,7 @@ status have not yet been inspected.
       :colwidths: 25,30,10,15,20
       :sort: safety
 
-Test Coverage
+Code Coverage
 ^^^^^^^^^^^^^
 
 .. score-coverage-report:: {{ component_id }}

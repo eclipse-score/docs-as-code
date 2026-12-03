@@ -1237,14 +1237,14 @@ is described in the platform.
 
 .. tool_req:: Safety Analysis Sufficient Check
   :id: tool_req__docs_saf_attrs_sufficient_check
-  :implemented: NO
+  :implemented: YES
   :version: 1
   :tags: Safety Analysis
   :satisfies: gd_req__saf_attr_sufficient[version==1]
   :parent_covered: YES
 
   Docs-As-Code shall ensure needs of type :need:`tool_req__docs_saf_types` with
-  `sufficient` == `yes` have a `mitigated_by` entry.
+  `status` == `valid` and `sufficient` == `yes` have a `mitigated_by` entry.
 
 
 .. tool_req:: Safety Analysis Mandatory Content
@@ -1264,9 +1264,9 @@ is described in the platform.
   :id: tool_req__docs_saf_attrs_violates
   :implemented: YES
   :tags: Safety Analysis
-  :version: 2
+  :version: 3
   :satisfies:
-    gd_req__saf_linkage_check[version==2],
+    gd_req__saf_linkage_check,
     gd_req__saf_linkage[version==1],
     gd_req__sec_linkage_check[version==1],
     gd_req__sec_linkage[version==1],
@@ -1281,13 +1281,12 @@ is described in the platform.
      =============  ==========================
      Link Source    Allowed Link Target
      =============  ==========================
-     plat_saf_dfa   feat_arc_sta
+     plat_saf_dfa   feat
      feat_saf_dfa   feat_arc_sta
      comp_saf_dfa   comp_arc_sta
      feat_saf_fmea  feat_arc_dyn, feat_arc_sta
      comp_saf_fmea  comp_arc_dyn, comp_arc_sta
      =============  ==========================
-
 
 
 .. tool_req:: FMEA: fault id attribute

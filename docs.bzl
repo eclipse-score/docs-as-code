@@ -132,7 +132,7 @@ def _needs_sphinx_docs(
         sphinx_build_deps,
         bundle,
         master_doc = None,
-        external_needs_labels = "[]",
+        external_needs_labels = [],
         score_bundle_needs_export = None,
         score_sourcelinks_json = None,
         score_source_code_linker_plain_links = None,
@@ -147,11 +147,9 @@ def _needs_sphinx_docs(
     typed until the private rule can declare them as sandbox inputs.
     """
 
-    # These files use typed rule attributes below so the private rule can
-    # pass their paths to the action. Add them to ``tools`` as well: that puts
-    # the files in the Sphinx executable's runfiles (for Python-side lookup)
-    # and declares them as action inputs (for sandbox availability). Callers
-    # therefore do not need to list the same labels twice.
+    # These files need both execroot paths and launcher runfiles. External
+    # inventories need only launcher runfiles; declaring them as action inputs
+    # would also build them in the target configuration.
     tools = tools + [
         label
         for label in [score_sourcelinks_json, mounts_manifest, score_metamodel_yaml]
@@ -159,7 +157,7 @@ def _needs_sphinx_docs(
     ]
     sphinx_build = _declare_sphinx_build_binary(
         name,
-        sphinx_build_data + [tool for tool in tools if tool not in sphinx_build_data],
+        sphinx_build_data + [tool for tool in tools if tool not in sphinx_build_data] + external_needs_labels,
         sphinx_build_deps,
     )
     sphinx_docs(
@@ -178,7 +176,7 @@ def _needs_sphinx_docs(
         # Keep these as labels rather than path strings in ``extra_opts``. The
         # private rule declares them as action inputs and provides execroot
         # paths directly through the environment.
-        external_needs_labels = external_needs_labels,
+        external_needs_labels = json.encode(external_needs_labels),
         score_sourcelinks_json = score_sourcelinks_json,
         mounts_manifest = mounts_manifest,
         score_metamodel_yaml = score_metamodel_yaml,
@@ -513,12 +511,9 @@ def _declare_bundle_local_needs(
         bundle = source_bundle,
         config = config,
         sphinx_build_deps = sphinx_build_deps,
-        # External inventories are action inputs so Sphinx can resolve links
-        # while building this local export. The source-only bundle still
-        # determines which Needs the builder writes to its own output.
-        sphinx_build_data = data + resolved_external_needs_labels,
+        sphinx_build_data = data,
         master_doc = entry_doc,
-        external_needs_labels = json.encode(resolved_external_needs_labels),
+        external_needs_labels = resolved_external_needs_labels,
         score_bundle_needs_export = "1",
         score_sourcelinks_json = sourcelinks_json,
         score_source_code_linker_plain_links = "1",
@@ -941,13 +936,13 @@ def docs(
         bundle = ":docs_bundle",
         config = sphinx_config,
         sphinx_build_deps = deps,
-        sphinx_build_data = data + external_needs_labels + metamodel_label + [":docs_bundle"],
-        external_needs_labels = str(external_needs_labels),
+        sphinx_build_data = data + metamodel_label + [":docs_bundle"],
+        external_needs_labels = external_needs_labels,
         score_sourcelinks_json = ":sourcelinks_json",
         score_source_code_linker_plain_links = "1",
         mounts_manifest = mounts_manifest,
         score_metamodel_yaml = metamodel,
-        tools = external_needs_labels + [":docs_bundle"],
+        tools = [":docs_bundle"],
         visibility = ["//visibility:public"],
     )
 
