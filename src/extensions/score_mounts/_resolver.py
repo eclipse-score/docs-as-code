@@ -160,6 +160,12 @@ class MountSpec:
 
 @dataclass(frozen=True)
 class AssetSpec:
+    """One file or folder a bundle ships without rendering (image, code, HTML).
+
+    The location fields mirror ``MountSpec`` so an asset is found the same way
+    in the Bazel sandbox and under ``bazel run``.
+    """
+
     mount_at: str
     src_root: str
     runtime_path: str

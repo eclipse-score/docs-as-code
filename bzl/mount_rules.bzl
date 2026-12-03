@@ -73,6 +73,9 @@ def _composition_manifest_impl(ctx):
             mount["files"] = entry.files
         json_mounts.append(mount)
 
+    # Assets are listed, not staged: nested bundles run Sphinx at several
+    # levels, and copying big trees (Doxygen) per level is costly.
+    # ``generated``/``external`` tell Python where to find each file, as for mounts.
     json_assets = []
 
     assets = ctx.attr.assets_bundle[DocsBundleInfo].assets if ctx.attr.assets_bundle else bundle_info.assets
@@ -97,6 +100,8 @@ _composition_manifest = rule(
     implementation = _composition_manifest_impl,
     attrs = {
         "bundle": attr.label(providers = [DocsBundleInfo]),
+        # The own-only manifest reads the source-only bundle, which mounts no
+        # children and so has no assets; this points at the full bundle.
         "assets_bundle": attr.label(providers = [DocsBundleInfo]),
         # ``own_only`` creates the local view used by a bundle's standalone
         # Needs export; the default keeps the complete composition unchanged.

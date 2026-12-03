@@ -51,15 +51,30 @@ def dirname(path):
     return "" if idx < 0 else path[:idx]
 
 def visible_through(parent_repo, child_repo, items):
-    """Keep all items for a same-repo child, else only the child repo's own items."""
+    """Keep all items for a same-repo child, else only the child repo's own items.
+
+    Why: consumers mount each external module explicitly
+    (docs/concepts/mounts/index.rst), so what a module mounted from a third
+    module does not travel. Entries, source links and assets share this rule.
+    """
     if parent_repo == child_repo:
         return items
     return [item for item in items if item.repository == child_repo]
 
 def get_relative_path(target_repo, target_package, short_path):
+    """Return ``(path below the target's package, None)`` or ``(None, reason)``.
+
+    An asset lands at ``mount_at`` + this path, so the source tree shows where
+    it ends up and two packages cannot collide. A file outside the package has
+    no such place: the target of its own package belongs in ``bundles``.
+    Returns the reason instead of failing so the caller can name the label.
+    """
     target_repo_pre = "../" + target_repo + "/" if target_repo != "" else ""
     target_package_pre = target_package + "/" if target_package != "" else ""
     prefix = target_repo_pre + target_package_pre
+
+    # External short_paths start with ``../<repo>/``; from a main-repo target
+    # that means the file belongs to another repo.
     if target_repo == "":
         if short_path.startswith("../"):
             return (None, "File can not be from another repo")

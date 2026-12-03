@@ -327,7 +327,7 @@ def _declare_docs_bundle(
       entry_doc: bundle-relative docname attached when this bundle is mounted.
         Defaults to `index`.
       bundles: nested bundles to compose, each a dict. Bundles may also be a
-        plain file target(filegroup, genrule, ...). It's files then become assets.
+        plain file target (filegroup, genrule, ...). Its files then become assets.
         {
             "bundle": <docs_bundle label>,
             "mount_at": <where it shall me mounted>,
@@ -459,9 +459,12 @@ def _declare_docs_bundle(
     local_manifest = create_composition_manifest(
         name = _bundle_internal_target(name, "local_manifest"),
         bundle = source_bundle,
+        # The source-only bundle has no assets; the full bundle knows them.
         assets_bundle = ":" + name,
         own_only = True,
         visibility = visibility,
+        # Manual like the bundle it reads: an invalid bundle (negative tests)
+        # must not break `bazel build //...`.
         tags = ["manual"],
     )
 
@@ -720,7 +723,7 @@ def docs(
                  file instead of the default metamodel shipped with score_metamodel.
       bundles: List of placement dicts describing documentation bundles to overlay
               into this documentation's source tree. Bundles may also be a plain file target (filegroup, genrule, ...).
-              It's files then become assets.
+              Its files then become assets.
               Each entry is a dict
                 {
                     "bundle": <docs_bundle label>,
