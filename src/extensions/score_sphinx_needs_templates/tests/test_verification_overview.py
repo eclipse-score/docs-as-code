@@ -135,7 +135,7 @@ COVERAGE = {
 
 
 @add_test_properties(
-    fully_verifies=["tool_req__docs_verification_overview"],
+    partially_verifies=[],
     test_type="interface-test",
     derivation_technique="requirements-analysis",
 )
@@ -145,13 +145,14 @@ def test_feature_row_sums_feature_and_component_figures(
     """Version-qualified links count; requirements after ``report_version`` do not."""
     overview_ = overview.collect_feature_rows(platform, COVERAGE, "v1.0")
 
-    assert (overview_.report_doc, overview_.warnings) == ("platform_report", [])
+    assert overview_.report is platform["doc__platform_report"]
+    assert overview_.warnings == []
     [row] = overview_.rows
     assert (row.title, row.anchor) == ("Feature A", "feat-feature-a")
     assert (row.feat_status.valid, row.feat_status.invalid) == (1, 1)
     assert (row.feat_coverage.fully, row.feat_coverage.partially) == (1, 1)
     assert row.components == 1
-    assert row.modules == {"mod__m": ("Module M", "preview", "m/report")}
+    assert row.modules == {"mod__m": ("Module M", "preview", platform["mod_vrep__m"])}
     assert (row.comp_status.valid, row.comp_coverage.fully) == (1, 1)
     assert (row.lines.covered, row.lines.total) == (180, 200)
     assert (row.branches.covered, row.branches.total) == (20, 40)
@@ -159,7 +160,7 @@ def test_feature_row_sums_feature_and_component_figures(
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
+    partially_verifies=[],
     test_type="interface-test",
     derivation_technique="boundary-values",
 )
@@ -176,7 +177,7 @@ def test_feature_without_requirement_in_scope_is_left_out(
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
+    partially_verifies=[],
     test_type="interface-test",
     derivation_technique="boundary-values",
 )
@@ -190,7 +191,7 @@ def test_without_report_version_every_requirement_counts(
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
+    partially_verifies=[],
     test_type="interface-test",
     derivation_technique="boundary-values",
 )
@@ -209,8 +210,8 @@ def test_reports_are_linked_only_for_exactly_one_match(
 
     overview_ = overview.collect_feature_rows(platform, COVERAGE, "v1.0")
 
-    assert overview_.report_doc == ""
-    assert overview_.rows[0].modules == {"mod__m": ("Module M", "preview", "")}
+    assert overview_.report is None
+    assert overview_.rows[0].modules == {"mod__m": ("Module M", "preview", None)}
     assert overview_.warnings == [
         "platform verification report: several reports for report_version v1.0 "
         "(doc__platform_report, doc__platform_report_2), not linked",
@@ -220,7 +221,7 @@ def test_reports_are_linked_only_for_exactly_one_match(
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
+    partially_verifies=[],
     test_type="interface-test",
     derivation_technique="equivalence-classes",
 )
@@ -235,7 +236,42 @@ def test_coverage_is_weighted_by_size_and_skips_unmeasured() -> None:
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="boundary-values",
+)
+def test_small_coverage_keeps_its_percentage_and_colour_band() -> None:
+    """Only the shown percentage is rounded: 44 % of 16 lines stays yellow."""
+    lines = overview.Measured()
+    lines.add({"total": 16, "percent": 44})
+
+    assert str(overview._measured_cell(lines)) == str(  # type: ignore[reportPrivateUsage]
+        overview._dot("44%", overview.YELLOW)  # type: ignore[reportPrivateUsage]
+    )
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
+def test_external_report_links_to_its_url_with_the_feature_anchor() -> None:
+    """An imported report is linked by its URL; a Feature anchor replaces its own."""
+    report = FakeNeed(
+        "doc__report",
+        "document",
+        is_external=True,
+        external_url="https://example.org/report.html#doc__report",
+    )
+
+    link = overview._link(None, "index", "Feature A", report, "feat-feature-a")  # type: ignore[reportPrivateUsage, reportArgumentType]
+
+    assert isinstance(link, nodes.reference)
+    assert link["refuri"] == "https://example.org/report.html#feat-feature-a"
+
+
+@add_test_properties(
+    partially_verifies=[],
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
@@ -260,7 +296,7 @@ def test_rendered_row_has_one_cell_per_header(platform: dict[str, FakeNeed]) -> 
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
+    partially_verifies=[],
     test_type="interface-test",
     derivation_technique="boundary-values",
 )
@@ -279,13 +315,13 @@ def test_modules_with_the_same_title_are_both_listed(
     [row] = overview.collect_feature_rows(platform, COVERAGE, "v1.0").rows
 
     assert row.modules == {
-        "mod__m": ("Module M", "preview", "m/report"),
-        "mod__m2": ("Module M", "released", ""),
+        "mod__m": ("Module M", "preview", platform["mod_vrep__m"]),
+        "mod__m2": ("Module M", "released", None),
     }
 
 
 @add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
+    partially_verifies=[],
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
@@ -296,7 +332,7 @@ def test_unchanged_overview_page_follows_needs_of_other_documents(
     """An incremental build rewrites the overview when only another page changed."""
     monkeypatch.setenv("BUILD_WORKSPACE_DIRECTORY", str(tmp_path))
     (tmp_path / "conf.py").write_text(
-        "extensions = ['sphinx_needs', 'score_coverage', "
+        "extensions = ['sphinx_needs', "
         "'score_sphinx_needs_templates']\n"
         "master_doc = 'index'\n"
         "needs_id_regex = '^[a-z0-9_]+'\n"

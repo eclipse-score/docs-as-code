@@ -146,12 +146,12 @@ class Coverage:
 class Measured:
     """Covered and total lines or branches, summed over the measured components."""
 
-    covered: int = 0
+    covered: float = 0
     total: int = 0
 
     def add(self, summary: Mapping[str, Any]) -> None:
         if summary.get("total") and summary.get("percent") is not None:
-            self.covered += round(summary["total"] * summary["percent"] / 100)
+            self.covered += summary["total"] * summary["percent"] / 100
             self.total += summary["total"]
 
     def __iadd__(self, other: Measured) -> Measured:
@@ -164,8 +164,8 @@ class Measured:
 class FeatureRow:
     title: str
     anchor: str
-    # module ID -> (title, maturity, docname of its module verification report or "")
-    modules: dict[str, tuple[str, str, str]] = field(default_factory=dict)
+    # module ID -> (title, maturity, its module verification report if exactly one)
+    modules: dict[str, tuple[str, str, Need | None]] = field(default_factory=dict)
     components: int = 0
     feat_status: Status = field(default_factory=Status)
     feat_coverage: Coverage = field(default_factory=Coverage)
@@ -279,8 +279,8 @@ class _Index:
     components_of: dict[str, list[Need]] = field(default_factory=_by_target)
     modules_of: dict[str, list[Need]] = field(default_factory=_by_target)
     reports_of: dict[str, list[Need]] = field(default_factory=_by_target)
-    # module ID -> docname of its report for the overview's report_version
-    report_docs: dict[str, str] = field(default_factory=dict)
+    # module ID -> its report for the overview's report_version, if exactly one
+    module_reports: dict[str, Need | None] = field(default_factory=dict)
 
     def add(self, need: Need) -> None:
         kind = need["type"]
@@ -316,8 +316,8 @@ def pick_report(
     version: str | None,
     owner: str,
     warnings: list[str],
-) -> str:
-    """Docname of the one report for ``version`` (any version if ``None``).
+) -> Need | None:
+    """The one report for ``version`` (any version if ``None``).
 
     Without exactly one match there is no link; if the owner has reports at
     all, a warning names the candidates.
@@ -328,20 +328,20 @@ def pick_report(
         if not version or _same_version(r.get(version_field), version)
     ]
     if len(matching) == 1:
-        return str(matching[0]["docname"])
+        return matching[0]
     if reports:
         ids = ", ".join(sorted(str(r["id"]) for r in matching or reports))
         problem = "several reports" if matching else "no report"
         wanted = f"{version_field} {version}" if version else "any version"
         warnings.append(f"{owner}: {problem} for {wanted} ({ids}), not linked")
-    return ""
+    return None
 
 
 @dataclass
 class Overview:
     rows: list[FeatureRow]
-    # docname of the platform verification report for the report_version, or ""
-    report_doc: str
+    # the platform verification report for the report_version, if exactly one
+    report: Need | None
     warnings: list[str]
 
 
@@ -362,7 +362,7 @@ def _add_component(
         row.modules[module_id] = (
             str(module["title"]),
             str(module.get("maturity") or "—"),
-            index.report_docs.get(module_id, ""),
+            index.module_reports.get(module_id),
         )
     for safety in SAFETY_CLASSES:
         args = (
@@ -403,7 +403,7 @@ def collect_feature_rows(
     for need in needs.values():
         index.add(need)
     warnings: list[str] = []
-    report_doc = pick_report(
+    report = pick_report(
         index.platform_reports,
         "report_version",
         scope,
@@ -411,7 +411,7 @@ def collect_feature_rows(
         warnings,
     )
     for module_id, reports in sorted(index.reports_of.items()):
-        index.report_docs[module_id] = pick_report(
+        index.module_reports[module_id] = pick_report(
             reports, "applies_to_module_version", scope, module_id, warnings
         )
 
@@ -438,7 +438,7 @@ def collect_feature_rows(
                     row, index, component, scope, coverage.get(component_id, {})
                 )
         rows.append(row)
-    return Overview(sorted(rows, key=lambda r: r.title.lower()), report_doc, warnings)
+    return Overview(sorted(rows, key=lambda r: r.title.lower()), report, warnings)
 
 
 def _percent(part: int, total: int) -> str:
@@ -510,14 +510,14 @@ def _workproduct_cell(found: int, expected: int) -> nodes.Node:
 def _cells(
     row: FeatureRow,
     feature_cell: nodes.Node,
-    module_link: Callable[[str, str], nodes.Node],
+    module_link: Callable[[str, Need | None], nodes.Node],
 ) -> list[nodes.Node]:
     modules = nodes.inline()
-    shown = sorted(row.modules.values())
-    for i, (title, maturity, report_doc) in enumerate(shown):
+    shown = sorted(row.modules.values(), key=lambda m: (m[0], m[1]))
+    for i, (title, maturity, report) in enumerate(shown):
         if i:
             modules += nodes.Text(", ")
-        modules += module_link(title, report_doc)
+        modules += module_link(title, report)
         modules += nodes.Text(f" ({maturity})")
     return [
         feature_cell,
@@ -601,11 +601,18 @@ class VerificationOverviewDirective(SphinxDirective):
 
 
 def _link(
-    app: Sphinx, fromdocname: str, text: str, docname: str, anchor: str = ""
+    app: Sphinx, fromdocname: str, text: str, report: Need | None, anchor: str = ""
 ) -> nodes.Node:
-    if not docname:
+    if report is None:
         return nodes.Text(text)
-    uri = app.builder.get_relative_uri(fromdocname, docname)
+    if report.get("is_external"):
+        url = str(report.get("external_url") or "")
+        if not url:
+            return nodes.Text(text)
+        if anchor:
+            url = f"{url.split('#', 1)[0]}#{anchor}"
+        return nodes.reference("", text, refuri=url)
+    uri = app.builder.get_relative_uri(fromdocname, str(report["docname"]))
     return nodes.reference(
         "", text, refuri=uri + (f"#{anchor}" if anchor else ""), internal=True
     )
@@ -635,23 +642,21 @@ def _overview(
     overview = collect_feature_rows(needs, coverage, placeholder.get("report_version"))
     # Not a warning: -W would fail every build on one module's report metadata.
     for warning in overview.warnings:
-        logger.info(
-            f"WARNING: score-verification-overview: {warning}", location=placeholder
-        )
-    rows, report_doc = overview.rows, overview.report_doc
+        logger.info(f"score-verification-overview: {warning}", location=placeholder)
+    rows, report = overview.rows, overview.report
     total = FeatureRow(title="All features", anchor="")
     for row in rows:
         total += row
     table_rows = [
         _cells(
             row,
-            _link(app, docname, row.title, report_doc, row.anchor),
-            lambda title, doc: _link(app, docname, title, doc),
+            _link(app, docname, row.title, report, row.anchor),
+            lambda title, module_report: _link(app, docname, title, module_report),
         )
         for row in rows
     ]
     total_cells = _cells(
-        total, nodes.strong(text=total.title), lambda title, _doc: nodes.Text(title)
+        total, nodes.strong(text=total.title), lambda title, _report: nodes.Text(title)
     )
     # Every module is already listed in the rows above.
     total_cells[1] = nodes.Text("")
@@ -660,6 +665,8 @@ def _overview(
 
 
 def setup(app: Sphinx) -> None:
+    # Registers the coverage summary config the directive reads, even without data.
+    app.setup_extension("score_coverage")
     app.add_node(VerificationOverview)
     app.add_directive("score-verification-overview", VerificationOverviewDirective)
     # After score_coverage and the report charts (600); Needs are final by then.
