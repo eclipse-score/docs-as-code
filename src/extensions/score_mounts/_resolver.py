@@ -24,7 +24,7 @@ import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import cast
+from typing import Protocol, cast
 
 
 @dataclass(frozen=True)
@@ -93,6 +93,17 @@ class BundleMetadata:
                 BazelTarget.from_manifest_entry(target) for target in targets
             ),
         )
+
+
+class ResolvableSpec(Protocol):
+    @property
+    def generated(self) -> bool: ...
+    @property
+    def external(self) -> bool: ...
+    @property
+    def src_root(self) -> str: ...
+    @property
+    def runtime_path(self) -> str: ...
 
 
 @dataclass(frozen=True)
@@ -212,8 +223,7 @@ def load_mounts_manifest(manifest_path: str | Path) -> MountsManifest:
 
 
 def resolve_walk_dir(
-    manifest: MountsManifest,
-    spec: MountSpec,
+    spec: ResolvableSpec,
     ws_root: Path | None,
     runfiles_dir: Path | None = None,
 ) -> Path:
@@ -246,7 +256,7 @@ def resolve_walk_dir(
         return Path.cwd() / spec.src_root
     if spec.external and ws_root is not None:
         if runfiles_dir is None:
-            raise ValueError("external mounts under bazel run require RUNFILES_DIR")
+            raise ValueError("external files under bazel run require RUNFILES_DIR")
         # External short paths begin with ``../<repo>+`` relative to the
         # runfiles ``_main`` directory, not relative to a manifest nested in a
         # Bazel package. Prefixing ``_main`` preserves that Bazel convention.
@@ -257,7 +267,6 @@ def resolve_walk_dir(
 
 
 def resolve_source_files(
-    manifest: MountsManifest,
     spec: MountSpec,
     ws_root: Path | None,
     runfiles_dir: Path | None = None,
@@ -268,7 +277,7 @@ def resolve_source_files(
     mounts. The manifest's relative file names then identify only the Bazel
     artifacts declared by ``docs_bundle(srcs = [...])``.
     """
-    walk_dir = resolve_walk_dir(manifest, spec, ws_root, runfiles_dir)
+    walk_dir = resolve_walk_dir(spec, ws_root, runfiles_dir)
     resolved_files: list[Path] = []
     for relative_path in spec.files:
         source_file = walk_dir / relative_path

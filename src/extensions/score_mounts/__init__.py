@@ -275,7 +275,7 @@ def _resolve_source_mounts(
     for spec in manifest.mounts:
         if not spec.src_root or spec.files or spec.root_bundle:
             continue
-        walk_dir = resolve_walk_dir(manifest, spec, ws_root, runfiles_dir)
+        walk_dir = resolve_walk_dir(spec, ws_root, runfiles_dir)
         if not walk_dir.is_dir():
             raise ValueError(
                 "score_mounts: resolved mount dir does not exist: "
@@ -315,7 +315,7 @@ def _configure_root_bundle_srcs_allowlist(
     sphinx_source_root = Path(app.srcdir)
     include_patterns: set[str] = set()
     for source_file in resolve_source_files(
-        manifest, root_bundle_src_specs[0], ws_root, runfiles_dir
+        root_bundle_src_specs[0], ws_root, runfiles_dir
     ):
         try:
             relative = source_file.relative_to(sphinx_source_root)
@@ -505,7 +505,7 @@ def _on_config_inited(app: Sphinx, config: Config) -> None:
         if spec.files:
             # Explicit source bundles use sphinx-mounts' file-list mode so the
             # original files are read directly without discovering siblings.
-            source_files = resolve_source_files(manifest, spec, ws_root, runfiles_dir)
+            source_files = resolve_source_files(spec, ws_root, runfiles_dir)
             source_suffixes = _configured_source_suffixes(config)
             document_files = [
                 source_file
