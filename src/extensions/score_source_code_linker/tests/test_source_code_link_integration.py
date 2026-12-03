@@ -85,6 +85,7 @@ def create_demo_files(sphinx_base_dir: Path, git_repo_setup: Path):
     (repo_path / "mounts.json").write_text(
         json.dumps(
             {
+                "assets": [],
                 "mounts": [
                     {
                         "src_root": "docs",
@@ -105,7 +106,7 @@ def create_demo_files(sphinx_base_dir: Path, git_repo_setup: Path):
                             "code_targets": [],
                         },
                     }
-                ]
+                ],
             }
         )
     )
