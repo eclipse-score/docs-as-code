@@ -101,3 +101,90 @@ docs_bundle(
     source_dir = "_empty",
     tags = ["manual"],
 )
+
+# Invalid asset entries. Each :bad_asset_* bundle is manual like :bad above,
+# and the test checks its analysis error message.
+
+filegroup(
+    name = "asset_files",
+    srcs = ["assets/note.txt"],
+)
+
+# The same file through a second target: Bazel rejects a label listed twice,
+# so a path clash needs two targets.
+filegroup(
+    name = "asset_files_again",
+    srcs = ["assets/note.txt"],
+)
+
+# A file from a sibling package is not below this target's folder, so it has
+# no relative path here. (Files of a subpackage are below it and allowed.)
+filegroup(
+    name = "foreign_files",
+    srcs = ["//nested_bundles:child_assets/diagram.svg"],
+)
+
+genrule(
+    name = "tool",
+    outs = ["tool.sh"],
+    cmd = "echo 'echo tool' > $@",
+    executable = True,
+)
+
+docs_bundle(
+    name = "bad_asset_attach_to",
+    bundles = [{
+        "bundle": ":asset_files",
+        "mount_at": "x",
+        "attach_to": "index",
+    }],
+    source_dir = "_empty",
+    tags = ["manual"],
+)
+
+docs_bundle(
+    name = "bad_asset_toctree_index",
+    bundles = [{
+        "bundle": ":asset_files",
+        "mount_at": "x",
+        "toctree_index": 1,
+    }],
+    source_dir = "_empty",
+    tags = ["manual"],
+)
+
+docs_bundle(
+    name = "bad_asset_outside_package",
+    bundles = [{
+        "bundle": ":foreign_files",
+        "mount_at": "x",
+    }],
+    source_dir = "_empty",
+    tags = ["manual"],
+)
+
+docs_bundle(
+    name = "bad_asset_same_path",
+    bundles = [
+        {
+            "bundle": ":asset_files",
+            "mount_at": "x",
+        },
+        {
+            "bundle": ":asset_files_again",
+            "mount_at": "x",
+        },
+    ],
+    source_dir = "_empty",
+    tags = ["manual"],
+)
+
+docs_bundle(
+    name = "bad_asset_executable",
+    bundles = [{
+        "bundle": ":tool",
+        "mount_at": "x",
+    }],
+    source_dir = "_empty",
+    tags = ["manual"],
+)
