@@ -130,6 +130,23 @@ def test_nested_page_edit_link_points_to_its_real_source(build_dir: Path):
 
 
 @pytest.mark.bazel_slow
+def test_mounted_page_reads_its_assets(build_dir: Path):
+    """The mounted child page uses image, literalinclude, include and uml on
+    asset files. The files are not next to the page; the asset table finds them."""
+    page = (build_dir / CHILD_MOUNT / "index.html").read_text(encoding="utf-8")
+
+    # image: a checked-in and a generated picture, copied to _images.
+    for picture in ("diagram.svg", "logo.png"):
+        assert f'src="../../../_images/{picture}"' in page
+        assert (build_dir / "_images" / picture).is_file()
+    # literalinclude of a code file, and include of an .rst snippet.
+    assert "example_api" in page
+    assert "This snippet is an asset" in page
+    # uml of a .puml file: PlantUML made an SVG from it.
+    assert '<object data="../../../_images/plantuml-' in page
+
+
+@pytest.mark.bazel_slow
 def test_docs_build_reports_no_compatibility_findings(build_dir: Path):
     assert_no_compatibility_findings(build_dir)
 

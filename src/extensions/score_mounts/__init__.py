@@ -45,6 +45,7 @@ from sphinx.application import Sphinx
 from sphinx.config import Config
 from sphinx.environment import BuildEnvironment
 from sphinx.util import logging
+from sphinx_mounts.mounter import DocRoot
 
 from src.extensions.score_mounts._resolver import (
     BundleMetadata,
@@ -65,6 +66,7 @@ class _MountAwareProject(Protocol):
     """The sphinx-mounts project fields used by the ownership adapter."""
 
     _mount_entry_docnames: Mapping[int, Sequence[str]]
+    _doc_roots: dict[str, DocRoot]
 
 
 def _set_runtime_attribute(target: object, name: str, value: object) -> None:
@@ -577,6 +579,21 @@ def _set_asset_paths(app: Sphinx, env: BuildEnvironment, docnames: list[str]) ->
     )
 
 
+def _allow_asset_roots(app: Sphinx, env: BuildEnvironment) -> None:
+    if not getattr(app, "_score_asset_paths", {}):
+        return
+    project = cast(_MountAwareProject, env.project)
+    asset_roots = tuple(
+        location.resolve()
+        for location in getattr(app, "_score_asset_paths", {}).values()
+    )
+    new_doc_roots: dict[str, DocRoot] = {
+        docname: doc_root._replace(roots=doc_root.roots + asset_roots)
+        for docname, doc_root in project._doc_roots.items()  # pyright: ignore[reportPrivateUsage]
+    }
+    project._doc_roots = new_doc_roots  # pyright: ignore[reportPrivateUsage]
+
+
 def setup(app: Sphinx) -> dict[str, object]:
     """Sphinx extension entry point: register the config value and event hook.
 
@@ -587,6 +604,7 @@ def setup(app: Sphinx) -> dict[str, object]:
     """
     app.add_config_value("mounts_manifest", default="", rebuild="env", types=(str,))
     app.connect("config-inited", _on_config_inited, priority=300)
+    app.connect("env-check-consistency", _allow_asset_roots, priority=400)
     app.connect("env-before-read-docs", _set_asset_paths)
     # The document-to-bundle mapping is calculated after Sphinx has completed
     # discovery so it contains only documents that really entered the environment.
