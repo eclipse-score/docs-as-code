@@ -4734,7 +4734,7 @@
   {
     "name": "test_verification_overview__test_feature_row_sums_feature_and_component_figures",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "135",
+    "line": "137",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4748,7 +4748,7 @@
   {
     "name": "test_verification_overview__test_feature_without_requirement_in_scope_is_left_out",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "159",
+    "line": "161",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4762,7 +4762,7 @@
   {
     "name": "test_verification_overview__test_without_report_version_every_requirement_counts",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "176",
+    "line": "178",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4776,7 +4776,7 @@
   {
     "name": "test_verification_overview__test_reports_are_linked_only_for_exactly_one_match",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "190",
+    "line": "192",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4790,7 +4790,7 @@
   {
     "name": "test_verification_overview__test_coverage_is_weighted_by_size_and_skips_unmeasured",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "220",
+    "line": "222",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4804,7 +4804,35 @@
   {
     "name": "test_verification_overview__test_rendered_row_has_one_cell_per_header",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "235",
+    "line": "237",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": "interface-test",
+    "DerivationTechnique": "explorative-testing",
+    "result_text": "",
+    "PartiallyVerifies": "tool_req__docs_verification_overview",
+    "FullyVerifies": null
+  },
+  {
+    "name": "test_verification_overview__test_modules_with_the_same_title_are_both_listed",
+    "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
+    "line": "262",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": "interface-test",
+    "DerivationTechnique": "boundary-values",
+    "result_text": "",
+    "PartiallyVerifies": "tool_req__docs_verification_overview",
+    "FullyVerifies": null
+  },
+  {
+    "name": "test_verification_overview__test_unchanged_overview_page_follows_needs_of_other_documents",
+    "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
+    "line": "287",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",

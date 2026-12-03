@@ -890,7 +890,7 @@
   {
     "name": "test_verification_overview__test_feature_row_sums_feature_and_component_figures",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": 135,
+    "line": 137,
     "need": "tool_req__docs_verification_overview",
     "verify_type": "fully",
     "result": "passed",
@@ -902,7 +902,7 @@
   {
     "name": "test_verification_overview__test_feature_without_requirement_in_scope_is_left_out",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": 159,
+    "line": 161,
     "need": "tool_req__docs_verification_overview",
     "verify_type": "partially",
     "result": "passed",
@@ -914,7 +914,7 @@
   {
     "name": "test_verification_overview__test_without_report_version_every_requirement_counts",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": 176,
+    "line": 178,
     "need": "tool_req__docs_verification_overview",
     "verify_type": "partially",
     "result": "passed",
@@ -926,7 +926,7 @@
   {
     "name": "test_verification_overview__test_reports_are_linked_only_for_exactly_one_match",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": 190,
+    "line": 192,
     "need": "tool_req__docs_verification_overview",
     "verify_type": "partially",
     "result": "passed",
@@ -938,7 +938,7 @@
   {
     "name": "test_verification_overview__test_coverage_is_weighted_by_size_and_skips_unmeasured",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": 220,
+    "line": 222,
     "need": "tool_req__docs_verification_overview",
     "verify_type": "partially",
     "result": "passed",
@@ -950,7 +950,31 @@
   {
     "name": "test_verification_overview__test_rendered_row_has_one_cell_per_header",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": 235,
+    "line": 237,
+    "need": "tool_req__docs_verification_overview",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "test_verification_overview__test_modules_with_the_same_title_are_both_listed",
+    "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
+    "line": 262,
+    "need": "tool_req__docs_verification_overview",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "test_verification_overview__test_unchanged_overview_page_follows_needs_of_other_documents",
+    "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
+    "line": 287,
     "need": "tool_req__docs_verification_overview",
     "verify_type": "partially",
     "result": "passed",
