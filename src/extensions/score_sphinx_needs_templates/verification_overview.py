@@ -35,6 +35,7 @@ from typing import Any, cast
 from docutils import nodes
 from docutils.parsers.rst import directives
 from sphinx.application import Sphinx
+from sphinx.environment import BuildEnvironment
 from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
 from sphinx_needs.data import SphinxNeedsData
@@ -163,8 +164,8 @@ class Measured:
 class FeatureRow:
     title: str
     anchor: str
-    # module title -> (maturity, docname of its module verification report or "")
-    modules: dict[str, tuple[str, str]] = field(default_factory=dict)
+    # module ID -> (title, maturity, docname of its module verification report or "")
+    modules: dict[str, tuple[str, str, str]] = field(default_factory=dict)
     components: int = 0
     feat_status: Status = field(default_factory=Status)
     feat_coverage: Coverage = field(default_factory=Coverage)
@@ -271,7 +272,6 @@ class _Index:
     Every ``*_of`` maps a link target to the Needs pointing at it.
     """
 
-    comp_reqs: list[Need] = field(default_factory=list)
     documents: list[Need] = field(default_factory=list)
     platform_reports: list[Need] = field(default_factory=list)
     reqs_of: dict[str, list[Need]] = field(default_factory=_by_target)
@@ -286,7 +286,6 @@ class _Index:
         kind = need["type"]
         if kind == "comp_req":
             need = _PlainLinks(need)
-            self.comp_reqs.append(need)
         elif kind == "document":
             self.documents.append(need)
         if need.get("post_template") == "platform_verification_report":
@@ -359,13 +358,15 @@ def _add_component(
     component_id = str(component["id"])
     row.components += 1
     for module in index.modules_of[component_id]:
-        row.modules[str(module["title"])] = (
+        module_id = str(module["id"])
+        row.modules[module_id] = (
+            str(module["title"]),
             str(module.get("maturity") or "—"),
-            index.report_docs.get(str(module["id"]), ""),
+            index.report_docs.get(module_id, ""),
         )
     for safety in SAFETY_CLASSES:
         args = (
-            index.comp_reqs,
+            index.reqs_of[component_id],
             component_id,
             "requirements",
             scope,
@@ -512,7 +513,8 @@ def _cells(
     module_link: Callable[[str, str], nodes.Node],
 ) -> list[nodes.Node]:
     modules = nodes.inline()
-    for i, (title, (maturity, report_doc)) in enumerate(sorted(row.modules.items())):
+    shown = sorted(row.modules.values())
+    for i, (title, maturity, report_doc) in enumerate(shown):
         if i:
             modules += nodes.Text(", ")
         modules += module_link(title, report_doc)
@@ -557,6 +559,20 @@ class VerificationOverview(nodes.General, nodes.Element):
     """Placeholder resolved once all Needs are collected."""
 
 
+# Document metadata is purged and merged with its document, also in parallel reads.
+_PAGE_MARKER = "score_verification_overview"
+
+
+def _rewrite_overview_pages(app: Sphinx, env: BuildEnvironment) -> list[str]:
+    """Write overview pages on every build; any document's Needs can change them."""
+    del app
+    return sorted(
+        docname
+        for docname, metadata in env.metadata.items()
+        if metadata.get(_PAGE_MARKER)
+    )
+
+
 class VerificationOverviewDirective(SphinxDirective):
     """Show one summary row per Feature.
 
@@ -578,6 +594,7 @@ class VerificationOverviewDirective(SphinxDirective):
                     f"Invalid :report_version: {version!r}, expected e.g. v1.0"
                 ) from None
         note_coverage_dependency(self.env.app)
+        self.env.metadata[self.env.docname][_PAGE_MARKER] = True
         node = VerificationOverview(report_version=version)
         self.set_source_info(node)
         return [node]
@@ -647,3 +664,4 @@ def setup(app: Sphinx) -> None:
     app.add_directive("score-verification-overview", VerificationOverviewDirective)
     # After score_coverage and the report charts (600); Needs are final by then.
     app.connect("doctree-resolved", _process_overviews, priority=650)
+    app.connect("env-get-updated", _rewrite_overview_pages)

@@ -12,6 +12,7 @@
 # *******************************************************************************
 """Tests for the ``score-verification-overview`` table."""
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -19,6 +20,7 @@ import score_sphinx_needs_templates as templates
 from docutils import nodes
 from score_pytest.attribute_plugin import add_test_properties
 from score_sphinx_needs_templates import verification_overview as overview
+from sphinx.testing.util import SphinxTestApp
 
 
 class FakeLink(str):
@@ -149,7 +151,7 @@ def test_feature_row_sums_feature_and_component_figures(
     assert (row.feat_status.valid, row.feat_status.invalid) == (1, 1)
     assert (row.feat_coverage.fully, row.feat_coverage.partially) == (1, 1)
     assert row.components == 1
-    assert row.modules == {"Module M": ("preview", "m/report")}
+    assert row.modules == {"mod__m": ("Module M", "preview", "m/report")}
     assert (row.comp_status.valid, row.comp_coverage.fully) == (1, 1)
     assert (row.lines.covered, row.lines.total) == (180, 200)
     assert (row.branches.covered, row.branches.total) == (20, 40)
@@ -208,7 +210,7 @@ def test_reports_are_linked_only_for_exactly_one_match(
     overview_ = overview.collect_feature_rows(platform, COVERAGE, "v1.0")
 
     assert overview_.report_doc == ""
-    assert overview_.rows[0].modules == {"Module M": ("preview", "")}
+    assert overview_.rows[0].modules == {"mod__m": ("Module M", "preview", "")}
     assert overview_.warnings == [
         "platform verification report: several reports for report_version v1.0 "
         "(doc__platform_report, doc__platform_report_2), not linked",
@@ -255,3 +257,78 @@ def test_rendered_row_has_one_cell_per_header(platform: dict[str, FakeNeed]) -> 
     body_rows = list(table.findall(nodes.row))[1:]
     assert all(len(r.children) == len(overview.HEADERS) for r in body_rows)
     assert body_rows[1].children[1].astext() == "—"
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_verification_overview"],
+    test_type="interface-test",
+    derivation_technique="boundary-values",
+)
+def test_modules_with_the_same_title_are_both_listed(
+    platform: dict[str, FakeNeed],
+) -> None:
+    """Modules are told apart by ID, so a shared title does not hide one."""
+    platform["mod__m2"] = FakeNeed(
+        "mod__m2",
+        "mod",
+        title="Module M",
+        maturity="released",
+        includes=["comp__a"],
+    )
+
+    [row] = overview.collect_feature_rows(platform, COVERAGE, "v1.0").rows
+
+    assert row.modules == {
+        "mod__m": ("Module M", "preview", "m/report"),
+        "mod__m2": ("Module M", "released", ""),
+    }
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_verification_overview"],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_unchanged_overview_page_follows_needs_of_other_documents(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An incremental build rewrites the overview when only another page changed."""
+    monkeypatch.setenv("BUILD_WORKSPACE_DIRECTORY", str(tmp_path))
+    (tmp_path / "conf.py").write_text(
+        "extensions = ['sphinx_needs', 'score_coverage', "
+        "'score_sphinx_needs_templates']\n"
+        "master_doc = 'index'\n"
+        "needs_id_regex = '^[a-z0-9_]+'\n"
+        "needs_types = [dict(directive='feat', title='Feature', prefix='feat__')]\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "index.rst").write_text(
+        "Overview\n========\n\n.. score-verification-overview::\n",
+        encoding="utf-8",
+    )
+    # An orphan, not a toctree entry: a toctree would rewrite index.html anyway.
+    features = tmp_path / "features.rst"
+    features.write_text(
+        ":orphan:\n\nFeatures\n========\n\n.. feat:: Alpha\n   :id: feat__alpha\n",
+        encoding="utf-8",
+    )
+
+    def build() -> str:
+        app = SphinxTestApp(
+            srcdir=tmp_path, outdir=tmp_path / "_build", buildername="html"
+        )
+        try:
+            app.build()
+            return (app.outdir / "index.html").read_text(encoding="utf-8")
+        finally:
+            app.cleanup()
+
+    first = build()
+    assert "Alpha" in first
+    assert "Beta" not in first
+    features.write_text(
+        features.read_text(encoding="utf-8") + "\n.. feat:: Beta\n   :id: feat__beta\n",
+        encoding="utf-8",
+    )
+    assert "Beta" in build()
