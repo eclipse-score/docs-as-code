@@ -12,6 +12,11 @@
    # SPDX-License-Identifier: Apache-2.0
    # *******************************************************************************
 
+:orphan:
+
+..
+   Not in the toctree: that would change the navigation of the expected pages.
+
 Verification Overview
 =====================
 

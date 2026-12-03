@@ -25,4 +25,3 @@ The platform feature requirement is available to the integrated documentation:
    :hidden:
 
    modules
-   verification_overview
