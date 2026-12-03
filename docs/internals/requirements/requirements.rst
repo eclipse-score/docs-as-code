@@ -997,6 +997,7 @@ is described in the platform.
 
   Feature and module names shall link to the platform and module verification
   report for that ``report_version``, if exactly one exists.
+
 🧪 Tool Verification Reports
 ############################
 
