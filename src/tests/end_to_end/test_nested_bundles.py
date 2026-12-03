@@ -281,8 +281,9 @@ def test_aggregate_bundle_keeps_the_declared_bundle_order():
     ],
 )
 def test_child_assets_follow_every_mount_of_the_child(target: str, prefix: str):
-    """Every kind of asset lands at <mount path>/api/<package-relative path>,
-    wherever the child is mounted. .rst/.md assets are listed, not pages."""
+    """The mounted path of each asset type is <mount path>/api/<path relative
+    to the package>, at each place where the child is mounted. The manifest
+    lists .rst/.md assets as assets, not as pages."""
     assert _manifest_assets(target) == {
         f"{prefix}/{path}": flags for path, flags in CHILD_ASSETS.items()
     }

@@ -326,8 +326,9 @@ def _declare_docs_bundle(
         with a mounted bundle.
       entry_doc: bundle-relative docname attached when this bundle is mounted.
         Defaults to `index`.
-      bundles: nested bundles to compose, each a dict. Bundles may also be a
-        plain file target (filegroup, genrule, ...). Its files then become assets.
+      bundles: nested bundles to compose, each a dict. An entry can also be a
+        plain file target (filegroup, genrule, ...). Its files then become
+        assets: files that the pages can use, but that never become pages.
         {
             "bundle": <docs_bundle label>,
             "mount_at": <where it shall me mounted>,
@@ -459,12 +460,12 @@ def _declare_docs_bundle(
     local_manifest = create_composition_manifest(
         name = _bundle_internal_target(name, "local_manifest"),
         bundle = source_bundle,
-        # The source-only bundle has no assets; the full bundle knows them.
+        # The source-only bundle has no assets. The full bundle has them.
         assets_bundle = ":" + name,
         own_only = True,
         visibility = visibility,
-        # Manual like the bundle it reads: an invalid bundle (negative tests)
-        # must not break `bazel build //...`.
+        # Manual, like the bundle that it reads. Why: an invalid bundle of a
+        # negative test must not stop `bazel build //...`.
         tags = ["manual"],
     )
 
@@ -520,7 +521,7 @@ def _declare_bundle_local_needs(
     _needs_sphinx_docs(
         name = needs_local_builder,
         bundle = source_bundle,
-        # The source-only bundle has no assets; the full bundle knows them.
+        # The source-only bundle has no assets. The full bundle has them.
         assets_bundle = assets_bundle,
         config = config,
         sphinx_build_deps = sphinx_build_deps,
@@ -722,8 +723,9 @@ def docs(
       metamodel: Optional label to a metamodel.yaml file. When set, the extension loads this
                  file instead of the default metamodel shipped with score_metamodel.
       bundles: List of placement dicts describing documentation bundles to overlay
-              into this documentation's source tree. Bundles may also be a plain file target (filegroup, genrule, ...).
-              Its files then become assets.
+              into this documentation's source tree. An entry can also be a plain
+              file target (filegroup, genrule, ...). Its files then become assets:
+              files that the pages can use, but that never become pages.
               Each entry is a dict
                 {
                     "bundle": <docs_bundle label>,

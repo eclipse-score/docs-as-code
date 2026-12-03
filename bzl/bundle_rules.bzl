@@ -17,8 +17,9 @@
 
 # * where a bundle is mounted, * which document it is attached to, * which document acts
 # as its entry point, * which repository owns its sources, * whether it is an internal
-# or external bundle, * and how nested
-# bundles are rebased when composed.
+# or external bundle, * how nested
+# bundles are rebased when composed, * and which files are assets (files that
+# the pages can use, but that never become pages).
 
 # It also performs bundle-specific validation and conflict detection. The propagated unit
 # is therefore not just a set of files with path transformations, but a structured
@@ -40,9 +41,10 @@ DocsBundleInfo = provider(
         # the runtime manifest, plus the identity, primary Need, and
         # direct-target metadata of the bundle that declared it.
         "entries": "Ordered entries with sources, placement, primary Need, direct targets, and bounded implementation files.",
-        # ``own`` marks assets this bundle mounted itself (not via a child);
-        # own-only views (local Needs export, local manifest) keep only those.
-        "assets": "Files shipped with the docs but never rendered as pages (images, code, Doxygen HTML): struct(file, path below this bundle, repository, own).",
+        # ``own`` is True for an asset that this bundle mounts itself, and
+        # False for an asset of a child bundle. The own-only views (needs_local
+        # build, local Mounts manifest) keep only the own assets.
+        "assets": "Files that go with the docs but never become pages (pictures, code, Doxygen HTML): struct(file, path below this bundle, repository, own).",
         "own_source_files": "This bundle's direct source files, excluding nested bundles.",
         "source_dir_execroot_path": "Execution-root-relative path of this bundle's direct source root.",
         "sourcelinks": "Source-code-link JSON files together with their owning repository.",
@@ -250,7 +252,7 @@ def declare_docs_config_target(
     return ":" + name
 
 def _first_duplicate(items, key_of):
-    """Return the first two items that share a key, or None. Shared by the entry and asset checks."""
+    """Give the first two items with the same key, or None. The entry check and the asset check use it."""
     seen = {}
     for item in items:
         key = key_of(item)
@@ -464,7 +466,7 @@ def _parse_bundle_declaration(bundle):
     )
 
 def _docs_bundle_impl(ctx):
-    """Compose source files and nested bundles into a reusable bundle."""
+    """Compose source files, nested bundles and assets into a reusable bundle."""
     entries = []
     own_source_files = []
     source_dir_execroot_path = ""
@@ -616,8 +618,9 @@ def _docs_bundle_impl(ctx):
             repository = ctx.label.workspace_name,
         ))
     for index, child in enumerate(ctx.attr.bundles):
-        # A child is a docs bundle or a plain file target (filegroup, genrule,
-        # ...) whose files become assets: one attribute for users, no extra one.
+        # An entry in ``bundles`` is a docs_bundle or a plain file target
+        # (filegroup, genrule, ...). The files of a file target become assets.
+        # Why: users use one attribute for both, and need no new macro.
         executable = child[DefaultInfo].files_to_run.executable
         if DocsBundleInfo in child:
             entries.extend([
@@ -632,34 +635,39 @@ def _docs_bundle_impl(ctx):
             child_source_files.append(child[DefaultInfo].files)
             child_external_runfiles.append(child[DocsBundleInfo].external_runfiles)
 
-            # own = False: a child's assets are not part of this bundle's own-only views.
+            # own = False: the asset comes from a child, so the own-only views
+            # of this bundle must not include it.
             for asset in visible_through(ctx.label.workspace_name, child.label.workspace_name, child[DocsBundleInfo].assets):
                 assets.append(struct(file = asset.file, path = join_path(ctx.attr.bundle_mount_ats[index], asset.path), repository = asset.repository, own = False))
             sourcelinks.extend(_sourcelinks_visible_through(ctx, child))
-            # A runnable target here is most likely a wrong label, not an asset.
-            # A checked-in executable script is still a plain file.
-
         elif executable != None and not executable.is_source:
+            # Why: a runnable target (for example a py_binary) in ``bundles``
+            # is almost always a wrong label, not an asset. A checked-in
+            # script is a source file, so it stays a valid asset.
             fail("%s is an executable and can not be mounted. `bundles` takes a docs_bundle or file target." % child.label)
         elif ctx.attr.bundle_attach_tos[index] != "" or ctx.attr.bundle_toctree_indices[index] != 0:
+            # Why: an asset is not a page, so no toctree can show it.
             fail("%s: attach_to / toctree_index are not allowed on a file target; assets get no toctree entry, link to them from a page instead" % child.label)
         else:
-            # repository = this bundle's repo, even for files from another repo:
-            # the bundle that mounts them owns them, so they travel like its pages.
+            # repository = the repo of this bundle, also for a file from
+            # another repo. Why: the bundle that mounts the file owns it, so
+            # visible_through gives the file to a parent with the pages of this bundle.
             for file in child[DefaultInfo].files.to_list():
                 path, reason = get_relative_path(child.label.workspace_name, child.label.package, file.short_path)
                 if reason != None:
                     fail(child.label, reason)
                 assets.append(struct(file = file, path = join_path(ctx.attr.bundle_mount_ats[index], path), repository = ctx.label.workspace_name, own = True))
 
-                # Generated and external files are not in the source tree that
-                # `bazel run` reads, so they go into the runfiles.
+                # Why: `bazel run` reads files from the source tree of the
+                # workspace. Generated and external files are not there, so
+                # they go into the runfiles.
                 if not file.is_source or file.short_path.startswith("../"):
                     own_external_runfiles.append(file)
 
     _ensure_unique_entries(entries)
 
-    # Two files on one path: one would silently replace the other in the output.
+    # Why: when two assets have the same path, one replaces the other in the
+    # output, and the build gives no warning.
     duplicate = _first_duplicate(assets, lambda asset: asset.path)
     if duplicate:
         fail("asset conflict: %s and %s both land at %s; mount them at different places" % (duplicate.first.file.short_path, duplicate.second.file.short_path, duplicate.key))
@@ -720,9 +728,9 @@ def _docs_bundle_impl(ctx):
         )
 
     return [
-        # Assets are in DefaultInfo so every Sphinx action that takes this bundle
-        # as data gets them as inputs: HTML, Needs and check builds all fail on a
-        # missing image or literalinclude file.
+        # Why: with the assets in DefaultInfo, each Sphinx action that uses this
+        # bundle gets them as inputs. HTML, Needs and check builds all fail
+        # when a file of ``image`` or ``literalinclude`` is missing.
         DefaultInfo(files = depset(direct = [asset.file for asset in assets], transitive = [all_source_files, all_data])),
         DocsBundleInfo(
             entries = entries,
@@ -756,8 +764,8 @@ _docs_bundle = rule(
         # The semantic Sphinx project name can differ from this rule's target
         # name when an internal sibling provider represents a public bundle.
         "project_name": attr.string(default = ""),
-        # No provider required: plain file targets are asset entries.
-        # _docs_bundle_impl tells the two kinds apart.
+        # No provider is required, because a plain file target is an asset
+        # entry. _docs_bundle_impl finds the type of each entry.
         "bundles": attr.label_list(allow_files = True),
         "bundle_mount_ats": attr.string_list(),
         "bundle_attach_tos": attr.string_list(),

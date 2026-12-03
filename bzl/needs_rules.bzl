@@ -88,15 +88,17 @@ def _sphinx_docs_impl(ctx):
         "SPHINX_EXTRA_OPTS": json.encode(ctx.attr.extra_opts),
     }
 
-    # The source-only bundle mounts no children, so it never sees assets.
-    # Take the assets this bundle mounts itself from the full bundle.
+    # The source-only bundle mounts no children, so it has no assets. Get the
+    # assets that this bundle mounts itself from the full bundle.
+    # Why: a page of this bundle can use them (``image``, ``literalinclude``),
+    # so the Needs build must have them as inputs.
     own_assets = [
         asset.file
         for asset in ctx.attr.assets_bundle[DocsBundleInfo].assets
         if asset.own
     ] if ctx.attr.assets_bundle else []
 
-    # Data and mounted sources must be present at their execution-root paths.
+    # Data, mounted sources and own assets must be present at their execution-root paths.
     # The executable separately carries these labels in its Python runfiles
     # for extensions that locate external inventories through Bazel labels.
     ctx.actions.run(
@@ -123,7 +125,7 @@ sphinx_docs = rule(
     implementation = _sphinx_docs_impl,
     attrs = {
         "bundle": attr.label(providers = [DocsBundleInfo], mandatory = True),
-        # Full bundle whose own assets become inputs; see own_assets above.
+        # The full bundle. Its own assets become inputs (see own_assets).
         "assets_bundle": attr.label(providers = [DocsBundleInfo]),
         "config": attr.label(allow_single_file = True),
         "data": attr.label_list(allow_files = True),

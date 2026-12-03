@@ -10,15 +10,24 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
+"""Copy the assets into the HTML output.
+
+Sphinx copies only the files that ``image`` or ``download`` use. Other assets,
+for example a Doxygen folder or a PDF for a plain link, must also be at their
+mounted path in the site. This module plans the copies, stops an asset that
+would overwrite a file of Sphinx, and copies only changed files.
+"""
 
 import os
 import shutil
 from collections.abc import Iterable, Mapping
 from pathlib import Path, PurePosixPath
 
-# Folders the HTML builder fills itself, relative to the output root.
+# Folders that the HTML builder fills, relative to the output root.
+# ``_modules`` has the source code pages of sphinx.ext.viewcode.
 _SPHINX_RESERVED_DIRS = ("_static", "_images", "_sources", "_downloads", "_modules")
-# Files the HTML builder writes at the output root besides the pages.
+# Files that the HTML builder writes at the output root, in addition to the
+# pages. ``py-modindex.html`` is the Python module index.
 _SPHINX_ROOT_FILES = frozenset(
     {
         "genindex.html",
@@ -34,10 +43,10 @@ _SPHINX_ROOT_FILES = frozenset(
 def _directory_files(
     source: Path, destination: PurePosixPath
 ) -> list[tuple[str, Path]]:
-    """List every file below ``source`` with its output path.
+    """List each file below ``source`` with its output path.
 
-    In the runfiles tree, files and directories are symlinks into Bazel's
-    output tree, so the walk follows them.
+    In the runfiles tree, files and folders are symlinks into the Bazel output
+    tree. So the walk follows symlinks.
     """
     planned: list[tuple[str, Path]] = []
     for root, _dirs, files in os.walk(source, followlinks=True):
@@ -49,6 +58,14 @@ def _directory_files(
 
 
 def plan_asset_copies(asset_paths: Mapping[str, Path]) -> dict[str, Path]:
+    """Give the output path and the source file of each file to copy.
+
+    ``asset_paths`` is the asset table (mounted path to location on disk).
+    A file asset gives one entry, at its mounted path. A folder asset gives
+    one entry for each file in it, below the mounted path of the folder.
+    Why one entry for each file: the conflict check then sees each output
+    file, also the files in a folder asset.
+    """
     copies: dict[str, Path] = {}
     for mounted_path, location in asset_paths.items():
         if location.is_dir():
@@ -61,12 +78,12 @@ def plan_asset_copies(asset_paths: Mapping[str, Path]) -> dict[str, Path]:
 def check_asset_conflicts(
     copies: Mapping[str, Path], sphinx_pages: Iterable[str]
 ) -> None:
-    """Reject an asset that would overwrite output written by Sphinx.
+    """Stop the build if an asset would overwrite a file that Sphinx writes.
 
-    ``sphinx_pages`` are the output paths of all pages, as the builder's
-    target URIs (for example ``child/index.html``). The previous build's
-    copy of an asset is not a conflict, so this check never looks at what is
-    already on disk.
+    ``sphinx_pages`` are the output paths of all pages (for example
+    ``child/index.html``). The check does not look at the files on disk.
+    Why: the copy of an asset from the previous build is on disk, and that
+    copy is not a conflict.
     """
     pages = set(sphinx_pages)
     for output_path, source in copies.items():
@@ -83,10 +100,13 @@ def check_asset_conflicts(
 
 
 def copy_assets(copies: Mapping[str, Path], outdir: Path) -> int:
-    """Copy every planned asset below ``outdir`` and return how many were copied.
+    """Copy each planned asset below ``outdir``. Give the number of copied files.
 
-    A target whose size and modification time match its source is left alone;
-    copying keeps the source's metadata so the next build can skip it.
+    If the target has the same size and modification time as its source, the
+    function does not copy it. ``copy2`` keeps the modification time of the
+    source, so the next build can skip the file.
+    Why: a Doxygen folder can have many files, and live_preview builds again
+    after each change.
     """
     copied = 0
     for output_path, source in copies.items():

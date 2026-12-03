@@ -89,9 +89,9 @@ def _visible_through_test_impl(ctx):
     cases = [
         # Same repo: everything stays, including items from other repos.
         ("", "", [main, own], [main, own]),
-        # Other repo: its own items travel.
+        # Other repo: the parent gets the items of that repo.
         ("", "a+", [own, also_own], [own, also_own]),
-        # Other repo: items it mounted from a third repo do not travel.
+        # Other repo: the parent does not get the items that it mounted from a third repo.
         ("", "a+", [own, third], [own]),
     ]
     for parent_repo, child_repo, items, expected in cases:

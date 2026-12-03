@@ -11,7 +11,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 """
-Conversion of documentation bundles from Bazel into mount metadata.
+Conversion of documentation bundles from Bazel into mount and asset metadata.
 """
 
 load("@score_docs_as_code//:bzl/bundle_rules.bzl", "DocsBundleInfo")
@@ -73,9 +73,11 @@ def _composition_manifest_impl(ctx):
             mount["files"] = entry.files
         json_mounts.append(mount)
 
-    # Assets are listed, not staged: nested bundles run Sphinx at several
-    # levels, and copying big trees (Doxygen) per level is costly.
-    # ``generated``/``external`` tell Python where to find each file, as for mounts.
+    # The manifest gives the location of each asset. It does not copy assets.
+    # Why: nested bundles run Sphinx at more than one level, and a copy of a
+    # large folder (Doxygen) at each level costs much time.
+    # ``generated`` and ``external`` tell Python where to find each file, the
+    # same as for mounts.
     json_assets = []
 
     assets = ctx.attr.assets_bundle[DocsBundleInfo].assets if ctx.attr.assets_bundle else bundle_info.assets
@@ -100,8 +102,9 @@ _composition_manifest = rule(
     implementation = _composition_manifest_impl,
     attrs = {
         "bundle": attr.label(providers = [DocsBundleInfo]),
-        # The own-only manifest reads the source-only bundle, which mounts no
-        # children and so has no assets; this points at the full bundle.
+        # The own-only manifest reads the source-only bundle. That bundle
+        # mounts no children, so it has no assets. This attribute points to
+        # the full bundle, which has them.
         "assets_bundle": attr.label(providers = [DocsBundleInfo]),
         # ``own_only`` creates the local view used by a bundle's standalone
         # Needs export; the default keeps the complete composition unchanged.

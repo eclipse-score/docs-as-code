@@ -13,7 +13,7 @@
 
 """Load the composition manifest emitted by Bazel.
 
-All mount paths are authored by Bazel (where ``File`` objects have real paths)
+All mount and asset paths are authored by Bazel (where ``File`` objects have real paths)
 and shipped in a small JSON manifest. This module only *reads* that manifest — it
 performs no label-to-path reconstruction. The caller provides the Bazel execution
 context needed to resolve the manifest's ``short_path`` values safely."""
@@ -98,6 +98,15 @@ class BundleMetadata:
 
 
 class ResolvableSpec(Protocol):
+    """The fields that ``resolve_walk_dir`` reads.
+
+    Why: ``MountSpec`` and ``AssetSpec`` both have these fields. With this
+    Protocol, one function finds the location of mounts and of assets, so the
+    two cannot use different rules.
+    The fields are read-only properties, so that frozen dataclasses agree
+    with the Protocol.
+    """
+
     @property
     def generated(self) -> bool: ...
     @property
@@ -173,10 +182,14 @@ class MountSpec:
 
 @dataclass(frozen=True)
 class AssetSpec:
-    """One file or folder a bundle ships without rendering (image, code, HTML).
+    """One asset entry of the Mounts manifest.
 
-    The location fields mirror ``MountSpec`` so an asset is found the same way
-    in the Bazel sandbox and under ``bazel run``.
+    An asset is a file or folder that a bundle gives to the site, but that
+    never becomes a page (picture, code, Doxygen HTML). ``mount_at`` is its
+    mounted path: the path that a page uses to refer to it.
+    The location fields are the same as in ``MountSpec``. Why: then
+    ``resolve_walk_dir`` finds an asset in the Bazel sandbox and under
+    ``bazel run`` with the same rules as a mount.
     """
 
     mount_at: str
@@ -188,7 +201,7 @@ class AssetSpec:
 
     @classmethod
     def from_manifest_entry(cls, entry: dict[str, object]) -> AssetSpec:
-        """Create one asset spec from the producer-owned manifest entry."""
+        """Make one asset spec from one ``assets`` entry of the Mounts manifest."""
         return cls(
             src_root=cast("str", entry["src_root"]),
             runtime_path=cast("str", entry["runtime_path"]),
@@ -202,6 +215,8 @@ class AssetSpec:
 @dataclass(frozen=True)
 class MountsManifest:
     mounts: list[MountSpec]
+    # Empty by default, so that code that makes a manifest with mounts only
+    # (for example the tests in test_data_mounts.py) stays correct.
     assets: list[AssetSpec] = field(default_factory=list)
 
 
@@ -229,7 +244,7 @@ def resolve_walk_dir(
     ws_root: Path | None,
     runfiles_dir: Path | None = None,
 ) -> Path:
-    """Resolve a mount directory for either ``bazel run`` or a sandbox build.
+    """Resolve a mount directory or an asset location for ``bazel run`` or a sandbox build.
 
     Generated source roots are recorded with their execroot-relative bazel-out
     path, while ``bazel run`` exposes the same artifacts below ``bazel-bin`` in

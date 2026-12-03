@@ -21,7 +21,7 @@ exports_files(["child_assets/diagram.svg"])
 
 docs_bundle(
     name = "child",
-    # Assets of every kind travel with the child to each place it is mounted.
+    # Assets of each type go with the child to each place where it is mounted.
     bundles = [{
         "bundle": ":child_asset_files",
         "mount_at": "api",
@@ -37,7 +37,7 @@ docs_bundle(
 
 # One asset entry with every kind of file: checked-in (picture, diagram, code,
 # .rst/.md that must never become pages), generated, and a folder output.
-# Each lands at api/<path relative to this package>.
+# The mounted path of each file is api/<path relative to this package>.
 filegroup(
     name = "child_asset_files",
     srcs = [
@@ -52,7 +52,7 @@ filegroup(
     ],
 )
 
-# Folder output standing in for a Doxygen run: api/doxygen_html/index.html, ...
+# A folder output that does the work of a Doxygen run: api/doxygen_html/index.html, ...
 fake_doxygen(name = "doxygen_html")
 
 genrule(

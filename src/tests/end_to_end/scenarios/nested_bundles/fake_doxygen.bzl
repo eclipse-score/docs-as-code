@@ -11,7 +11,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 
-"""Test-only stand-in for a Doxygen run: one action that outputs a directory."""
+"""Test rule that does the work of a Doxygen run: one action that makes a folder."""
 
 def _fake_doxygen_impl(ctx):
     out = ctx.actions.declare_directory(ctx.label.name)
