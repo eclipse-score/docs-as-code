@@ -17,10 +17,17 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path, PurePosixPath
 
 # Folders the HTML builder fills itself, relative to the output root.
-_SPHINX_RESERVED_DIRS = ("_static", "_images", "_sources", "_downloads")
+_SPHINX_RESERVED_DIRS = ("_static", "_images", "_sources", "_downloads", "_modules")
 # Files the HTML builder writes at the output root besides the pages.
 _SPHINX_ROOT_FILES = frozenset(
-    {"genindex.html", "search.html", "searchindex.js", "objects.inv", ".buildinfo"}
+    {
+        "genindex.html",
+        "search.html",
+        "searchindex.js",
+        "objects.inv",
+        ".buildinfo",
+        "py-modindex.html",
+    }
 )
 
 

@@ -77,6 +77,10 @@ def test_plan_gives_one_entry_per_file(tmp_path: Path) -> None:
         "_static/logo.svg",
         # A file that the HTML builder writes at the root.
         "search.html",
+        # The source code pages of sphinx.ext.viewcode.
+        "_modules/pkg.html",
+        # The Python module index.
+        "py-modindex.html",
     ],
 )
 def test_asset_over_sphinx_output_stops_the_build(output_path: str) -> None:
