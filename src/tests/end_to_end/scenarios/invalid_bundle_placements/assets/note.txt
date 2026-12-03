@@ -1,0 +1,1 @@
+Checked-in asset for the invalid asset entry cases.

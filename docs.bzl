@@ -140,6 +140,7 @@ def _needs_sphinx_docs(
         score_metamodel_yaml = None,
         tools = [],
         sphinx_build_data = [],
+        assets_bundle = None,
         visibility = None):
     """Declare one Bazel action that runs Sphinx's Needs builder.
 
@@ -163,6 +164,7 @@ def _needs_sphinx_docs(
     sphinx_docs(
         name = name,
         bundle = bundle,
+        assets_bundle = assets_bundle,
         # A source conf.py is an optional action input. When it is absent,
         # ``config_options`` puts the structured settings on Sphinx's command
         # line and the launcher selects configuration-free mode.
@@ -322,7 +324,9 @@ def _declare_docs_bundle(
         with a mounted bundle.
       entry_doc: bundle-relative docname attached when this bundle is mounted.
         Defaults to `index`.
-      bundles: nested bundles to compose, each a dict
+      bundles: nested bundles to compose, each a dict. An entry can also be a
+        plain file target (filegroup, genrule, ...). Its files then become
+        assets: files that the pages can use, but that never become pages.
         {
             "bundle": <docs_bundle label>,
             "mount_at": <where it shall me mounted>,
@@ -454,8 +458,13 @@ def _declare_docs_bundle(
     local_manifest = create_composition_manifest(
         name = _bundle_internal_target(name, "local_manifest"),
         bundle = source_bundle,
+        # The source-only bundle has no assets. The full bundle has them.
+        assets_bundle = ":" + name,
         own_only = True,
         visibility = visibility,
+        # Manual, like the bundle that it reads. Why: an invalid bundle of a
+        # negative test must not stop `bazel build //...`.
+        tags = ["manual"],
     )
 
     return struct(
@@ -478,7 +487,8 @@ def _declare_bundle_local_needs(
         visibility = None,
         config = None,
         deps = [],
-        resolved_external_needs_labels = []):
+        resolved_external_needs_labels = [],
+        assets_bundle = None):
     """Create a standalone Needs export for a bundle's direct sources.
 
     Standalone ``docs_bundle`` exports use Sphinx's configuration-free mode
@@ -509,6 +519,8 @@ def _declare_bundle_local_needs(
     _needs_sphinx_docs(
         name = needs_local_builder,
         bundle = source_bundle,
+        # The source-only bundle has no assets. The full bundle has them.
+        assets_bundle = assets_bundle,
         config = config,
         sphinx_build_deps = sphinx_build_deps,
         sphinx_build_data = data,
@@ -580,6 +592,7 @@ def docs_bundle(
     _declare_bundle_local_needs(
         name = name,
         source_bundle = bundle.source_bundle,
+        assets_bundle = ":" + name,
         source_dir_globbed = bundle.source_dir_globbed,
         srcs = srcs,
         entry_doc = entry_doc,
@@ -705,7 +718,10 @@ def docs(
       metamodel: Optional label to a metamodel.yaml file. When set, the extension loads this
                  file instead of the default metamodel shipped with score_metamodel.
       bundles: List of placement dicts describing documentation bundles to overlay
-              into this documentation's source tree. Each entry is a dict
+              into this documentation's source tree. An entry can also be a plain
+              file target (filegroup, genrule, ...). Its files then become assets:
+              files that the pages can use, but that never become pages.
+              Each entry is a dict
                 {
                     "bundle": <docs_bundle label>,
                     "mount_at": <where it shall me mounted>,
@@ -819,6 +835,7 @@ def docs(
         # resolves to the inventory this macro actually creates.
         name = "docs",
         source_bundle = root_bundle.source_bundle,
+        assets_bundle = ":docs_bundle",
         source_dir_globbed = root_bundle.source_dir_globbed,
         srcs = [],
         entry_doc = "index",

@@ -17,9 +17,10 @@ Bundle examples
 
 This page is a catalog of focused bundle patterns. Start with
 :doc:`index` for the basic workflow; use these examples when documentation is
-split across bundles, generated during the build, or published by another
-Bazel module. Each example shows the bundle declaration, its placement in the
-consuming project, and the resulting location in the documentation output.
+split across bundles, generated during the build, published by another
+Bazel module, or when a bundle ships pictures, code or generated HTML. Each
+example shows the bundle declaration, its placement in the consuming project,
+and the resulting location in the documentation output.
 
 Nest bundles
 ------------
@@ -91,6 +92,82 @@ See the `complete generated-data fixture on GitHub
 The generated page is rendered at ``data_test/index.html`` and is added to the
 consuming project's index page's toctree. A generated source bundle is mounted
 and navigated in exactly the same way as a bundle with workspace sources.
+
+Ship pictures, code and generated HTML with a bundle
+----------------------------------------------------
+
+Put the files in a plain file target and add the target to ``bundles``. Its
+files become assets: the pages use them or link to them, but they never
+become pages. The tested child bundle ships checked-in files, generated files
+and a Doxygen folder like this:
+
+.. code-block:: starlark
+
+   filegroup(
+       name = "child_asset_files",
+       srcs = [
+           "child_assets/diagram.svg",
+           "child_assets/example_api.cpp",
+           "child_assets/snippet.rst",
+           ":doxygen_html",  # a rule whose output is a folder
+           ":manual_pdf",  # a genrule
+       ],
+   )
+
+   docs_bundle(
+       name = "child",
+       source_dir = "child",
+       entry_doc = "landing",
+       bundles = [{
+           "bundle": ":child_asset_files",
+           "mount_at": "api",
+       }],
+   )
+
+Each file gets the mounted path ``api/<path below the package folder>``. The
+pages of the child use these paths, relative to their own folder:
+
+.. code-block:: rst
+
+   .. image:: api/child_assets/diagram.svg
+
+   .. literalinclude:: api/child_assets/example_api.cpp
+
+   .. include:: api/child_assets/snippet.rst
+
+   `API reference <api/doxygen_html/index.html>`_
+
+See the `complete nested-bundles fixture on GitHub
+<https://github.com/eclipse-score/docs-as-code/tree/main/src/tests/end_to_end/scenarios/nested_bundles>`_.
+
+The parent mounts the child at ``child``, and the project mounts the parent at
+``concepts/example_bundle``. The files then have these paths:
+
+.. list-table::
+   :header-rows: 1
+
+   * - File in the package
+     - Mounted path in the child
+     - Path in the site
+   * - ``child_assets/diagram.svg``
+     - ``api/child_assets/diagram.svg``
+     - ``concepts/example_bundle/child/api/child_assets/diagram.svg``
+   * - ``child_assets/snippet.rst``
+     - ``api/child_assets/snippet.rst`` (not a page)
+     - ``concepts/example_bundle/child/api/child_assets/snippet.rst``
+   * - ``manual.pdf`` (generated)
+     - ``api/manual.pdf``
+     - ``concepts/example_bundle/child/api/manual.pdf``
+   * - ``doxygen_html/`` (folder)
+     - ``api/doxygen_html/index.html``, ...
+     - ``concepts/example_bundle/child/api/doxygen_html/index.html``, ...
+
+The pages of the child do not change when a project mounts the child at
+another place.
+
+Use an asset entry for files that a page uses or links to. Use ``data`` for
+files that a tool or an extension reads during the build. See
+:ref:`bundle_asset_entries` for all rules and errors.
 
 Mount documentation from another module
 ----------------------------------------

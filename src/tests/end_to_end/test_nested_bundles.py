@@ -28,6 +28,7 @@ from src.tests.end_to_end.helpers import (
     edit_link,
     load_needs,
     repo_root,
+    run_bazel,
     run_scenario,
     scenario_package,
     toctree_links,
@@ -44,13 +45,41 @@ PARENT_MOUNT = "concepts/example_bundle"
 CHILD_MOUNT = f"{PARENT_MOUNT}/child"
 
 
-def _manifest_mounts(target: str) -> list[dict[str, object]]:
-    """Build a composition manifest target and return its mount entries."""
+# Every asset of :child_asset_files, by its path below the child's "api"
+# mount, with (generated, is_directory).
+CHILD_ASSETS = {
+    "child_assets/diagram.svg": (False, False),
+    "child_assets/example_api.cpp": (False, False),
+    "child_assets/notes.md": (False, False),
+    "child_assets/sequence.puml": (False, False),
+    "child_assets/snippet.rst": (False, False),
+    "doxygen_html": (True, True),
+    "logo.png": (True, False),
+    "manual.pdf": (True, False),
+}
+GENERATED_ASSETS = {path for path, (generated, _) in CHILD_ASSETS.items() if generated}
+
+
+def _manifest(target: str) -> dict[str, object]:
+    """Build a composition manifest target and return its JSON."""
     run_scenario("build", SCENARIO, f":{target}")
-    manifest = json.loads(
+    return json.loads(
         built_output(PACKAGE, f"{target}.json").read_text(encoding="utf-8")
     )
-    return cast("list[dict[str, object]]", manifest["mounts"])
+
+
+def _manifest_mounts(target: str) -> list[dict[str, object]]:
+    """Return the mount entries of a composition manifest target."""
+    return cast("list[dict[str, object]]", _manifest(target)["mounts"])
+
+
+def _manifest_assets(target: str) -> dict[str, tuple[bool, bool]]:
+    """Return each asset of a manifest target as path -> (generated, is_directory)."""
+    assets = cast("list[dict[str, object]]", _manifest(target)["assets"])
+    return {
+        cast("str", a["mount_at"]): (bool(a["generated"]), bool(a["is_directory"]))
+        for a in assets
+    }
 
 
 @pytest.fixture(scope="module")
@@ -98,6 +127,55 @@ def test_nested_page_edit_link_points_to_its_real_source(build_dir: Path):
 
     assert link is not None, "nested page has no edit link"
     assert link == f"{GITHUB_EDIT_URL}/{SCENARIO_PATH}/child/landing.rst"
+
+
+@pytest.mark.bazel_slow
+def test_mounted_page_reads_its_assets(build_dir: Path):
+    """The mounted child page uses image, literalinclude, include and uml on
+    asset files. The files are not next to the page; the asset table finds them."""
+    page = (build_dir / CHILD_MOUNT / "index.html").read_text(encoding="utf-8")
+
+    # image: a checked-in and a generated picture, copied to _images.
+    for picture in ("diagram.svg", "logo.png"):
+        assert f'src="../../../_images/{picture}"' in page
+        assert (build_dir / "_images" / picture).is_file()
+    # literalinclude of a code file, and include of an .rst snippet.
+    assert "example_api" in page
+    assert "This snippet is an asset" in page
+    # uml of a .puml file: PlantUML made an SVG from it.
+    assert '<object data="../../../_images/plantuml-' in page
+
+
+@pytest.mark.bazel_slow
+def test_plain_links_reach_the_copied_asset_files(build_dir: Path):
+    """A plain link does not make Sphinx copy a file. The HTML build copies
+    each asset to its mounted path, so the link to the Doxygen folder and to
+    the PDF works."""
+    page_file = build_dir / CHILD_MOUNT / "index.html"
+    page = page_file.read_text(encoding="utf-8")
+
+    for href in ("api/doxygen_html/index.html", "api/manual.pdf"):
+        assert f'href="{href}"' in page
+        assert (page_file.parent / href).is_file(), f"link target missing: {href}"
+
+
+@pytest.mark.bazel_slow
+def test_folder_asset_is_copied_with_all_its_files(build_dir: Path):
+    """The output has every file of the Doxygen folder, also in subfolders."""
+    doxygen = build_dir / CHILD_MOUNT / "api" / "doxygen_html"
+
+    assert sorted(
+        path.relative_to(doxygen).as_posix()
+        for path in doxygen.rglob("*")
+        if path.is_file()
+    ) == ["doxygen.css", "files/page.html", "index.html"]
+
+
+@pytest.mark.bazel_slow
+def test_rst_and_md_assets_are_not_pages(build_dir: Path):
+    """An .rst or .md asset can be included, but Sphinx never makes a page of it."""
+    for name in ("snippet.html", "notes.html"):
+        assert not list(build_dir.rglob(name)), f"asset became a page: {name}"
 
 
 @pytest.mark.bazel_slow
@@ -188,3 +266,103 @@ def test_aggregate_bundle_keeps_the_declared_bundle_order():
         ("first", "index"),
         ("second", "landing"),
     ]
+
+
+@pytest.mark.bazel_cached
+@pytest.mark.parametrize(
+    ("target", "prefix"),
+    [
+        # The child's own Needs build.
+        ("child.__internal__.local_manifest", "api"),
+        # The host: child below parent below the host's mount.
+        ("_mounts_manifest", f"{CHILD_MOUNT}/api"),
+        # The same child mounted a second time, elsewhere.
+        ("ordered_aggregate_manifest", "second/api"),
+    ],
+)
+def test_child_assets_follow_every_mount_of_the_child(target: str, prefix: str):
+    """The mounted path of each asset type is <mount path>/api/<path relative
+    to the package>, at each place where the child is mounted. The manifest
+    lists .rst/.md assets as assets, not as pages."""
+    assert _manifest_assets(target) == {
+        f"{prefix}/{path}": flags for path, flags in CHILD_ASSETS.items()
+    }
+
+
+@pytest.mark.bazel_cached
+@pytest.mark.parametrize(
+    "target",
+    ["parent.__internal__.local_manifest", "docs_bundle.__internal__.local_manifest"],
+)
+def test_own_only_manifests_skip_assets_of_child_bundles(target: str):
+    """Parent and host mount no files themselves, so their own Needs builds
+    list none of the child's assets."""
+    assert _manifest_assets(target) == {}
+
+
+# The child's asset files as an aquery input pattern.
+_ASSET_INPUTS = (
+    ".*nested_bundles/(child_assets/|doxygen_html|logo[.]png|manual[.]pdf).*"
+)
+
+
+@pytest.mark.bazel_cached
+@pytest.mark.parametrize(
+    ("target", "reads_assets"),
+    [
+        ("needs_json", True),
+        # The child's own Needs build reads its own assets.
+        ("child.__internal__.needs_local_builder", True),
+        # The parent's own Needs build owns none of them.
+        ("parent.__internal__.needs_local_builder", False),
+    ],
+)
+def test_needs_builds_read_the_assets_they_own(target: str, reads_assets: bool):
+    """Needs builds fail on a missing image or literalinclude file, so the
+    asset files are inputs of every Sphinx action that renders their pages."""
+    package = bazel_package(PACKAGE)
+    result = run_bazel(
+        [
+            "aquery",
+            f"inputs('{_ASSET_INPUTS}', {package.label}:{target})",
+            "--output=text",
+        ],
+        cwd=package.cwd,
+    )
+    assert ("Mnemonic:" in result.stdout) == reads_assets
+
+
+@pytest.mark.bazel_cached
+@pytest.mark.parametrize("target", ["docs", "live_preview"])
+def test_generated_assets_are_in_the_runfiles(target: str):
+    """`bazel run` reads checked-in files from the workspace; generated assets
+    exist only in bazel-out, so they must be in the runfiles."""
+    package = bazel_package(PACKAGE)
+    prefix = f"{package.label.removeprefix('//')}/"
+    result = run_bazel(
+        [
+            "cquery",
+            f"{package.label}:{target}",
+            "--output=starlark",
+            "--starlark:expr="
+            "'\\n'.join([f.short_path for f in "
+            "providers(target)['DefaultInfo'].default_runfiles.files.to_list()])",
+        ],
+        cwd=package.cwd,
+    )
+    runfiles = {
+        line.removeprefix(prefix)
+        for line in result.stdout.splitlines()
+        if line.startswith(prefix)
+    }
+    missing = GENERATED_ASSETS - runfiles
+    assert not missing, f"generated assets missing from runfiles: {missing}"
+
+
+# Keep this test last in the file: docs_check writes into the same _build
+# folder as :docs, with another builder.
+@pytest.mark.bazel_slow
+def test_docs_check_passes_with_assets_in_a_mounted_page():
+    """docs_check reads the asset files of the mounted child page, like
+    needs_json (see the ``needs`` fixture)."""
+    run_scenario("run", SCENARIO, ":docs_check")
