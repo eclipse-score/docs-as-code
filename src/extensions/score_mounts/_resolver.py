@@ -159,8 +159,31 @@ class MountSpec:
 
 
 @dataclass(frozen=True)
+class AssetSpec:
+    mount_at: str
+    src_root: str
+    runtime_path: str
+    generated: bool
+    external: bool
+    is_directory: bool
+
+    @classmethod
+    def from_manifest_entry(cls, entry: dict[str, object]) -> AssetSpec:
+        """Create one asset spec from the producer-owned manifest entry."""
+        return cls(
+            src_root=cast("str", entry["src_root"]),
+            runtime_path=cast("str", entry["runtime_path"]),
+            mount_at=cast("str", entry["mount_at"]),
+            external=cast("bool", entry["external"]),
+            generated=cast("bool", entry["generated"]),
+            is_directory=cast("bool", entry["is_directory"]),
+        )
+
+
+@dataclass(frozen=True)
 class MountsManifest:
     mounts: list[MountSpec]
+    assets: list[AssetSpec] = field(default_factory=list)
 
 
 def load_mounts_manifest(manifest_path: str | Path) -> MountsManifest:
@@ -175,8 +198,10 @@ def load_mounts_manifest(manifest_path: str | Path) -> MountsManifest:
         json.loads(manifest_path.read_text(encoding="utf-8")),
     )
     entries = cast("list[dict[str, object]]", data["mounts"])
+    assets = cast("list[dict[str, object]]", data["assets"])
     return MountsManifest(
-        mounts=[MountSpec.from_manifest_entry(entry) for entry in entries]
+        mounts=[MountSpec.from_manifest_entry(entry) for entry in entries],
+        assets=[AssetSpec.from_manifest_entry(asset) for asset in assets],
     )
 
 

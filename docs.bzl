@@ -459,8 +459,10 @@ def _declare_docs_bundle(
     local_manifest = create_composition_manifest(
         name = _bundle_internal_target(name, "local_manifest"),
         bundle = source_bundle,
+        assets_bundle = ":" + name,
         own_only = True,
         visibility = visibility,
+        tags = ["manual"],
     )
 
     return struct(
