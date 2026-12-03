@@ -827,6 +827,8 @@ the docs-as-code extensions (<code class="docutils literal notranslate"><span cl
 <code class="docutils literal notranslate"><span class="pre">compatibility-findings.html</span></code>, …);</p></li>
 <li><p>the path of an asset goes out of the site: its <code class="docutils literal notranslate"><span class="pre">mount_at</span></code> contains
 <code class="docutils literal notranslate"><span class="pre">..</span></code> or starts with <code class="docutils literal notranslate"><span class="pre">/</span></code> (HTML builds only);</p></li>
+<li><p>the path of an asset is not in normal form, for example <code class="docutils literal notranslate"><span class="pre">x/./a.svg</span></code> or
+<code class="docutils literal notranslate"><span class="pre">x//a.svg</span></code> (HTML builds only);</p></li>
 <li><p>an <code class="docutils literal notranslate"><span class="pre">.rst</span></code> or <code class="docutils literal notranslate"><span class="pre">.md</span></code> asset is below the <code class="docutils literal notranslate"><span class="pre">source_dir</span></code> of the bundle that
 mounts it. Sphinx would make a page of it; a page can use the file
 without an asset entry;</p></li>
