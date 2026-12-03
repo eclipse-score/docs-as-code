@@ -223,6 +223,7 @@ def test_live_preview_uses_port_and_bundle_watches(
     manifest.write_text(
         json.dumps(
             {
+                "assets": [],
                 "mounts": [
                     {
                         "src_root": "extra/docs",
@@ -241,7 +242,7 @@ def test_live_preview_uses_port_and_bundle_watches(
                             "code_targets": [],
                         },
                     }
-                ]
+                ],
             }
         )
     )
