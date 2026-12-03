@@ -28,7 +28,9 @@ from src.extensions.score_mounts._resolver import (
     BazelTarget,
     BundleMetadata,
     MountSpec,
+    find_asset,
     load_mounts_manifest,
+    resolve_asset_paths,
     resolve_source_files,
     resolve_walk_dir,
 )
@@ -506,3 +508,78 @@ def test_generated_source_mount_uses_execroot_in_sandbox(
     assert resolve_walk_dir(spec, None) == (
         tmp_path / "bazel-out" / "k8-fastbuild" / "bin" / "pkg" / "generated"
     )
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_asset_paths_map_mounted_paths_to_real_locations(tmp_path: Path) -> None:
+    """The table gives a checked-in asset in the workspace and a generated asset in bazel-bin."""
+    manifest = _write_manifest(
+        tmp_path,
+        {
+            "mounts": [],
+            "assets": [
+                {
+                    "mount_at": "api/logo.svg",
+                    "src_root": "pkg/logo.svg",
+                    "runtime_path": "pkg/logo.svg",
+                    "generated": False,
+                    "external": False,
+                    "is_directory": False,
+                },
+                {
+                    "mount_at": "api/doxygen",
+                    "src_root": "bazel-out/k8-fastbuild/bin/pkg/doxygen",
+                    "runtime_path": "pkg/doxygen",
+                    "generated": True,
+                    "external": False,
+                    "is_directory": True,
+                },
+            ],
+        },
+    )
+    workspace = tmp_path / "workspace"
+
+    assert resolve_asset_paths(load_mounts_manifest(manifest).assets, workspace) == {
+        "api/logo.svg": workspace / "pkg" / "logo.svg",
+        "api/doxygen": workspace / "bazel-bin" / "pkg" / "doxygen",
+    }
+
+
+_ASSET_PATHS = {
+    "api/logo.svg": Path("/ws/pkg/logo.svg"),
+    "api/doxygen": Path("/ws/bazel-bin/pkg/doxygen"),
+}
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+@pytest.mark.parametrize(
+    ("mounted_path", "expected"),
+    [
+        # The path is a file asset.
+        ("api/logo.svg", Path("/ws/pkg/logo.svg")),
+        # The path is a folder asset, or a file in that folder.
+        ("api/doxygen", Path("/ws/bazel-bin/pkg/doxygen")),
+        (
+            "api/doxygen/files/page.html",
+            Path("/ws/bazel-bin/pkg/doxygen/files/page.html"),
+        ),
+        # A path that starts with "/" starts at the root of the site.
+        ("/api/logo.svg", Path("/ws/pkg/logo.svg")),
+        # The function removes "x/../" before it looks for the path.
+        ("api/x/../logo.svg", Path("/ws/pkg/logo.svg")),
+        # No asset agrees with these paths. Sphinx uses its own result.
+        ("api/missing.png", None),
+        ("other/logo.svg", None),
+    ],
+)
+def test_find_asset(mounted_path: str, expected: Path | None) -> None:
+    """Find a mounted path in the asset table."""
+    assert find_asset(_ASSET_PATHS, mounted_path) == expected

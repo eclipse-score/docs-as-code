@@ -48,6 +48,7 @@ from src.extensions.score_mounts._resolver import (
     MountsManifest,
     MountSpec,
     load_mounts_manifest,
+    resolve_asset_paths,
     resolve_source_files,
     resolve_walk_dir,
 )
@@ -442,16 +443,19 @@ def _on_config_inited(app: Sphinx, config: Config) -> None:
     empty manifest is a no-op.
     """
     manifest = _read_manifest(config)
+    ws_root = find_ws_root()
+    runfiles_dir = get_runfiles_dir() if ws_root is not None else None
+    table = resolve_asset_paths(
+        manifest.assets if manifest else [], ws_root, runfiles_dir
+    )
     # Keep the input and the runtime index mapping on the app for
     # ``env-updated``, which is where Sphinx exposes the documents it actually
     # discovered.
     _set_runtime_attribute(app, "_score_mounts_manifest", manifest)
     _set_runtime_attribute(app, "_score_mount_runtime_specs", ())
+    _set_runtime_attribute(app, "_score_asset_paths", table)
     if manifest is None or not manifest.mounts:
         return
-
-    ws_root = find_ws_root()
-    runfiles_dir = get_runfiles_dir() if ws_root is not None else None
 
     # In every context sphinx_mounts reads the bundle's original files (no copy
     # is made); directory mounts are walked while explicit source mounts use

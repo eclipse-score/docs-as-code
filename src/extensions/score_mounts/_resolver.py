@@ -22,8 +22,10 @@ from __future__ import annotations
 
 import json
 import os
+import posixpath
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Protocol, cast
 
 
@@ -264,6 +266,45 @@ def resolve_walk_dir(
     if ws_root is not None:
         return ws_root / spec.src_root
     return Path.cwd() / spec.src_root
+
+
+def resolve_asset_paths(
+    assets: list[AssetSpec],
+    ws_root: Path | None,
+    runfiles_dir: Path | None = None,
+) -> dict[str, Path]:
+    """Make a lookup dictionary that gives the location on disk of each asset.
+
+    A key in the table is a mounted path, for example ``api/logo.png``.
+    A page uses this path to refer to the asset.
+    A value in the table is the location of the file on disk.
+    This location is different in a sandbox build and under ``bazel run``.
+    ``resolve_walk_dir`` finds the correct location for each type of build.
+    """
+    return {
+        asset.mount_at: resolve_walk_dir(asset, ws_root, runfiles_dir)
+        for asset in assets
+    }
+
+
+def find_asset(asset_paths: Mapping[str, Path], mounted_path: str) -> Path | None:
+    """Find the location on disk of a mounted path. Use the table from ``resolve_asset_paths``.
+
+    The mounted path can be an asset, for example ``api/logo.png``.
+    The mounted path can also be in an asset folder,
+    for example ``api/doxygen/files/page.html``.
+    For this path, the function adds ``files/page.html`` to the location of the folder.
+    A mounted path that starts with ``/`` starts at the root of the site.
+    If no asset agrees with the mounted path, the function gives ``None``.
+    """
+    path = PurePosixPath(posixpath.normpath(mounted_path.lstrip("/")))
+    # Look for the full path first. Then look for each folder above it,
+    # the deepest folder first.
+    for candidate in (path, *path.parents):
+        location = asset_paths.get(str(candidate))
+        if location is not None:
+            return location / path.relative_to(candidate)
+    return None
 
 
 def resolve_source_files(
