@@ -10,7 +10,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
-load("@score_docs_as_code//:docs.bzl", "docs_bundle")
+load("@score_docs_as_code//:docs.bzl", "docs", "docs_bundle")
 
 docs_bundle(
     name = "child",
@@ -187,4 +187,21 @@ docs_bundle(
     }],
     source_dir = "_empty",
     tags = ["manual"],
+)
+
+# An asset that overwrites a page. Only the HTML build (`bazel run :docs`) copies
+# assets, so `bazel build //...` stays green and the test runs :docs.
+filegroup(
+    name = "page_conflict_files",
+    srcs = ["assets/index.html"],
+)
+
+docs(
+    bundles = [{
+        "bundle": ":page_conflict_files",
+        "mount_at": "x",
+    }],
+    project = "Asset overwrites a page",
+    project_url = "https://github.com/eclipse-score/docs-as-code",
+    source_dir = "conflict_docs",
 )

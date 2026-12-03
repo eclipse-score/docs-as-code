@@ -83,7 +83,7 @@ def test_plan_gives_one_entry_per_file(tmp_path: Path) -> None:
         "py-modindex.html",
     ],
 )
-def test_asset_over_sphinx_output_stops_the_build(output_path: str) -> None:
+def test_asset_that_overwrites_sphinx_output_stops_the_build(output_path: str) -> None:
     """An asset must not replace a file that Sphinx writes."""
     with pytest.raises(ValueError, match="would overwrite Sphinx output"):
         check_asset_conflicts({output_path: Path("/ws/x")}, [f"{CHILD}/index.html"])
