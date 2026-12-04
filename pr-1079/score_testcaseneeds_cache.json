@@ -1374,7 +1374,7 @@
   {
     "name": "test_check_needs_extends__test_id_shorthand_warns_for_a_need_in_another_document",
     "file": "src/extensions/score_metamodel/tests/test_check_needs_extends.py",
-    "line": "54",
+    "line": "55",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -1388,7 +1388,7 @@
   {
     "name": "test_check_needs_extends__test_both_passes_use_the_document_index",
     "file": "src/extensions/score_metamodel/tests/test_check_needs_extends.py",
-    "line": "91",
+    "line": "92",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -1402,7 +1402,7 @@
   {
     "name": "test_check_needs_extends__test_local_needextend_can_match_fields_set_by_an_earlier_directive",
     "file": "src/extensions/score_metamodel/tests/test_check_needs_extends.py",
-    "line": "133",
+    "line": "134",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
