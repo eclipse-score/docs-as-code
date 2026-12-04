@@ -15,11 +15,14 @@ load("@score_docs_as_code//:docs.bzl", "docs")
 
 # This fixture exercises the public Bzlmod contract. In particular, the
 # sandboxed :needs_json target must be able to walk an external bundle rather
-# than silently omitting it.
+# than silently omitting it. The host has no Needs of its own; the mounted
+# bundle and the imported inventory come from other modules/packages.
 docs(
     bundles = [{
-        "bundle": "@score_process_description//:docs_bundle",
-        "mount_at": "process",
+        "bundle": "@score_tool_report_mounted//:docs_bundle",
+        "mount_at": "mounted",
     }],
+    # The mounted tool requirement satisfies a process guideline need.
+    external_needs = ["//reference_integration/process:needs_json"],
     source_dir = "host_docs",
 )
