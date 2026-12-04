@@ -38,9 +38,9 @@ from src.helper_lib.verification_metrics import (
 CALCULATED_METRICS: dict[str, Any] = {}
 
 # Test level derived from the types of needs a testcase satisfies.
-# A testcase is classified by its most top-level target:
-# platform > feature > component > unit. Targets of unlisted types and
-# broken references do not raise the level above unit.
+# A testcase is counted on every level it satisfies; links to unlisted
+# types and broken references do not contribute a level, so a testcase
+# without satisfiable targets is unit level.
 _TEST_TYPE_TO_LEVEL: dict[str, str] = {
     "stkh_req": "platform",
     "feat": "feature",
@@ -52,12 +52,6 @@ _TEST_TYPE_TO_LEVEL: dict[str, str] = {
     "comp": "component",
     "comp_req": "component",
     "comp_arc_sta": "component",
-}
-_TEST_LEVEL_PRIORITY: dict[str, int] = {
-    "platform": 3,
-    "feature": 2,
-    "component": 1,
-    "unit": 0,
 }
 
 
@@ -127,9 +121,9 @@ def calculate_test_metrics(
 ) -> dict[str, object]:
     """Calculate testcase linkage and broken testcase-reference statistics.
 
-    Classifies each testcase into a test level derived from the needs it
-    satisfies: the most top-level target wins (platform > feature > component
-    > unit). Testcases without satisfiable targets are unit level.
+    Classifies each testcase into test levels derived from the needs it
+    satisfies: a testcase is counted on every level of the needs it links to.
+    Testcases without satisfiable targets are unit level.
     """
     tests_total = len(test_needs)
     tests_linked = 0
@@ -144,16 +138,18 @@ def calculate_test_metrics(
         if refs:
             tests_linked += 1
         level = "unit"
+        levels: set[str] = set()
         for ref in refs:
             target = all_needs.get(ref)
             if target is None:
                 continue
-            ref_level = _TEST_TYPE_TO_LEVEL.get(
-                str(target.get("type")), "unit"
-            )
-            if _TEST_LEVEL_PRIORITY[ref_level] > _TEST_LEVEL_PRIORITY[level]:
-                level = ref_level
-        by_level[level] += 1
+            ref_level = _TEST_TYPE_TO_LEVEL.get(str(target.get("type")))
+            if ref_level is not None:
+                levels.add(ref_level)
+        if not levels:
+            levels.add("unit")
+        for level in levels:
+            by_level[level] += 1
         for ref in refs:
             if ref not in all_needs:
                 broken_references.append({"testcase": test_id, "missing_need": ref})
