@@ -349,6 +349,53 @@ def test_mounted_watch_dirs_use_data_directories_for_pure_data_bundles(
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
+def test_mounted_watch_dirs_include_asset_locations(tmp_path: Path) -> None:
+    """Live preview watches each asset at the location that the build reads.
+
+    A file asset is watched as a file. A generated folder asset is watched
+    below ``bazel-bin``.
+    """
+    child = "concepts/example_bundle/child/api"
+    manifest_path = tmp_path / "_mounts_manifest.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "mounts": [],
+                "assets": [
+                    {
+                        "mount_at": f"{child}/child_assets/diagram.svg",
+                        "src_root": "nested_bundles/child_assets/diagram.svg",
+                        "runtime_path": "nested_bundles/child_assets/diagram.svg",
+                        "generated": False,
+                        "external": False,
+                        "is_directory": False,
+                    },
+                    {
+                        "mount_at": f"{child}/doxygen_html",
+                        "src_root": "bazel-out/k8-fastbuild/bin/nested_bundles/doxygen_html",
+                        "runtime_path": "nested_bundles/doxygen_html",
+                        "generated": True,
+                        "external": False,
+                        "is_directory": True,
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    workspace = tmp_path / "workspace"
+
+    assert mounted_watch_dirs(manifest_path, workspace, tmp_path / "runfiles") == [
+        str(workspace / "nested_bundles/child_assets/diagram.svg"),
+        str(workspace / "bazel-bin/nested_bundles/doxygen_html"),
+    ]
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_coverage_summary_is_a_sentinel_preserved_during_output_cleanup(
     docs_workspace: Path,
     monkeypatch: pytest.MonkeyPatch,
