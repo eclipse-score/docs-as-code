@@ -25,7 +25,7 @@ from src.tests.end_to_end.helpers import (
 )
 
 SCENARIO = "external_bundle"
-MOUNT = "process"
+MOUNT = "mounted"
 
 
 @pytest.fixture(scope="module")
@@ -35,7 +35,7 @@ def build_dir() -> Path:
 
 @pytest.mark.bazel_slow
 def test_external_bundle_is_rendered_at_its_mount_point(build_dir: Path):
-    """@score_process_description//:docs_bundle lands below mount_at = "process"."""
+    """@score_tool_report_mounted//:docs_bundle lands below its mount_at."""
     assert (build_dir / MOUNT / "index.html").is_file()
 
 
@@ -61,10 +61,10 @@ def needs_dir() -> Path:
 def test_needs_build_exports_the_external_bundle_needs(needs_dir: Path):
     """The sandboxed :needs_json walks the external bundle instead of silently
     omitting it. The host has no Needs of its own, so every exported Need
-    comes from the process bundle, below its mount point."""
+    comes from the mounted bundle, below its mount point."""
     needs = cast("dict[str, dict[str, object]]", load_needs(needs_dir / "needs.json"))
 
-    assert needs, "no Needs from @score_process_description were exported"
+    assert needs, "no Needs from @score_tool_report_mounted were exported"
     assert {
         need_id
         for need_id, need in needs.items()

@@ -6,7 +6,7 @@
     "0.0.0": {
       "creator": {
         "program": "sphinx_needs",
-        "version": "8.5.0"
+        "version": "9.3.0"
       },
       "needs": {
         "comp__modern_component": {
@@ -356,15 +356,6 @@
               "null"
             ]
           },
-          "avatar": {
-            "default": null,
-            "description": "Added by service github-issues",
-            "field_type": "extra",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "bazel_module": {
             "default": "",
             "description": "Added by needs_fields config",
@@ -413,15 +404,6 @@
           "branch_coverage_percent": {
             "default": "",
             "description": "Added by needs_fields config",
-            "field_type": "extra",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "closed_at": {
-            "default": null,
-            "description": "Added by service github-issues",
             "field_type": "extra",
             "type": [
               "string",
@@ -571,15 +553,6 @@
               "type": "string"
             },
             "type": "array"
-          },
-          "created_at": {
-            "default": null,
-            "description": "Added by service github-issues",
-            "field_type": "extra",
-            "type": [
-              "string",
-              "null"
-            ]
           },
           "decision": {
             "default": "",
@@ -808,15 +781,6 @@
             "field_type": "core",
             "type": "string"
           },
-          "id_prefix": {
-            "default": null,
-            "description": "Added by service github-issues",
-            "field_type": "extra",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "implemented": {
             "default": "",
             "description": "Added by needs_fields config",
@@ -988,24 +952,6 @@
           "maturity": {
             "default": "",
             "description": "Added by needs_fields config",
-            "field_type": "extra",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "max_amount": {
-            "default": null,
-            "description": "Added by service github-issues",
-            "field_type": "extra",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "max_content_lines": {
-            "default": null,
-            "description": "Added by service github-issues",
             "field_type": "extra",
             "type": [
               "string",
@@ -1197,15 +1143,6 @@
               "type": "string"
             },
             "type": "array"
-          },
-          "query": {
-            "default": null,
-            "description": "Added by service github-issues",
-            "field_type": "extra",
-            "type": [
-              "string",
-              "null"
-            ]
           },
           "rationale": {
             "default": "",
@@ -1441,15 +1378,6 @@
               "null"
             ]
           },
-          "service": {
-            "default": null,
-            "description": "Added by service github-issues",
-            "field_type": "extra",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "signature": {
             "default": null,
             "description": "Derived from a docutils desc_name node.",
@@ -1462,15 +1390,6 @@
           "source_code_link": {
             "default": "",
             "description": "Added by needs_fields config",
-            "field_type": "extra",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "specific": {
-            "default": null,
-            "description": "Added by service github-issues",
             "field_type": "extra",
             "type": [
               "string",
@@ -1637,33 +1556,6 @@
             "description": "Name of the type.",
             "field_type": "core",
             "type": "string"
-          },
-          "updated_at": {
-            "default": null,
-            "description": "Added by service github-issues",
-            "field_type": "extra",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "url": {
-            "default": null,
-            "description": "Added by service github-issues",
-            "field_type": "extra",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "user": {
-            "default": null,
-            "description": "Added by service github-issues",
-            "field_type": "extra",
-            "type": [
-              "string",
-              "null"
-            ]
           },
           "uses": {
             "default": [],

@@ -11,7 +11,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 """
-Conversion of documentation bundles from Bazel into mount metadata.
+Conversion of documentation bundles from Bazel into mount and asset metadata.
 """
 
 load("@score_docs_as_code//:bzl/bundle_rules.bzl", "DocsBundleInfo")
@@ -73,14 +73,39 @@ def _composition_manifest_impl(ctx):
             mount["files"] = entry.files
         json_mounts.append(mount)
 
+    # The manifest gives the location of each asset. It does not copy assets.
+    # Why: nested bundles run Sphinx at more than one level, and a copy of a
+    # large folder (Doxygen) at each level costs much time.
+    # ``generated`` and ``external`` tell Python where to find each file, the
+    # same as for mounts.
+    json_assets = []
+
+    assets = ctx.attr.assets_bundle[DocsBundleInfo].assets if ctx.attr.assets_bundle else bundle_info.assets
+    for asset in assets:
+        if ctx.attr.own_only and not asset.own:
+            continue
+        asset_dict = {
+            "mount_at": asset.path,
+            "src_root": asset.file.path,
+            "runtime_path": asset.file.short_path,
+            "generated": not asset.file.is_source,
+            "external": asset.file.short_path.startswith("../"),
+            "is_directory": asset.file.is_directory,
+        }
+        json_assets.append(asset_dict)
+
     out = ctx.actions.declare_file(ctx.label.name + ".json")
-    ctx.actions.write(out, json.encode({"mounts": json_mounts}))
+    ctx.actions.write(out, json.encode({"mounts": json_mounts, "assets": json_assets}))
     return [DefaultInfo(files = depset([out]))]
 
 _composition_manifest = rule(
     implementation = _composition_manifest_impl,
     attrs = {
         "bundle": attr.label(providers = [DocsBundleInfo]),
+        # The own-only manifest reads the source-only bundle. That bundle
+        # mounts no children, so it has no assets. This attribute points to
+        # the full bundle, which has them.
+        "assets_bundle": attr.label(providers = [DocsBundleInfo]),
         # ``own_only`` creates the local view used by a bundle's standalone
         # Needs export; the default keeps the complete composition unchanged.
         "own_only": attr.bool(default = False),
@@ -88,12 +113,14 @@ _composition_manifest = rule(
     doc = "Writes the bundle composition consumed by runtime documentation tools.",
 )
 
-def create_composition_manifest(name, bundle, own_only = False, visibility = None):
+def create_composition_manifest(name, bundle, assets_bundle = None, own_only = False, visibility = None, tags = None):
     """Create a mount manifest for composed builds or local Needs document mapping."""
     _composition_manifest(
         name = name,
         bundle = bundle,
+        assets_bundle = assets_bundle,
         own_only = own_only,
         visibility = visibility,
+        tags = tags,
     )
     return ":" + name

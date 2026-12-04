@@ -14,9 +14,18 @@
 load("@aspect_rules_py//py:defs.bzl", "py_binary")
 load("@score_docs_as_code//:bzl/mount_rules.bzl", "create_composition_manifest")
 load("@score_docs_as_code//:docs.bzl", "docs", "docs_bundle")
+load(":fake_doxygen.bzl", "fake_doxygen")
+
+# Read by invalid_bundle_placements, as a file from outside its package.
+exports_files(["child_assets/diagram.svg"])
 
 docs_bundle(
     name = "child",
+    # Assets of each type go with the child to each place where it is mounted.
+    bundles = [{
+        "bundle": ":child_asset_files",
+        "mount_at": "api",
+    }],
     code_targets = [
         ":example_binary",
         ":example_executable",
@@ -24,6 +33,39 @@ docs_bundle(
     ],
     entry_doc = "landing",
     source_dir = "child",
+)
+
+# One asset entry with every kind of file: checked-in (picture, diagram, code,
+# .rst/.md that must never become pages), generated, and a folder output.
+# The mounted path of each file is api/<path relative to this package>.
+filegroup(
+    name = "child_asset_files",
+    srcs = [
+        "child_assets/diagram.svg",
+        "child_assets/example_api.cpp",
+        "child_assets/notes.md",
+        "child_assets/sequence.puml",
+        "child_assets/snippet.rst",
+        ":doxygen_html",
+        ":logo_png",
+        ":manual_pdf",
+    ],
+)
+
+# A folder output that does the work of a Doxygen run: api/doxygen_html/index.html, ...
+fake_doxygen(name = "doxygen_html")
+
+genrule(
+    name = "manual_pdf",
+    outs = ["manual.pdf"],
+    cmd = "printf '%%PDF-1.4\\n%%%%EOF\\n' > $@",
+)
+
+genrule(
+    name = "logo_png",
+    outs = ["logo.png"],
+    # A 1x1 pixel PNG.
+    cmd = "echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg== | base64 -d > $@",
 )
 
 filegroup(

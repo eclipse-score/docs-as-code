@@ -28,6 +28,7 @@ from src.tests.end_to_end.helpers import (
     edit_link,
     load_needs,
     repo_root,
+    run_bazel,
     run_scenario,
     scenario_package,
     toctree_links,
@@ -44,13 +45,41 @@ PARENT_MOUNT = "concepts/example_bundle"
 CHILD_MOUNT = f"{PARENT_MOUNT}/child"
 
 
-def _manifest_mounts(target: str) -> list[dict[str, object]]:
-    """Build a composition manifest target and return its mount entries."""
+# Every asset of :child_asset_files, by its path below the child's "api"
+# mount, with (generated, is_directory).
+CHILD_ASSETS = {
+    "child_assets/diagram.svg": (False, False),
+    "child_assets/example_api.cpp": (False, False),
+    "child_assets/notes.md": (False, False),
+    "child_assets/sequence.puml": (False, False),
+    "child_assets/snippet.rst": (False, False),
+    "doxygen_html": (True, True),
+    "logo.png": (True, False),
+    "manual.pdf": (True, False),
+}
+GENERATED_ASSETS = {path for path, (generated, _) in CHILD_ASSETS.items() if generated}
+
+
+def _manifest(target: str) -> dict[str, object]:
+    """Build a composition manifest target and return its JSON."""
     run_scenario("build", SCENARIO, f":{target}")
-    manifest = json.loads(
+    return json.loads(
         built_output(PACKAGE, f"{target}.json").read_text(encoding="utf-8")
     )
-    return cast("list[dict[str, object]]", manifest["mounts"])
+
+
+def _manifest_mounts(target: str) -> list[dict[str, object]]:
+    """Return the mount entries of a composition manifest target."""
+    return cast("list[dict[str, object]]", _manifest(target)["mounts"])
+
+
+def _manifest_assets(target: str) -> dict[str, tuple[bool, bool]]:
+    """Return each asset of a manifest target as path -> (generated, is_directory)."""
+    assets = cast("list[dict[str, object]]", _manifest(target)["assets"])
+    return {
+        cast("str", a["mount_at"]): (bool(a["generated"]), bool(a["is_directory"]))
+        for a in assets
+    }
 
 
 @pytest.fixture(scope="module")
@@ -188,3 +217,94 @@ def test_aggregate_bundle_keeps_the_declared_bundle_order():
         ("first", "index"),
         ("second", "landing"),
     ]
+
+
+@pytest.mark.bazel_cached
+@pytest.mark.parametrize(
+    ("target", "prefix"),
+    [
+        # The child's own Needs build.
+        ("child.__internal__.local_manifest", "api"),
+        # The host: child below parent below the host's mount.
+        ("_mounts_manifest", f"{CHILD_MOUNT}/api"),
+        # The same child mounted a second time, elsewhere.
+        ("ordered_aggregate_manifest", "second/api"),
+    ],
+)
+def test_child_assets_follow_every_mount_of_the_child(target: str, prefix: str):
+    """The mounted path of each asset type is <mount path>/api/<path relative
+    to the package>, at each place where the child is mounted. The manifest
+    lists .rst/.md assets as assets, not as pages."""
+    assert _manifest_assets(target) == {
+        f"{prefix}/{path}": flags for path, flags in CHILD_ASSETS.items()
+    }
+
+
+@pytest.mark.bazel_cached
+@pytest.mark.parametrize(
+    "target",
+    ["parent.__internal__.local_manifest", "docs_bundle.__internal__.local_manifest"],
+)
+def test_own_only_manifests_skip_assets_of_child_bundles(target: str):
+    """Parent and host mount no files themselves, so their own Needs builds
+    list none of the child's assets."""
+    assert _manifest_assets(target) == {}
+
+
+# The child's asset files as an aquery input pattern.
+_ASSET_INPUTS = (
+    ".*nested_bundles/(child_assets/|doxygen_html|logo[.]png|manual[.]pdf).*"
+)
+
+
+@pytest.mark.bazel_cached
+@pytest.mark.parametrize(
+    ("target", "reads_assets"),
+    [
+        ("needs_json", True),
+        # The child's own Needs build reads its own assets.
+        ("child.__internal__.needs_local_builder", True),
+        # The parent's own Needs build owns none of them.
+        ("parent.__internal__.needs_local_builder", False),
+    ],
+)
+def test_needs_builds_read_the_assets_they_own(target: str, reads_assets: bool):
+    """Needs builds fail on a missing image or literalinclude file, so the
+    asset files are inputs of every Sphinx action that renders their pages."""
+    package = bazel_package(PACKAGE)
+    result = run_bazel(
+        [
+            "aquery",
+            f"inputs('{_ASSET_INPUTS}', {package.label}:{target})",
+            "--output=text",
+        ],
+        cwd=package.cwd,
+    )
+    assert ("Mnemonic:" in result.stdout) == reads_assets
+
+
+@pytest.mark.bazel_cached
+@pytest.mark.parametrize("target", ["docs", "live_preview"])
+def test_generated_assets_are_in_the_runfiles(target: str):
+    """`bazel run` reads checked-in files from the workspace; generated assets
+    exist only in bazel-out, so they must be in the runfiles."""
+    package = bazel_package(PACKAGE)
+    prefix = f"{package.label.removeprefix('//')}/"
+    result = run_bazel(
+        [
+            "cquery",
+            f"{package.label}:{target}",
+            "--output=starlark",
+            "--starlark:expr="
+            "'\\n'.join([f.short_path for f in "
+            "providers(target)['DefaultInfo'].default_runfiles.files.to_list()])",
+        ],
+        cwd=package.cwd,
+    )
+    runfiles = {
+        line.removeprefix(prefix)
+        for line in result.stdout.splitlines()
+        if line.startswith(prefix)
+    }
+    missing = GENERATED_ASSETS - runfiles
+    assert not missing, f"generated assets missing from runfiles: {missing}"
