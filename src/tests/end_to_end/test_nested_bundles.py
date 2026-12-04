@@ -13,6 +13,7 @@
 """nested_bundles: a parent bundle composes a child bundle below its own mount."""
 
 import json
+import re
 from pathlib import Path
 from typing import cast
 
@@ -142,6 +143,10 @@ def test_mounted_page_reads_its_assets(build_dir: Path):
     # literalinclude of a code file, and include of an .rst snippet.
     assert "example_api" in page
     assert "This snippet is an asset" in page
+    # literalinclude of a file in a generated folder asset. In the sandbox
+    # (needs_json, see the ``needs`` fixture) the path check also accepts it.
+    # Pygments puts each CSS token in its own tag, so compare the text only.
+    assert "body { color: black; }" in re.sub(r"<[^>]+>", "", page)
     # uml of a .puml file: PlantUML made an SVG from it.
     assert '<object data="../../../_images/plantuml-' in page
 

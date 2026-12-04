@@ -42,7 +42,7 @@ from __future__ import annotations
 
 import os
 import posixpath
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Protocol, cast
 
@@ -95,8 +95,12 @@ def _read_manifest(config: Config):
     return load_mounts_manifest(Path(raw))
 
 
-def _canonical_mount_dir(walk_dir: Path, spec: MountSpec) -> Path:
-    """Resolve a mount root through Bazel's sandboxed symlinks.
+# The page files of a mount. _canonical_dir resolves a mount root through one of them.
+_DOC_SUFFIXES = frozenset({".md", ".rst"})
+
+
+def _canonical_dir(walk_dir: Path, suffixes: Collection[str] | None = None) -> Path:
+    """Resolve a mount root or a folder asset through Bazel's sandboxed symlinks.
 
     ``sphinx-mounts`` checks whether assets referenced by a mounted document
     stay below the mount root. It resolves both paths before comparing them.
@@ -144,9 +148,16 @@ def _canonical_mount_dir(walk_dir: Path, spec: MountSpec) -> Path:
     Since ``index.rst`` is one path component below ``walk_dir``, its parent is
     the canonical mount root. For ``subdir/page.rst`` we walk back two
     components, yielding the same canonical root.
+
+    A folder asset (for example Doxygen HTML) has the same problem: in the
+    sandbox the folder is a real directory, but each file in it is a symlink
+    to the action execroot. For a folder asset, ``suffixes`` is ``None``, so
+    the first file of any type gives the canonical root.
     """
     for source_file in walk_dir.rglob("*"):
-        if not source_file.is_file() or source_file.suffix not in {".md", ".rst"}:
+        if not source_file.is_file():
+            continue
+        if suffixes is not None and source_file.suffix not in suffixes:
             continue
         relative_path = source_file.relative_to(walk_dir)
         return source_file.resolve().parents[len(relative_path.parts) - 1]
@@ -166,7 +177,7 @@ def _make_mount_entry(
     that subtree to a nested mount.
     """
     return {
-        "dir": str(_canonical_mount_dir(walk_dir, spec)),
+        "dir": str(_canonical_dir(walk_dir, _DOC_SUFFIXES)),
         "mount_at": spec.mount_at,
         "attach_to": spec.attach_to,
         "toctree_index": spec.toctree_index,
@@ -636,8 +647,10 @@ def _allow_asset_roots(app: Sphinx, env: BuildEnvironment) -> None:
     project = cast(_MountAwareProject, env.project)
     # Why resolve: in the sandbox, an asset is a symlink into the workspace,
     # and the path check resolves each file before it compares.
+    # A folder asset is a real folder in the sandbox, and only its files are
+    # symlinks. So resolve it through one of its files (see _canonical_dir).
     asset_roots = tuple(
-        location.resolve()
+        _canonical_dir(location) if location.is_dir() else location.resolve()
         for location in getattr(app, "_score_asset_paths", {}).values()
     )
     # Without mounts, sphinx-mounts keeps the Sphinx ``Project``. It has no

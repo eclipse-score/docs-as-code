@@ -73,6 +73,34 @@ def test_asset_locations_become_roots_of_each_mounted_page(tmp_path: Path) -> No
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
+def test_sandbox_folder_asset_allows_the_files_in_it(tmp_path: Path) -> None:
+    """In the sandbox, a folder asset is a real folder, and each file in it is
+    a symlink to the execroot. The files resolve to the execroot, so the
+    execroot folder must be the root, not the sandbox folder."""
+    execroot_dir = tmp_path / "execroot" / "bazel-out" / "doxygen_html"
+    (execroot_dir / "files").mkdir(parents=True)
+    (execroot_dir / "doxygen.css").write_text("body {}", encoding="utf-8")
+    (execroot_dir / "files" / "page.html").write_text("<html/>", encoding="utf-8")
+    sandbox_dir = tmp_path / "sandbox" / "bazel-out" / "doxygen_html"
+    (sandbox_dir / "files").mkdir(parents=True)
+    for relative in ("doxygen.css", "files/page.html"):
+        (sandbox_dir / relative).symlink_to(execroot_dir / relative)
+
+    roots = _run_handler(tmp_path, {"concepts/child/api/doxygen_html": sandbox_dir})[
+        DOCNAME
+    ].roots
+
+    assert roots == (tmp_path / "bundle" / "child", execroot_dir)
+    # The path check resolves each file before it compares.
+    for relative in ("doxygen.css", "files/page.html"):
+        assert _is_within_any(roots, (sandbox_dir / relative).resolve())
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_files_outside_the_bundle_and_the_assets_still_escape(tmp_path: Path) -> None:
     """Only the asset itself is allowed, not its folder or the bundle's parent."""
     asset = tmp_path / "workspace" / "pkg" / "logo.png"

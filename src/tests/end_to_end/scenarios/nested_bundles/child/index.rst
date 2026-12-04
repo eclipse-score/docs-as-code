@@ -27,6 +27,8 @@ The child mounts its asset files at ``api``. These directives read them.
 .. literalinclude:: api/child_assets/example_api.cpp
    :lines: 15-
 
+.. literalinclude:: api/doxygen_html/doxygen.css
+
 .. include:: api/child_assets/snippet.rst
 
 .. uml:: api/child_assets/sequence.puml
