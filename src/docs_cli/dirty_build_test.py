@@ -232,6 +232,7 @@ def test_mounted_watch_dirs_match_sphinx_mount_paths(tmp_path: Path) -> None:
     manifest_path.write_text(
         json.dumps(
             {
+                "assets": [],
                 "mounts": [
                     {
                         "src_root": "primary/docs",
@@ -284,7 +285,7 @@ def test_mounted_watch_dirs_match_sphinx_mount_paths(tmp_path: Path) -> None:
                             "code_targets": [],
                         },
                     },
-                ]
+                ],
             }
         ),
         encoding="utf-8",
@@ -311,6 +312,7 @@ def test_mounted_watch_dirs_use_data_directories_for_pure_data_bundles(
     manifest_path.write_text(
         json.dumps(
             {
+                "assets": [],
                 "mounts": [
                     {
                         "src_root": "",
@@ -329,7 +331,7 @@ def test_mounted_watch_dirs_use_data_directories_for_pure_data_bundles(
                             "code_targets": [],
                         },
                     }
-                ]
+                ],
             }
         ),
         encoding="utf-8",

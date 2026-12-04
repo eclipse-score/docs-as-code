@@ -13,7 +13,7 @@
 
 """Load the composition manifest emitted by Bazel.
 
-All mount paths are authored by Bazel (where ``File`` objects have real paths)
+All mount and asset paths are authored by Bazel (where ``File`` objects have real paths)
 and shipped in a small JSON manifest. This module only *reads* that manifest — it
 performs no label-to-path reconstruction. The caller provides the Bazel execution
 context needed to resolve the manifest's ``short_path`` values safely."""
@@ -159,8 +159,43 @@ class MountSpec:
 
 
 @dataclass(frozen=True)
+class AssetSpec:
+    """One asset entry of the Mounts manifest.
+
+    An asset is a file or folder that a bundle gives to the site, but that
+    never becomes a page (picture, code, Doxygen HTML). ``mount_at`` is its
+    mounted path: the path that a page uses to refer to it.
+    The location fields are the same as in ``MountSpec``. Why: then the
+    rules that find a mount in the Bazel sandbox and under ``bazel run``
+    also apply to an asset.
+    """
+
+    mount_at: str
+    src_root: str
+    runtime_path: str
+    generated: bool
+    external: bool
+    is_directory: bool
+
+    @classmethod
+    def from_manifest_entry(cls, entry: dict[str, object]) -> AssetSpec:
+        """Make one asset spec from one ``assets`` entry of the Mounts manifest."""
+        return cls(
+            src_root=cast("str", entry["src_root"]),
+            runtime_path=cast("str", entry["runtime_path"]),
+            mount_at=cast("str", entry["mount_at"]),
+            external=cast("bool", entry["external"]),
+            generated=cast("bool", entry["generated"]),
+            is_directory=cast("bool", entry["is_directory"]),
+        )
+
+
+@dataclass(frozen=True)
 class MountsManifest:
     mounts: list[MountSpec]
+    # Empty by default, so that code that makes a manifest with mounts only
+    # (for example the tests in test_data_mounts.py) stays correct.
+    assets: list[AssetSpec] = field(default_factory=list)
 
 
 def load_mounts_manifest(manifest_path: str | Path) -> MountsManifest:
@@ -175,8 +210,10 @@ def load_mounts_manifest(manifest_path: str | Path) -> MountsManifest:
         json.loads(manifest_path.read_text(encoding="utf-8")),
     )
     entries = cast("list[dict[str, object]]", data["mounts"])
+    assets = cast("list[dict[str, object]]", data["assets"])
     return MountsManifest(
-        mounts=[MountSpec.from_manifest_entry(entry) for entry in entries]
+        mounts=[MountSpec.from_manifest_entry(entry) for entry in entries],
+        assets=[AssetSpec.from_manifest_entry(asset) for asset in assets],
     )
 
 

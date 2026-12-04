@@ -24,6 +24,7 @@ import pytest
 from score_pytest.attribute_plugin import add_test_properties
 
 from src.extensions.score_mounts._resolver import (
+    AssetSpec,
     BazelTarget,
     BundleMetadata,
     MountSpec,
@@ -38,6 +39,8 @@ def _write_manifest(
     payload: dict[str, object],
 ) -> Path:
     """Write one complete producer-shaped manifest fixture."""
+    # The producer always writes ``assets``; a test's own list overrides it.
+    payload = {"assets": [], **payload}
     if isinstance(payload.get("mounts"), list):
         mounts: list[object] = []
         for raw_entry in cast("list[object]", payload["mounts"]):
@@ -103,6 +106,70 @@ def test_load_single_entry(tmp_path: Path) -> None:
                 name="test_bundle",
             ),
         )
+    ]
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_load_manifest_without_assets(tmp_path: Path) -> None:
+    """An empty ``assets`` list loads as no assets."""
+    manifest = _write_manifest(tmp_path, {"mounts": []})
+
+    assert load_mounts_manifest(manifest).assets == []
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_load_assets_in_manifest_order(tmp_path: Path) -> None:
+    """Load a source file and a generated folder as asset specs, in order."""
+    manifest = _write_manifest(
+        tmp_path,
+        {
+            "mounts": [],
+            "assets": [
+                {
+                    "mount_at": "api/assets/logo.svg",
+                    "src_root": "extra/assets/logo.svg",
+                    "runtime_path": "extra/assets/logo.svg",
+                    "generated": False,
+                    "external": False,
+                    "is_directory": False,
+                },
+                {
+                    "mount_at": "api/doxygen",
+                    "src_root": "bazel-out/k8-fastbuild/bin/extra/doxygen",
+                    "runtime_path": "extra/doxygen",
+                    "generated": True,
+                    "external": False,
+                    "is_directory": True,
+                },
+            ],
+        },
+    )
+
+    assert load_mounts_manifest(manifest).assets == [
+        AssetSpec(
+            mount_at="api/assets/logo.svg",
+            src_root="extra/assets/logo.svg",
+            runtime_path="extra/assets/logo.svg",
+            generated=False,
+            external=False,
+            is_directory=False,
+        ),
+        AssetSpec(
+            mount_at="api/doxygen",
+            src_root="bazel-out/k8-fastbuild/bin/extra/doxygen",
+            runtime_path="extra/doxygen",
+            generated=True,
+            external=False,
+            is_directory=True,
+        ),
     ]
 
 
