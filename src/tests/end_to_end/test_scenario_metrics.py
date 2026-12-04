@@ -87,7 +87,7 @@ def test_metrics_json_matches_curated_needs(metrics_json) -> None:
         "not_covered": 3,
     }
 
-    # Test levels: the most top-level satisfied need wins.
+    # Test levels: a testcase is counted on every level it satisfies.
     tests = metrics_json["tests"]
     assert isinstance(tests, dict)
     assert tests["total"] == 5
@@ -97,11 +97,13 @@ def test_metrics_json_matches_curated_needs(metrics_json) -> None:
     assert isinstance(by_level, dict)
     assert by_level == {
         "unit": 1,
-        "component": 1,
+        "component": 2,
         "feature": 2,
         "platform": 1,
     }
-    assert sum(by_level.values()) == tests["total"]
+    # The mixed-level testcase is counted once per level, so the breakdown
+    # sums to more than the total number of testcases.
+    assert sum(by_level.values()) == 6
 
     # Totals agree with the sum of the per-type counts.
     per_type_total = sum(entry["total"] for entry in metrics_by_type.values() if entry)
