@@ -28,7 +28,7 @@ needs-config-writer
 # Mount external source trees into the Sphinx project without copying.
 # sphinx-mounts 0.3.0 adds a new 'ub-project' dependency, so keep 0.2.x until
 # the Sphinx-Needs 9 migration (which brings the same dependency family) lands.
-sphinx-mounts<0.3
+sphinx-mounts<0.5
 
 # Need this to enable non bazel execution
 bazel-runfiles
