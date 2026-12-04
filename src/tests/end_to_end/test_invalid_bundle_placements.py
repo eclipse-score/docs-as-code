@@ -37,6 +37,38 @@ def test_invalid_bundle_placements_are_rejected_during_analysis():
 
 
 @pytest.mark.bazel_slow
+@pytest.mark.parametrize(
+    ("target", "message"),
+    [
+        (
+            ":bad_asset_attach_to",
+            "attach_to / toctree_index are not allowed on a file target",
+        ),
+        (
+            ":bad_asset_toctree_index",
+            "attach_to / toctree_index are not allowed on a file target",
+        ),
+        (":bad_asset_outside_package", "file outside the package"),
+        (
+            ":bad_asset_same_path",
+            "both land at x/assets/note.txt",
+        ),
+        (":bad_asset_executable", "is an executable and can not be mounted"),
+        (
+            ":bad_asset_in_source_dir",
+            "is below the source_dir of this bundle, so Sphinx makes a page of it",
+        ),
+    ],
+)
+def test_invalid_asset_entries_are_rejected_during_analysis(target: str, message: str):
+    """Each invalid asset entry fails with its own message, not a random error."""
+    result = run_scenario(
+        "build", "invalid_bundle_placements", target, expect_error=True
+    )
+    assert message in result.stderr
+
+
+@pytest.mark.bazel_slow
 def test_source_dir_and_srcs_are_rejected_during_loading():
     scenario_dir = TEST_ROOT / scenario_package("invalid_source_combination")
     build_file = scenario_dir / "BUILD"
