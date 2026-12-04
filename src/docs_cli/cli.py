@@ -141,7 +141,7 @@ def mounted_watch_dirs(
         # which makes sphinx-autobuild observe unrelated files (including its
         # own output). Watch the generated data directories instead.
         if spec.src_root:
-            add_watch_dir(resolve_walk_dir(manifest, spec, ws_root, runfiles_dir))
+            add_watch_dir(resolve_walk_dir(spec, ws_root, runfiles_dir))
 
         for data_file in spec.data:
             if ws_root is not None and runfiles_dir is not None:

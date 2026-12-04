@@ -13,6 +13,7 @@
 """nested_bundles: a parent bundle composes a child bundle below its own mount."""
 
 import json
+import re
 from pathlib import Path
 from typing import cast
 
@@ -127,6 +128,34 @@ def test_nested_page_edit_link_points_to_its_real_source(build_dir: Path):
 
     assert link is not None, "nested page has no edit link"
     assert link == f"{GITHUB_EDIT_URL}/{SCENARIO_PATH}/child/landing.rst"
+
+
+@pytest.mark.bazel_slow
+def test_mounted_page_reads_its_assets(build_dir: Path):
+    """The mounted child page uses image, literalinclude, include and uml on
+    asset files. The files are not next to the page; the asset table finds them."""
+    page = (build_dir / CHILD_MOUNT / "index.html").read_text(encoding="utf-8")
+
+    # image: a checked-in and a generated picture, copied to _images.
+    for picture in ("diagram.svg", "logo.png"):
+        assert f'src="../../../_images/{picture}"' in page
+        assert (build_dir / "_images" / picture).is_file()
+    # literalinclude of a code file, and include of an .rst snippet.
+    assert "example_api" in page
+    assert "This snippet is an asset" in page
+    # literalinclude of a file in a generated folder asset. In the sandbox
+    # (needs_json, see the ``needs`` fixture) the path check also accepts it.
+    # Pygments puts each CSS token in its own tag, so compare the text only.
+    assert "body { color: black; }" in re.sub(r"<[^>]+>", "", page)
+    # uml of a .puml file: PlantUML made an SVG from it.
+    assert '<object data="../../../_images/plantuml-' in page
+
+
+@pytest.mark.bazel_slow
+def test_rst_and_md_assets_are_not_pages(build_dir: Path):
+    """An .rst or .md asset can be included, but Sphinx never makes a page of it."""
+    for name in ("snippet.html", "notes.html"):
+        assert not list(build_dir.rglob(name)), f"asset became a page: {name}"
 
 
 @pytest.mark.bazel_slow
@@ -308,3 +337,12 @@ def test_generated_assets_are_in_the_runfiles(target: str):
     }
     missing = GENERATED_ASSETS - runfiles
     assert not missing, f"generated assets missing from runfiles: {missing}"
+
+
+# Keep this test last in the file: docs_check writes into the same _build
+# folder as :docs, with another builder.
+@pytest.mark.bazel_slow
+def test_docs_check_passes_with_assets_in_a_mounted_page():
+    """docs_check reads the asset files of the mounted child page, like
+    needs_json (see the ``needs`` fixture)."""
+    run_scenario("run", SCENARIO, ":docs_check")
