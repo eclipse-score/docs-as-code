@@ -22,7 +22,7 @@ from sphinx_needs.need_item import NeedItem
 from src.extensions.score_mounts import get_document_bundle
 from src.helper_lib import config_setdefault
 
-from . import report_charts
+from . import report_charts, verification_overview
 
 _application: Sphinx | None = None
 _build_environment: BuildEnvironment | None = None
@@ -746,6 +746,7 @@ def setup(app: Sphinx) -> dict[str, object]:
     )
     app.config.needs_render_context.setdefault("chart_legend", _chart_legend_callable)
     report_charts.setup(app)
+    verification_overview.setup(app)
     app.connect("builder-inited", _capture_build_environment)
     # Run after the source-code linker has injected generated testcase Needs and
     # their verification backlinks (priority 525), so report templates can
