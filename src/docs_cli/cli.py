@@ -111,7 +111,7 @@ def update_module_hash(build_dir: Path, sentinel_files: list[Path]) -> None:
 def mounted_watch_dirs(
     manifest_path: Path, ws_root: Path | None, runfiles_dir: Path | None = None
 ) -> list[str]:
-    """Return the directories provided by docs bundles for ``sphinx-autobuild``.
+    """Return the directories and asset files provided by docs bundles for ``sphinx-autobuild``.
 
     This deliberately uses the same manifest and path-resolution rules as the
     ``score_mounts`` extension.  The extension consumes the paths during a
@@ -160,6 +160,12 @@ def mounted_watch_dirs(
                 walk_file = Path.cwd() / data_file
             add_watch_dir(walk_file.parent)
 
+    # Watch each asset at the location that the build reads: the asset table
+    # uses the same resolve_location. A file asset is watched as a file,
+    # because a watched file also reports editor saves (write + rename).
+    # Why no root_bundle skip: an asset of the host can be outside its source folder.
+    for asset in manifest.assets:
+        add_watch_dir(resolve_location(asset, ws_root, runfiles_dir))
     return watch_dirs
 
 
