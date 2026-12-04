@@ -37,6 +37,29 @@ from src.helper_lib.verification_metrics import (
 
 CALCULATED_METRICS: dict[str, Any] = {}
 
+# Test level derived from the types of needs a testcase satisfies.
+# A testcase is classified by its most top-level target:
+# platform > feature > component > unit. Targets of unlisted types and
+# broken references do not raise the level above unit.
+_TEST_TYPE_TO_LEVEL: dict[str, str] = {
+    "stkh_req": "platform",
+    "feat": "feature",
+    "feat_req": "feature",
+    "feat_arc_sta": "feature",
+    "feat_arc_dyn": "feature",
+    "tool_req": "feature",
+    "logic_arc_int": "feature",
+    "comp": "component",
+    "comp_req": "component",
+    "comp_arc_sta": "component",
+}
+_TEST_LEVEL_PRIORITY: dict[str, int] = {
+    "platform": 3,
+    "feature": 2,
+    "component": 1,
+    "unit": 0,
+}
+
 
 def get_need_types_by_tags(needs: list[ScoreNeedType], tags: set[str]) -> list[str]:
     """
@@ -102,10 +125,16 @@ def calculate_requirement_metrics(
 def calculate_test_metrics(
     test_needs: list[NeedItem], all_needs: NeedsView
 ) -> dict[str, object]:
-    """Calculate testcase linkage and broken testcase-reference statistics."""
+    """Calculate testcase linkage and broken testcase-reference statistics.
+
+    Classifies each testcase into a test level derived from the needs it
+    satisfies: the most top-level target wins (platform > feature > component
+    > unit). Testcases without satisfiable targets are unit level.
+    """
     tests_total = len(test_needs)
     tests_linked = 0
     broken_references: list[dict[str, str]] = []
+    by_level = {"unit": 0, "component": 0, "feature": 0, "platform": 0}
 
     for test_need in test_needs:
         test_id = str(test_need.get("id"))
@@ -114,6 +143,17 @@ def calculate_test_metrics(
         refs = set(partially + fully)
         if refs:
             tests_linked += 1
+        level = "unit"
+        for ref in refs:
+            target = all_needs.get(ref)
+            if target is None:
+                continue
+            ref_level = _TEST_TYPE_TO_LEVEL.get(
+                str(target.get("type")), "unit"
+            )
+            if _TEST_LEVEL_PRIORITY[ref_level] > _TEST_LEVEL_PRIORITY[level]:
+                level = ref_level
+        by_level[level] += 1
         for ref in refs:
             if ref not in all_needs:
                 broken_references.append({"testcase": test_id, "missing_need": ref})
@@ -122,6 +162,7 @@ def calculate_test_metrics(
         "total": tests_total,
         "linked_to_requirements": tests_linked,
         "linked_to_requirements_pct": safe_percent(tests_linked, tests_total),
+        "by_level": by_level,
         "broken_references": broken_references,
     }
 
