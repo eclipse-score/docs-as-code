@@ -24,10 +24,13 @@ import pytest
 from score_pytest.attribute_plugin import add_test_properties
 
 from src.extensions.score_mounts._resolver import (
+    AssetSpec,
     BazelTarget,
     BundleMetadata,
     MountSpec,
+    find_asset,
     load_mounts_manifest,
+    resolve_asset_paths,
     resolve_source_files,
     resolve_walk_dir,
 )
@@ -38,6 +41,8 @@ def _write_manifest(
     payload: dict[str, object],
 ) -> Path:
     """Write one complete producer-shaped manifest fixture."""
+    # The producer always writes ``assets``; a test's own list overrides it.
+    payload = {"assets": [], **payload}
     if isinstance(payload.get("mounts"), list):
         mounts: list[object] = []
         for raw_entry in cast("list[object]", payload["mounts"]):
@@ -103,6 +108,70 @@ def test_load_single_entry(tmp_path: Path) -> None:
                 name="test_bundle",
             ),
         )
+    ]
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_load_manifest_without_assets(tmp_path: Path) -> None:
+    """An empty ``assets`` list loads as no assets."""
+    manifest = _write_manifest(tmp_path, {"mounts": []})
+
+    assert load_mounts_manifest(manifest).assets == []
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_load_assets_in_manifest_order(tmp_path: Path) -> None:
+    """Load a source file and a generated folder as asset specs, in order."""
+    manifest = _write_manifest(
+        tmp_path,
+        {
+            "mounts": [],
+            "assets": [
+                {
+                    "mount_at": "api/assets/logo.svg",
+                    "src_root": "extra/assets/logo.svg",
+                    "runtime_path": "extra/assets/logo.svg",
+                    "generated": False,
+                    "external": False,
+                    "is_directory": False,
+                },
+                {
+                    "mount_at": "api/doxygen",
+                    "src_root": "bazel-out/k8-fastbuild/bin/extra/doxygen",
+                    "runtime_path": "extra/doxygen",
+                    "generated": True,
+                    "external": False,
+                    "is_directory": True,
+                },
+            ],
+        },
+    )
+
+    assert load_mounts_manifest(manifest).assets == [
+        AssetSpec(
+            mount_at="api/assets/logo.svg",
+            src_root="extra/assets/logo.svg",
+            runtime_path="extra/assets/logo.svg",
+            generated=False,
+            external=False,
+            is_directory=False,
+        ),
+        AssetSpec(
+            mount_at="api/doxygen",
+            src_root="bazel-out/k8-fastbuild/bin/extra/doxygen",
+            runtime_path="extra/doxygen",
+            generated=True,
+            external=False,
+            is_directory=True,
+        ),
     ]
 
 
@@ -284,7 +353,7 @@ def test_external_mount_uses_execroot_path_in_sandbox(
         },
     )
     spec = load_mounts_manifest(manifest).mounts[0]
-    assert resolve_walk_dir(load_mounts_manifest(manifest), spec, None) == (
+    assert resolve_walk_dir(spec, None) == (
         tmp_path / "external" / "score_process_description+" / "docs_as_mount"
     )
 
@@ -311,7 +380,6 @@ def test_external_mount_uses_runfiles_root_under_bazel_run(tmp_path: Path) -> No
     )
     spec = load_mounts_manifest(manifest).mounts[0]
     assert resolve_walk_dir(
-        load_mounts_manifest(manifest),
         spec,
         tmp_path / "workspace",
         tmp_path,
@@ -342,7 +410,6 @@ def test_generated_source_mount_uses_bazel_bin_under_bazel_run(tmp_path: Path) -
 
     assert (
         resolve_walk_dir(
-            load_mounts_manifest(manifest),
             spec,
             tmp_path / "workspace",
             tmp_path / "workspace" / "docs.runfiles",
@@ -376,7 +443,7 @@ def test_generated_root_source_mount_uses_bazel_bin_under_bazel_run(
     spec = load_mounts_manifest(manifest).mounts[0]
 
     assert (
-        resolve_walk_dir(load_mounts_manifest(manifest), spec, tmp_path / "workspace")
+        resolve_walk_dir(spec, tmp_path / "workspace")
         == tmp_path / "workspace" / "bazel-bin"
     )
 
@@ -408,7 +475,6 @@ def test_explicit_source_files_resolve_below_original_root(tmp_path: Path) -> No
     spec = load_mounts_manifest(manifest).mounts[0]
 
     assert resolve_source_files(
-        load_mounts_manifest(manifest),
         spec,
         tmp_path / "workspace",
     ) == [source_root / "index.rst", source_root / "guide.rst"]
@@ -439,6 +505,81 @@ def test_generated_source_mount_uses_execroot_in_sandbox(
     )
     spec = load_mounts_manifest(manifest).mounts[0]
 
-    assert resolve_walk_dir(load_mounts_manifest(manifest), spec, None) == (
+    assert resolve_walk_dir(spec, None) == (
         tmp_path / "bazel-out" / "k8-fastbuild" / "bin" / "pkg" / "generated"
     )
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_asset_paths_map_mounted_paths_to_real_locations(tmp_path: Path) -> None:
+    """The table gives a checked-in asset in the workspace and a generated asset in bazel-bin."""
+    manifest = _write_manifest(
+        tmp_path,
+        {
+            "mounts": [],
+            "assets": [
+                {
+                    "mount_at": "api/logo.svg",
+                    "src_root": "pkg/logo.svg",
+                    "runtime_path": "pkg/logo.svg",
+                    "generated": False,
+                    "external": False,
+                    "is_directory": False,
+                },
+                {
+                    "mount_at": "api/doxygen",
+                    "src_root": "bazel-out/k8-fastbuild/bin/pkg/doxygen",
+                    "runtime_path": "pkg/doxygen",
+                    "generated": True,
+                    "external": False,
+                    "is_directory": True,
+                },
+            ],
+        },
+    )
+    workspace = tmp_path / "workspace"
+
+    assert resolve_asset_paths(load_mounts_manifest(manifest).assets, workspace) == {
+        "api/logo.svg": workspace / "pkg" / "logo.svg",
+        "api/doxygen": workspace / "bazel-bin" / "pkg" / "doxygen",
+    }
+
+
+_ASSET_PATHS = {
+    "api/logo.svg": Path("/ws/pkg/logo.svg"),
+    "api/doxygen": Path("/ws/bazel-bin/pkg/doxygen"),
+}
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+@pytest.mark.parametrize(
+    ("mounted_path", "expected"),
+    [
+        # The path is a file asset.
+        ("api/logo.svg", Path("/ws/pkg/logo.svg")),
+        # The path is a folder asset, or a file in that folder.
+        ("api/doxygen", Path("/ws/bazel-bin/pkg/doxygen")),
+        (
+            "api/doxygen/files/page.html",
+            Path("/ws/bazel-bin/pkg/doxygen/files/page.html"),
+        ),
+        # A path that starts with "/" starts at the root of the site.
+        ("/api/logo.svg", Path("/ws/pkg/logo.svg")),
+        # The function removes "x/../" before it looks for the path.
+        ("api/x/../logo.svg", Path("/ws/pkg/logo.svg")),
+        # No asset agrees with these paths. Sphinx uses its own result.
+        ("api/missing.png", None),
+        ("other/logo.svg", None),
+    ],
+)
+def test_find_asset(mounted_path: str, expected: Path | None) -> None:
+    """Find a mounted path in the asset table."""
+    assert find_asset(_ASSET_PATHS, mounted_path) == expected

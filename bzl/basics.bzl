@@ -50,6 +50,50 @@ def dirname(path):
     idx = path.rfind("/")
     return "" if idx < 0 else path[:idx]
 
+def visible_through(parent_repo, child_repo, items):
+    """Give the items of a child bundle that its parent bundle gets.
+
+    A child from the same repo gives all its items. A child from another repo
+    gives only the items of that repo.
+
+    Why: a consumer mounts each external module itself
+    (docs/concepts/mounts/index.rst). So the items that a module mounted from
+    a third module do not go to the parent. Entries, source links and assets
+    use this same rule.
+    """
+    if parent_repo == child_repo:
+        return items
+    return [item for item in items if item.repository == child_repo]
+
+def get_relative_path(target_repo, target_package, short_path):
+    """Give the path of a file below the package folder of its target.
+
+    Returns ``(path, None)``, or ``(None, reason)`` when the file is not below
+    the package folder.
+
+    Why: an asset goes to ``mount_at`` + this path. So the source tree shows
+    the mounted path of each asset, and the assets of two packages cannot
+    have the same path. A file outside the package folder has no such path:
+    put the target of its own package in ``bundles``.
+    The check uses folders, not packages. A file of a subpackage is accepted,
+    because its path is also unique (decided 2026-12-03).
+    The function gives the reason and does not fail, so that the caller can
+    show the label in the error.
+    """
+    target_repo_pre = "../" + target_repo + "/" if target_repo != "" else ""
+    target_package_pre = target_package + "/" if target_package != "" else ""
+    prefix = target_repo_pre + target_package_pre
+
+    # The short_path of an external file starts with ``../<repo>/``. For a
+    # target of the main repo, such a file comes from another repo.
+    if target_repo == "":
+        if short_path.startswith("../"):
+            return (None, "File can not be from another repo")
+    if short_path.startswith(prefix):
+        return short_path.removeprefix(prefix), None
+    else:
+        return (None, "file outside the package")
+
 def glob_doc_sources(prefix):
     """Return glob patterns for documentation sources below ``prefix``."""
     extensions = [

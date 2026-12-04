@@ -14,3 +14,24 @@
 
 Child bundle
 ============
+
+Assets
+------
+
+The child mounts its asset files at ``api``. These directives read them.
+
+.. image:: api/child_assets/diagram.svg
+
+.. image:: api/logo.png
+
+.. literalinclude:: api/child_assets/example_api.cpp
+   :lines: 15-
+
+.. include:: api/child_assets/snippet.rst
+
+.. uml:: api/child_assets/sequence.puml
+
+Plain links reach the asset files that the HTML build copies:
+
+* `Fake API reference <api/doxygen_html/index.html>`_
+* `Manual <api/manual.pdf>`_
