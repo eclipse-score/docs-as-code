@@ -3780,7 +3780,7 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_asset_roots__test_files_outside_the_bundle_and_the_assets_still_escape",
+    "name": "test_asset_roots__test_sandbox_folder_asset_allows_the_files_in_it",
     "file": "src/extensions/score_mounts/tests/test_asset_roots.py",
     "line": "71",
     "result": "passed",
@@ -3794,9 +3794,23 @@
     "FullyVerifies": null
   },
   {
+    "name": "test_asset_roots__test_files_outside_the_bundle_and_the_assets_still_escape",
+    "file": "src/extensions/score_mounts/tests/test_asset_roots.py",
+    "line": "99",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": "interface-test",
+    "DerivationTechnique": "explorative-testing",
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
     "name": "test_asset_roots__test_no_assets_leaves_the_doc_roots_unchanged",
     "file": "src/extensions/score_mounts/tests/test_asset_roots.py",
-    "line": "93",
+    "line": "121",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3810,7 +3824,7 @@
   {
     "name": "test_asset_roots__test_host_without_mounts_is_left_alone",
     "file": "src/extensions/score_mounts/tests/test_asset_roots.py",
-    "line": "105",
+    "line": "133",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3824,7 +3838,7 @@
   {
     "name": "test_asset_roots__test_sphinx_mounts_still_checks_paths_with_doc_roots",
     "file": "src/extensions/score_mounts/tests/test_asset_roots.py",
-    "line": "124",
+    "line": "152",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
