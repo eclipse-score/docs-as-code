@@ -42,6 +42,7 @@ def _make_needextend(target: str, *, target_is_id: bool) -> NeedsExtendType:
         {
             "docname": "local",
             "lineno": 1,
+            "extend_priority": 500,
             "filter": target,
             "filter_is_id": target_is_id,
             "strict": False,

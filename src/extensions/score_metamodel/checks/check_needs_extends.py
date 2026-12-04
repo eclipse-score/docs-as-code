@@ -182,7 +182,7 @@ def _group_needs_and_extends_by_document(
 ) -> _DocumentToNeedsAndExtends:
     """Build the local candidate maps shared by validation and application.
 
-    Sphinx-Needs 8.5 stores mutable Needs by ID. Its filter walks every Need
+    Sphinx-Needs stores mutable Needs by ID. Its filter walks every Need
     it receives, even for c.this_doc(). Indexing by docname once lets every
     directive scan only the Needs in its own document.
     """
@@ -226,12 +226,18 @@ def score_extend_needs_data_func(
     by_docname = _group_needs_and_extends_by_document(all_needs, extends)
 
     # Give both passes the same local map so they enforce the same scope and
-    # both avoid scanning the full graph. Preserve source order for diagnostics
-    # and for directives that depend on earlier changes.
+    # both avoid scanning the full graph.
     for document_data in by_docname.values():
-        # Sphinx-Needs applies extensions in source order as well. Matching that order
-        # keeps warning output stable and mirrors the later application order.
-        ordered_extends = sorted(document_data.needextends.values(), key=_location)
+        # Sphinx-Needs 9.3 applies needextend directives in
+        # (extend_priority, docname, lineno) order, lower priority first, and
+        # decides all targets before applying any of them.
+        ordered_extends = sorted(
+            document_data.needextends.values(),
+            key=lambda needextend: (
+                needextend["extend_priority"],
+                *_location(needextend),
+            ),
+        )
 
         for needextend in ordered_extends:
             target_needs = _resolve_needextend_targets(
