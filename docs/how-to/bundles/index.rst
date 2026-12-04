@@ -87,8 +87,9 @@ The configuration has two separate responsibilities:
    docs --> output : mount_at / attach_to / toctree_index
    @enduml
 
-For nested composition, generated bundle data, and bundles published by
-another Bazel module, see :doc:`examples`.
+For nested composition, generated bundle data, bundles published by
+another Bazel module, and assets (pictures, code, generated HTML), see
+:doc:`examples`.
 
 Refresh the generated project configuration
 -------------------------------------------
@@ -107,8 +108,8 @@ that developer-facing file.
 Further Examples
 ----------------
 
-The :doc:`examples` page shows nested composition, generated bundle data, and
-the declaration for a bundle exported by another Bazel module.
+The :doc:`examples` page shows nested composition, generated bundle data,
+assets, and the declaration for a bundle exported by another Bazel module.
 
 .. toctree::
    :maxdepth: 1
