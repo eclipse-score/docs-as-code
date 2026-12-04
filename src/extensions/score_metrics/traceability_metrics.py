@@ -272,6 +272,12 @@ def calculate_full_need_metrics(app: Sphinx, include_external: bool):
         "with_code_link": 0,
         "with_test_link": 0,
         "fully_linked": 0,
+        "status": {"valid": 0, "valid_inspected": 0, "invalid": 0},
+        "coverage": {
+            "fully_covered": 0,
+            "partially_covered": 0,
+            "not_covered": 0,
+        },
     }
 
     #            ─────[ Calculating Metrics for each requirement_type ]───
@@ -297,6 +303,16 @@ def calculate_full_need_metrics(app: Sphinx, include_external: bool):
         if not selected_requirements:
             continue
         req_metrics = calculate_requirement_metrics(selected_requirements)
+        # Aggregate the status distribution and test coverage state per type,
+        # so metrics.json exposes them per requirement type (not only per
+        # component as in verification_metrics).
+        status_coverage = calculate_status_and_coverage_metrics(selected_requirements)
+        req_metrics["status"] = status_coverage["status"]
+        req_metrics["coverage"] = status_coverage["coverage"]
+        for state, count in status_coverage["status"].items():
+            overall_metrics["status"][state] += count
+        for state, count in status_coverage["coverage"].items():
+            overall_metrics["coverage"][state] += count
         overall_metrics["total"] += req_metrics["total"]
         overall_metrics["with_code_link"] += req_metrics["with_code_link"]
         overall_metrics["with_test_link"] += req_metrics["with_test_link"]
