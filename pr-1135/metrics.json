@@ -1,0 +1,57 @@
+{
+  "schema_version": "2",
+  "generated_by": "sphinx_build",
+  "overall_metrics": {
+    "total": 72,
+    "with_code_link": 64,
+    "with_test_link": 57,
+    "fully_linked": 53,
+    "status": {
+      "valid": 69,
+      "valid_inspected": 0,
+      "invalid": 3
+    },
+    "coverage": {
+      "fully_covered": 48,
+      "partially_covered": 9,
+      "not_covered": 15
+    },
+    "with_code_link_pct": 88.88888888888889,
+    "with_test_link_pct": 79.16666666666666,
+    "fully_linked_pct": 73.61111111111111
+  },
+  "metrics_by_type": {
+    "tool_req": {
+      "total": 72,
+      "with_code_link": 64,
+      "with_test_link": 57,
+      "fully_linked": 53,
+      "with_code_link_pct": 88.88888888888889,
+      "with_test_link_pct": 79.16666666666666,
+      "fully_linked_pct": 73.61111111111111,
+      "status": {
+        "valid": 69,
+        "valid_inspected": 0,
+        "invalid": 3
+      },
+      "coverage": {
+        "fully_covered": 48,
+        "partially_covered": 9,
+        "not_covered": 15
+      }
+    }
+  },
+  "tests": {
+    "total": 580,
+    "linked_to_requirements": 80,
+    "linked_to_requirements_pct": 13.793103448275861,
+    "by_level": {
+      "unit": 505,
+      "component": 0,
+      "feature": 75,
+      "platform": 0
+    },
+    "broken_references": []
+  },
+  "verification_metrics": {}
+}
