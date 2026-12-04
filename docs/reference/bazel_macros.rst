@@ -28,7 +28,7 @@ The macro must be called from the repository root package.
 Bundle content and supporting files
 -----------------------------------
 
-There are two ways to add files to a bundle. The ``data`` argument of ``docs()``
+There are three ways to add files to a bundle. The ``data`` argument of ``docs()``
 is shorthand for supporting files in the root ``:docs_bundle``:
 
 * ``docs_bundle(srcs = [...])`` puts documentation source files in a bundle.
@@ -42,10 +42,17 @@ is shorthand for supporting files in the root ``:docs_bundle``:
   exposed by ``docs()``. A mounted module puts its files in its own bundle;
   these files travel with that bundle and are resolved below its eventual
   ``mount_at`` path.
+* An asset entry in ``bundles`` (a plain file target instead of a
+  ``docs_bundle``) adds files that the pages use or link to, but that never
+  become pages: pictures, code, PDF files, generated HTML. See
+  :ref:`bundle_asset_entries`.
 
 If a file is mounted documentation, use ``docs_bundle(srcs = [...])``. Both
 bundle attributes make files available to a build; they differ in whether the
 files are processed as documentation sources or carried as supporting data.
+If a page uses a file (``image``, ``literalinclude``, a link), use an asset
+entry. Use ``data`` for files that a tool or an extension reads during the
+build.
 
 Minimal example (root ``BUILD``)
 --------------------------------
@@ -118,6 +125,8 @@ Minimal example (root ``BUILD``)
   Documentation bundles to overlay into this project's documentation tree,
   each with its placement (``mount_at``, optional ``attach_to`` and
   ``toctree_index``). See :ref:`howto_mount_external_sources` for the full reference.
+  An entry can also name a plain file target. Its files then become assets;
+  see :ref:`bundle_asset_entries`.
 
 - ``deps`` (list of bazel labels)
   Additional Bazel dependencies to add to the Python binaries and the virtual environment
@@ -251,7 +260,8 @@ Signature: ``docs_bundle(name, source_dir = None, srcs = [], data = [], entry_do
   Nested bundles to compose into this one, so a bundle can aggregate other
   bundles transitively. Each entry is a dict:
 
-  - ``bundle`` — label of another ``docs_bundle`` target.
+  - ``bundle`` — label of another ``docs_bundle`` target, or of a plain file
+    target (an asset entry, see :ref:`bundle_asset_entries`).
   - ``mount_at`` — the docname prefix at which the child bundle appears *inside*
     this bundle.
   - ``attach_to`` (optional) — a docname (relative to this bundle) whose toctree
@@ -311,3 +321,96 @@ Signature: ``docs_bundle(name, source_dir = None, srcs = [], data = [], entry_do
 
   The root project's ``project_url`` is resolved for the declaring bundle by
   appending its workspace-relative Bazel package path.
+
+.. _bundle_asset_entries:
+
+Asset entries in ``bundles``
+----------------------------
+
+An entry in ``bundles`` of ``docs()`` or ``docs_bundle()`` can name a plain file
+target (``filegroup``, ``genrule``, a Doxygen rule, ...) instead of a
+``docs_bundle``. This is an *asset entry*. All files of the target are
+*assets*: files that the pages use or link to, but that never become pages.
+No other macro or attribute is necessary.
+
+.. code-block:: starlark
+
+   filegroup(
+       name = "api_files",
+       srcs = ["assets/logo.svg", "src/example.cpp"],
+   )
+
+   docs_bundle(
+       name = "comp_docs",
+       source_dir = "docs",
+       bundles = [{"bundle": ":api_files", "mount_at": "api"}],
+   )
+
+The rules for assets:
+
+Mounted path
+   Each asset gets the mounted path ``<mount_at>/<path below the package
+   folder of the target>``. In the example, ``assets/logo.svg`` gets the
+   mounted path ``api/assets/logo.svg``. A folder output (for example Doxygen
+   HTML) keeps its files below its mounted path. Files of a subpackage are
+   accepted.
+
+Never pages
+   Sphinx never makes a page of an ``.rst`` or ``.md`` asset. A page can still
+   use it with ``include``.
+
+How a page finds an asset
+   A page uses the mounted path, relative to its own mounted folder. In
+   ``docs/index.rst`` of the example: ``.. image:: api/assets/logo.svg``. A path
+   that starts with ``/`` starts at the root of the site. A file next to the
+   page file has priority; when no such file exists, the asset with this
+   mounted path is used. ``image``, ``literalinclude``, ``include`` and ``uml``
+   find assets this way.
+
+Output
+   The HTML builds (``:docs``, ``:live_preview``) copy each asset to its
+   mounted path in the site, so a plain link to an asset works, for example a
+   link to ``api/html/index.html``. A file that did not change is
+   not copied again. The Needs and check builds (``:needs_json``,
+   ``:docs_check``) read the assets, but do not copy them. ``:live_preview``
+   builds again when an asset changes.
+
+Mounted in another bundle
+   Assets go with their bundle. When a parent mounts the bundle, the parent's
+   ``mount_at`` goes in front of each mounted path: a project that mounts
+   ``comp_docs`` at ``component`` gets ``component/api/assets/logo.svg``. For
+   other Bazel modules the rule is the same as for bundles: the assets of a
+   module go with it, but assets that it mounted from a third module do not.
+   The consumer mounts those itself.
+
+Errors
+   The build fails when:
+
+   * two assets get the same mounted path. HTML builds also stop when a file
+     in a folder asset gets the same path as another asset;
+   * an asset would overwrite a file that the HTML build writes (HTML builds
+     only): a page, a file in ``_static/``, ``_images/``, ``_sources/``,
+     ``_downloads/`` or ``_modules/``, or a root file such as
+     ``genindex.html``, ``search.html``, ``py-modindex.html`` or a report of
+     the docs-as-code extensions (``metrics.json``,
+     ``compatibility-findings.html``, ...);
+   * the path of an asset goes out of the site: its ``mount_at`` contains
+     ``..`` or starts with ``/`` (HTML builds only);
+   * the path of an asset is not in normal form, for example ``x/./a.svg`` or
+     ``x//a.svg`` (HTML builds only);
+   * an ``.rst`` or ``.md`` asset is below the ``source_dir`` of the bundle that
+     mounts it. Sphinx would make a page of it; a page can use the file
+     without an asset entry;
+   * an asset entry sets ``attach_to`` or ``toctree_index``: an asset is not a
+     page, so no toctree shows it;
+   * a file is not below the package folder of its target. Put the target of
+     the file's own package in ``bundles``;
+   * the target is a runnable target, for example a ``py_binary``. This is
+     almost always a wrong label. A checked-in script is a source file and is
+     accepted.
+
+.. note::
+
+   ``csv-table`` with ``:file:`` and ``raw`` with ``:file:`` do not find
+   assets: docutils reads these files directly, not through Sphinx. Use
+   ``literalinclude`` or ``include`` instead.
