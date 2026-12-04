@@ -22,7 +22,12 @@ import re
 import pytest
 from score_pytest.attribute_plugin import add_test_properties
 
-from src.tests.end_to_end.helpers import run_scenario
+from src.tests.end_to_end.helpers import (
+    TEST_ROOT,
+    run_scenario,
+    scenario_package,
+    staged_coverage_report,
+)
 
 
 def _rows(page: str) -> list[str]:
@@ -38,20 +43,32 @@ def _rows(page: str) -> list[str]:
 
 @pytest.mark.bazel_slow
 @add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
+    fully_verifies=["tool_req__docs_verification_overview"],
     test_type="interface-test",
     derivation_technique="requirements-analysis",
 )
 def test_overview_lists_every_feature_with_its_modules_and_report():
-    """Imported and mounted Features get a row; the module links to its report."""
-    build_dir = run_scenario("run", "reference_integration", ":docs").build_dir
+    """Every column is filled from the Needs and the coverage summary."""
+    coverage = (
+        TEST_ROOT
+        / scenario_package("reference_integration/modern_module")
+        / "coverage.info"
+    )
+    with staged_coverage_report(coverage):
+        build_dir = run_scenario("run", "reference_integration", ":docs").build_dir
     page = (build_dir / "verification_overview.html").read_text(encoding="utf-8")
 
-    rows = _rows(page)
-    assert rows[0].startswith("Feature Involved modules (maturity) Components")
-    assert [row.split(" ")[0] for row in rows[1:]] == ["Modern", "Platform", "All"]
-    assert rows[1].startswith("Modern component feature Modern module (preview) 1 ")
-    assert rows[2].startswith("Platform feature — 0 ")
+    assert _rows(page) == [
+        "Feature Involved modules (maturity) Components Feature requirement status "
+        "Feature requirement test coverage Component requirement status "
+        "Component requirement test coverage Line coverage Branch coverage "
+        "Work products",
+        "Modern component feature Modern module (preview) 1 — — 100% valid "
+        "0% fully, 0% partly 67% 100% 0/5",
+        "Platform feature — 0 100% valid 0% fully, 0% partly — — — — —",
+        "All features 1 100% valid 0% fully, 0% partly 100% valid "
+        "0% fully, 0% partly 67% 100% 0/5",
+    ]
     assert re.search(
         r'<a class="reference internal" href="modules/modern_module/index.html">'
         r"Modern module</a>",

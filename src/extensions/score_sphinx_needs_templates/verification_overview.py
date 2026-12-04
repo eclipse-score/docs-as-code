@@ -35,7 +35,6 @@ from typing import Any, cast
 from docutils import nodes
 from docutils.parsers.rst import directives
 from sphinx.application import Sphinx
-from sphinx.environment import BuildEnvironment
 from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
 from sphinx_needs.data import SphinxNeedsData
@@ -559,20 +558,6 @@ class VerificationOverview(nodes.General, nodes.Element):
     """Placeholder resolved once all Needs are collected."""
 
 
-# Document metadata is purged and merged with its document, also in parallel reads.
-_PAGE_MARKER = "score_verification_overview"
-
-
-def _rewrite_overview_pages(app: Sphinx, env: BuildEnvironment) -> list[str]:
-    """Write overview pages on every build; any document's Needs can change them."""
-    del app
-    return sorted(
-        docname
-        for docname, metadata in env.metadata.items()
-        if metadata.get(_PAGE_MARKER)
-    )
-
-
 class VerificationOverviewDirective(SphinxDirective):
     """Show one summary row per Feature.
 
@@ -594,7 +579,8 @@ class VerificationOverviewDirective(SphinxDirective):
                     f"Invalid :report_version: {version!r}, expected e.g. v1.0"
                 ) from None
         note_coverage_dependency(self.env.app)
-        self.env.metadata[self.env.docname][_PAGE_MARKER] = True
+        # The table depends on the Needs of every document, not only this one.
+        self.env.note_reread()
         node = VerificationOverview(report_version=version)
         self.set_source_info(node)
         return [node]
@@ -671,4 +657,3 @@ def setup(app: Sphinx) -> None:
     app.add_directive("score-verification-overview", VerificationOverviewDirective)
     # After score_coverage and the report charts (600); Needs are final by then.
     app.connect("doctree-resolved", _process_overviews, priority=650)
-    app.connect("env-get-updated", _rewrite_overview_pages)

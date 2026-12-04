@@ -135,7 +135,7 @@ COVERAGE = {
 
 
 @add_test_properties(
-    partially_verifies=[],
+    partially_verifies=["tool_req__docs_verification_overview"],
     test_type="interface-test",
     derivation_technique="requirements-analysis",
 )
@@ -160,7 +160,7 @@ def test_feature_row_sums_feature_and_component_figures(
 
 
 @add_test_properties(
-    partially_verifies=[],
+    partially_verifies=["tool_req__docs_verification_overview"],
     test_type="interface-test",
     derivation_technique="boundary-values",
 )
@@ -177,7 +177,7 @@ def test_feature_without_requirement_in_scope_is_left_out(
 
 
 @add_test_properties(
-    partially_verifies=[],
+    partially_verifies=["tool_req__docs_verification_overview"],
     test_type="interface-test",
     derivation_technique="boundary-values",
 )
@@ -191,7 +191,7 @@ def test_without_report_version_every_requirement_counts(
 
 
 @add_test_properties(
-    partially_verifies=[],
+    partially_verifies=["tool_req__docs_verification_overview"],
     test_type="interface-test",
     derivation_technique="boundary-values",
 )
@@ -221,7 +221,7 @@ def test_reports_are_linked_only_for_exactly_one_match(
 
 
 @add_test_properties(
-    partially_verifies=[],
+    partially_verifies=["tool_req__docs_verification_overview"],
     test_type="interface-test",
     derivation_technique="equivalence-classes",
 )
@@ -236,7 +236,7 @@ def test_coverage_is_weighted_by_size_and_skips_unmeasured() -> None:
 
 
 @add_test_properties(
-    partially_verifies=[],
+    partially_verifies=["tool_req__docs_verification_overview"],
     test_type="interface-test",
     derivation_technique="boundary-values",
 )
@@ -251,7 +251,7 @@ def test_small_coverage_keeps_its_percentage_and_colour_band() -> None:
 
 
 @add_test_properties(
-    partially_verifies=[],
+    partially_verifies=["tool_req__docs_verification_overview"],
     test_type="interface-test",
     derivation_technique="equivalence-classes",
 )
@@ -271,7 +271,7 @@ def test_external_report_links_to_its_url_with_the_feature_anchor() -> None:
 
 
 @add_test_properties(
-    partially_verifies=[],
+    partially_verifies=["tool_req__docs_verification_overview"],
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
@@ -296,7 +296,7 @@ def test_rendered_row_has_one_cell_per_header(platform: dict[str, FakeNeed]) -> 
 
 
 @add_test_properties(
-    partially_verifies=[],
+    partially_verifies=["tool_req__docs_verification_overview"],
     test_type="interface-test",
     derivation_technique="boundary-values",
 )
@@ -321,7 +321,7 @@ def test_modules_with_the_same_title_are_both_listed(
 
 
 @add_test_properties(
-    partially_verifies=[],
+    partially_verifies=["tool_req__docs_verification_overview"],
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
