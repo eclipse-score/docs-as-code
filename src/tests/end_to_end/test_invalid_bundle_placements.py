@@ -69,6 +69,19 @@ def test_invalid_asset_entries_are_rejected_during_analysis(target: str, message
 
 
 @pytest.mark.bazel_slow
+def test_asset_that_overwrites_a_page_stops_the_html_build():
+    """The asset ``assets/index.html`` mounted at ``x`` has the output path of
+    the page ``x/assets/index``. It would overwrite the page, so the HTML
+    build stops before it copies the asset."""
+    result = run_scenario(
+        "run", "invalid_bundle_placements", ":docs", expect_error=True
+    )
+    assert "would overwrite Sphinx output x/assets/index.html" in (
+        result.stdout + result.stderr
+    )
+
+
+@pytest.mark.bazel_slow
 def test_source_dir_and_srcs_are_rejected_during_loading():
     scenario_dir = TEST_ROOT / scenario_package("invalid_source_combination")
     build_file = scenario_dir / "BUILD"
