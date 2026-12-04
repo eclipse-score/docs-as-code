@@ -34,7 +34,7 @@ docs(
     ],
     external_needs = [
         "//reference_integration/score_platform:needs_json",
-        "@score_process_description//:needs_json",
+        "//reference_integration/process:needs_json",
     ],
     project = "S-CORE Modern Module",
     project_url = "https://example.invalid/score-modern-module",
