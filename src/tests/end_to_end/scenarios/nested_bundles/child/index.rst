@@ -30,3 +30,8 @@ The child mounts its asset files at ``api``. These directives read them.
 .. include:: api/child_assets/snippet.rst
 
 .. uml:: api/child_assets/sequence.puml
+
+Plain links reach the asset files that the HTML build copies:
+
+* `Fake API reference <api/doxygen_html/index.html>`_
+* `Manual <api/manual.pdf>`_

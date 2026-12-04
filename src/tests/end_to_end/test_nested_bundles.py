@@ -147,6 +147,31 @@ def test_mounted_page_reads_its_assets(build_dir: Path):
 
 
 @pytest.mark.bazel_slow
+def test_plain_links_reach_the_copied_asset_files(build_dir: Path):
+    """A plain link does not make Sphinx copy a file. The HTML build copies
+    each asset to its mounted path, so the link to the Doxygen folder and to
+    the PDF works."""
+    page_file = build_dir / CHILD_MOUNT / "index.html"
+    page = page_file.read_text(encoding="utf-8")
+
+    for href in ("api/doxygen_html/index.html", "api/manual.pdf"):
+        assert f'href="{href}"' in page
+        assert (page_file.parent / href).is_file(), f"link target missing: {href}"
+
+
+@pytest.mark.bazel_slow
+def test_folder_asset_is_copied_with_all_its_files(build_dir: Path):
+    """The output has every file of the Doxygen folder, also in subfolders."""
+    doxygen = build_dir / CHILD_MOUNT / "api" / "doxygen_html"
+
+    assert sorted(
+        path.relative_to(doxygen).as_posix()
+        for path in doxygen.rglob("*")
+        if path.is_file()
+    ) == ["doxygen.css", "files/page.html", "index.html"]
+
+
+@pytest.mark.bazel_slow
 def test_rst_and_md_assets_are_not_pages(build_dir: Path):
     """An .rst or .md asset can be included, but Sphinx never makes a page of it."""
     for name in ("snippet.html", "notes.html"):
