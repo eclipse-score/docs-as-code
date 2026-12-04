@@ -187,9 +187,9 @@ class AssetSpec:
     An asset is a file or folder that a bundle gives to the site, but that
     never becomes a page (picture, code, Doxygen HTML). ``mount_at`` is its
     mounted path: the path that a page uses to refer to it.
-    The location fields are the same as in ``MountSpec``. Why: then
-    ``resolve_walk_dir`` finds an asset in the Bazel sandbox and under
-    ``bazel run`` with the same rules as a mount.
+    The location fields are the same as in ``MountSpec``. Why: then the
+    rules that find a mount in the Bazel sandbox and under ``bazel run``
+    also apply to an asset.
     """
 
     mount_at: str
