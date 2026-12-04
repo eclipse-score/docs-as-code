@@ -300,7 +300,7 @@ def calculate_full_need_metrics(app: Sphinx, include_external: bool):
     test_needs = list(all_needs.filter_types(["testcase"]).values())
     test_metrics = calculate_test_metrics(test_needs, all_needs)
 
-    metrics_by_type: dict[str, dict[str, int | float]] = {}
+    metrics_by_type: dict[str, dict[str, int | float | dict[str, int]]] = {}
 
     # Metrics accumulated over all requirements types
     overall_metrics: dict[str, Any] = {
@@ -338,13 +338,15 @@ def calculate_full_need_metrics(app: Sphinx, include_external: bool):
         # We do not care if there is no requirements of this type.
         if not selected_requirements:
             continue
-        req_metrics = calculate_requirement_metrics(selected_requirements)
+        base_metrics = calculate_requirement_metrics(selected_requirements)
         # Aggregate the status distribution and test coverage state per type,
         # so metrics.json exposes them per requirement type (not only per
         # component as in verification_metrics).
         status_coverage = calculate_status_and_coverage_metrics(selected_requirements)
-        req_metrics["status"] = status_coverage["status"]
-        req_metrics["coverage"] = status_coverage["coverage"]
+        req_metrics: dict[str, int | float | dict[str, int]] = {
+            **base_metrics,
+            **status_coverage,
+        }
         for state, count in status_coverage["status"].items():
             overall_metrics["status"][state] += count
         for state, count in status_coverage["coverage"].items():
