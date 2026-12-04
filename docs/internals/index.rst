@@ -25,3 +25,4 @@ This section is not relevant for users of docs-as-code but for developers extend
    decisions/index
    requirements/index
    testing
+   breaking_changes
