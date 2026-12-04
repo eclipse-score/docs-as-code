@@ -4742,7 +4742,7 @@
     "TestType": "interface-test",
     "DerivationTechnique": "requirements-analysis",
     "result_text": "",
-    "PartiallyVerifies": null,
+    "PartiallyVerifies": "tool_req__docs_verification_overview",
     "FullyVerifies": null
   },
   {
@@ -4756,7 +4756,7 @@
     "TestType": "interface-test",
     "DerivationTechnique": "boundary-values",
     "result_text": "",
-    "PartiallyVerifies": null,
+    "PartiallyVerifies": "tool_req__docs_verification_overview",
     "FullyVerifies": null
   },
   {
@@ -4770,7 +4770,7 @@
     "TestType": "interface-test",
     "DerivationTechnique": "boundary-values",
     "result_text": "",
-    "PartiallyVerifies": null,
+    "PartiallyVerifies": "tool_req__docs_verification_overview",
     "FullyVerifies": null
   },
   {
@@ -4784,7 +4784,7 @@
     "TestType": "interface-test",
     "DerivationTechnique": "boundary-values",
     "result_text": "",
-    "PartiallyVerifies": null,
+    "PartiallyVerifies": "tool_req__docs_verification_overview",
     "FullyVerifies": null
   },
   {
@@ -4798,7 +4798,7 @@
     "TestType": "interface-test",
     "DerivationTechnique": "equivalence-classes",
     "result_text": "",
-    "PartiallyVerifies": null,
+    "PartiallyVerifies": "tool_req__docs_verification_overview",
     "FullyVerifies": null
   },
   {
@@ -4812,7 +4812,7 @@
     "TestType": "interface-test",
     "DerivationTechnique": "boundary-values",
     "result_text": "",
-    "PartiallyVerifies": null,
+    "PartiallyVerifies": "tool_req__docs_verification_overview",
     "FullyVerifies": null
   },
   {
@@ -4826,7 +4826,7 @@
     "TestType": "interface-test",
     "DerivationTechnique": "equivalence-classes",
     "result_text": "",
-    "PartiallyVerifies": null,
+    "PartiallyVerifies": "tool_req__docs_verification_overview",
     "FullyVerifies": null
   },
   {
@@ -4840,7 +4840,7 @@
     "TestType": "interface-test",
     "DerivationTechnique": "explorative-testing",
     "result_text": "",
-    "PartiallyVerifies": null,
+    "PartiallyVerifies": "tool_req__docs_verification_overview",
     "FullyVerifies": null
   },
   {
@@ -4854,7 +4854,7 @@
     "TestType": "interface-test",
     "DerivationTechnique": "boundary-values",
     "result_text": "",
-    "PartiallyVerifies": null,
+    "PartiallyVerifies": "tool_req__docs_verification_overview",
     "FullyVerifies": null
   },
   {
@@ -4868,7 +4868,7 @@
     "TestType": "interface-test",
     "DerivationTechnique": "explorative-testing",
     "result_text": "",
-    "PartiallyVerifies": null,
+    "PartiallyVerifies": "tool_req__docs_verification_overview",
     "FullyVerifies": null
   },
   {
