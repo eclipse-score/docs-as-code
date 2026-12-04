@@ -437,7 +437,7 @@ Versioning
   :implemented: PARTIAL
   :version: 1
   :parent_covered: YES
-  :satisfies: gd_req__req_attr_test_covered[version==1]
+  :satisfies: gd_req__req_attr_test_covered[version==3]
   :status: invalid
 
   Docs-As-Code shall allow for every need of type :need:`tool_req__docs_req_types` to
@@ -457,7 +457,7 @@ Versioning
   :version: 3
   :parent_covered: YES
   :satisfies:
-    gd_req__req_validity[version==1],
+    gd_req__req_validity[version==2],
     gd_req__req_attr_valid_from[[ version == 1 or version == 2 ]],
     gd_req__req_attr_valid_until[[ version == 1 or version == 2 ]],
   :status: valid
@@ -475,7 +475,7 @@ Versioning
   :implemented: YES
   :version: 3
   :parent_covered: YES
-  :satisfies: gd_req__req_validity[version==1]
+  :satisfies: gd_req__req_validity[version==2]
 
   Docs-as-Code shall enforce that ``valid_from`` is before ``valid_until`` attribute in stakeholder, feature, and component requirements.
   We consider "from" is inclusive but "until" is exclusive, so from v0.5 until v1.0 means valid for v0.5 but not for v1.0.
@@ -849,7 +849,7 @@ Testing
    :version: 2
    :implemented: PARTIAL
    :parent_covered: YES: Together with tool_req__docs_test_metadata_mandatory_2, tool_req__docs_test_metadata_link_levels
-   :satisfies: gd_req__verification_checks[version==2]
+   :satisfies: gd_req__verification_checks[version==3]
 
    Docs-as-Code shall ensure that each test case has TestType and DerivationTechnique set.
    Each may contain multiple comma-separated tags of the following:
@@ -891,13 +891,16 @@ for an overview.
 
    .. note:: implemented as info-only for smooth migration
 
+   The RequiredForFullyVerifying checks added to verification_checks version 3
+   are not implemented yet.
+
 .. tool_req:: Extract Metadata from Tests
    :id: tool_req__docs_test_metadata_mandatory_2
    :tags: Testing
    :version: 1
    :implemented: PARTIAL
    :parent_covered: YES: Together with tool_req__docs_test_metadata_mandatory_1, tool_req__docs_test_metadata_link_levels
-   :satisfies: gd_req__verification_checks[version==2]
+   :satisfies: gd_req__verification_checks[version==3]
    :status: invalid
 
    Docs-as-Code shall ensure that each test case has a non empty description.
@@ -910,7 +913,7 @@ for an overview.
    :version: 3
    :implemented: NO
    :parent_covered: YES: Together with tool_req__docs_test_metadata_mandatory_1, tool_req__docs_test_metadata_mandatory_2
-   :satisfies: gd_req__verification_checks[version==2]
+   :satisfies: gd_req__verification_checks[version==3]
 
    Docs-as-Code shall ensure that test cases use only allowed requirement types for their test level.
    Platform Integration Tests shall link to at least one stakeholder requirement.
@@ -1266,7 +1269,7 @@ is described in the platform.
   :tags: Safety Analysis
   :version: 3
   :satisfies:
-    gd_req__saf_linkage_check,
+    gd_req__saf_linkage_check[version==3],
     gd_req__saf_linkage[version==1],
     gd_req__sec_linkage_check[version==1],
     gd_req__sec_linkage[version==1],
