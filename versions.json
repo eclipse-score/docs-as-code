@@ -16,10 +16,6 @@
     "url": "https://eclipse-score.github.io/docs-as-code/pr-1072/"
   },
   {
-    "version": "pr-1079",
-    "url": "https://eclipse-score.github.io/docs-as-code/pr-1079/"
-  },
-  {
     "version": "pr-1086",
     "url": "https://eclipse-score.github.io/docs-as-code/pr-1086/"
   },
@@ -36,10 +32,6 @@
     "url": "https://eclipse-score.github.io/docs-as-code/pr-1106/"
   },
   {
-    "version": "pr-1124",
-    "url": "https://eclipse-score.github.io/docs-as-code/pr-1124/"
-  },
-  {
     "version": "pr-1127",
     "url": "https://eclipse-score.github.io/docs-as-code/pr-1127/"
   },
@@ -50,6 +42,30 @@
   {
     "version": "pr-1133",
     "url": "https://eclipse-score.github.io/docs-as-code/pr-1133/"
+  },
+  {
+    "version": "pr-1135",
+    "url": "https://eclipse-score.github.io/docs-as-code/pr-1135/"
+  },
+  {
+    "version": "pr-1137",
+    "url": "https://eclipse-score.github.io/docs-as-code/pr-1137/"
+  },
+  {
+    "version": "pr-1138",
+    "url": "https://eclipse-score.github.io/docs-as-code/pr-1138/"
+  },
+  {
+    "version": "pr-1140",
+    "url": "https://eclipse-score.github.io/docs-as-code/pr-1140/"
+  },
+  {
+    "version": "pr-1142",
+    "url": "https://eclipse-score.github.io/docs-as-code/pr-1142/"
+  },
+  {
+    "version": "pr-1143",
+    "url": "https://eclipse-score.github.io/docs-as-code/pr-1143/"
   },
   {
     "version": "pr-628",
@@ -202,33 +218,5 @@
   {
     "version": "v9.2.0",
     "url": "https://eclipse-score.github.io/docs-as-code/v9.2.0/"
-  },
-  {
-    "version": "pr-1135",
-    "url": "https://eclipse-score.github.io/docs-as-code/pr-1135/"
-  },
-  {
-    "version": "pr-1137",
-    "url": "https://eclipse-score.github.io/docs-as-code/pr-1137/"
-  },
-  {
-    "version": "pr-1136",
-    "url": "https://eclipse-score.github.io/docs-as-code/pr-1136/"
-  },
-  {
-    "version": "pr-1140",
-    "url": "https://eclipse-score.github.io/docs-as-code/pr-1140/"
-  },
-  {
-    "version": "pr-1138",
-    "url": "https://eclipse-score.github.io/docs-as-code/pr-1138/"
-  },
-  {
-    "version": "pr-1142",
-    "url": "https://eclipse-score.github.io/docs-as-code/pr-1142/"
-  },
-  {
-    "version": "pr-1143",
-    "url": "https://eclipse-score.github.io/docs-as-code/pr-1143/"
   }
 ]
