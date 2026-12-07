@@ -588,7 +588,9 @@ The sources below are checked in order; the first one that applies decides.</p>
 </tbody>
 </table>
 </div>
-<p>Only <code class="docutils literal notranslate"><span class="pre">security-severity</span></code> yields critical. A clang-tidy check of another family
+<p>Only <code class="docutils literal notranslate"><span class="pre">security-severity</span></code> yields critical. A non-numeric <code class="docutils literal notranslate"><span class="pre">security-severity</span></code>
+naming a class (e.g. <code class="docutils literal notranslate"><span class="pre">high</span></code>) is taken as that class; any other value is
+ignored. A clang-tidy check of another family
 (e.g. <code class="docutils literal notranslate"><span class="pre">llvm-</span></code>) falls through to the level. The clang-tidy and ruff mappings are
 preliminary: rules_lint reports every clang-tidy check as <code class="docutils literal notranslate"><span class="pre">warning</span></code> and every
 ruff rule as <code class="docutils literal notranslate"><span class="pre">error</span></code>, so their level says nothing.</p>
