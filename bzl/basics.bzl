@@ -109,6 +109,7 @@ def glob_doc_sources(prefix):
         "json",
         "csv",
         "inc",
+        "pdf",
     ]
     param = [join_path(prefix, "**/*." + ext) for ext in extensions]
     srcs = native.glob(param, allow_empty = True)
