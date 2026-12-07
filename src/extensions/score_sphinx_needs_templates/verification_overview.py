@@ -23,6 +23,9 @@ module verification reports that Feature and module names link to.
 The post-template is rendered in the reread pass after Need collection, before
 Sphinx-Needs builds its backlinks. Test backlinks are therefore derived from
 the outgoing ``*_verifies`` links of the tests, like ``linked_needs`` does.
+
+The package passes its ``report_version`` rules in a :class:`ReportScope`, so
+this module does not import the package that imports it.
 """
 
 from __future__ import annotations
@@ -31,16 +34,17 @@ import html
 from collections import defaultdict
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, cast
+from typing import Any
 
 from docutils import nodes
 from sphinx.util import logging
-from sphinx_needs.need_item import NeedItem
 
 from src.helper_lib.verification_metrics import (
     count_coverage_filtered,
     count_status_filtered,
     link_targets,
+    parse_version,
+    workproduct_document_matches,
 )
 
 logger = logging.getLogger(__name__)
@@ -119,7 +123,13 @@ class Coverage:
 
 @dataclass
 class Measured:
-    """Covered and total lines or branches, summed over the measured components."""
+    """Covered and total lines or branches, summed over the measured components.
+
+    Each component adds the ``lines`` or ``branches`` entry of its summary in
+    ``coverage_summary.json``, read with ``score_coverage``'s
+    ``read_coverage_summaries`` like ``score-coverage-report`` does. The sum
+    keeps fractions; only the shown percentage is rounded.
+    """
 
     covered: float = 0
     total: int = 0
@@ -164,7 +174,13 @@ class FeatureRow:
 
 
 class _Verified(Mapping[str, Any]):
-    """A requirement whose ``*_verifies_back`` fields come from the tests' links."""
+    """A requirement with ``*_verifies_back`` fields filled from the tests' links.
+
+    The shared counting helpers read these fields, which Sphinx-Needs fills only
+    after the reread pass. The test IDs come from one pass over the tests'
+    outgoing ``fully_verifies``/``partially_verifies`` links (test to
+    requirement), see :meth:`_Index.from_needs`.
+    """
 
     def __init__(self, need: Need, backlinks: Mapping[str, list[str]]) -> None:
         self._need = need
@@ -188,23 +204,25 @@ def _by_target() -> dict[str, list[Need]]:
 
 @dataclass
 class _Index:
-    """The links the overview follows, resolved once for all Features.
+    """The Needs the overview needs, grouped by the Need they link to.
 
-    Every ``*_of`` maps a link target to the Needs pointing at it.
+    Built in one pass over all Needs, so each Feature, component and module is
+    looked up instead of searched. ``comp_reqs_by_component["comp__x"]`` lists
+    the component requirements ``satisfied_by`` ``comp__x``, and so on.
     """
 
     documents: list[Need] = field(default_factory=list)
     platform_reports: list[Need] = field(default_factory=list)
-    reqs_of: dict[str, list[Need]] = field(default_factory=_by_target)
-    feat_reqs_of: dict[str, list[Need]] = field(default_factory=_by_target)
-    components_of: dict[str, list[Need]] = field(default_factory=_by_target)
-    modules_of: dict[str, list[Need]] = field(default_factory=_by_target)
-    reports_of: dict[str, list[Need]] = field(default_factory=_by_target)
+    comp_reqs_by_component: dict[str, list[Need]] = field(default_factory=_by_target)
+    feat_reqs_by_feature: dict[str, list[Need]] = field(default_factory=_by_target)
+    components_by_feature: dict[str, list[Need]] = field(default_factory=_by_target)
+    modules_by_component: dict[str, list[Need]] = field(default_factory=_by_target)
+    reports_by_module: dict[str, list[Need]] = field(default_factory=_by_target)
     # module ID -> its report for the overview's report_version, if exactly one
     module_reports: dict[str, Need | None] = field(default_factory=dict)
 
     @classmethod
-    def of(cls, needs: Mapping[str, Need]) -> _Index:
+    def from_needs(cls, needs: Mapping[str, Need]) -> _Index:
         verifiers: dict[str, dict[str, list[str]]] = defaultdict(
             lambda: {f"{link}_back": [] for link in VERIFIES_LINKS}
         )
@@ -222,20 +240,34 @@ class _Index:
             if need.get("post_template") == "platform_verification_report":
                 index.platform_reports.append(need)
             link, targets = {
-                "comp_req": ("satisfied_by", index.reqs_of),
-                "feat_req": ("satisfied_by", index.feat_reqs_of),
-                "comp": ("belongs_to", index.components_of),
-                "mod": ("includes", index.modules_of),
-                "mod_ver_report": ("belongs_to", index.reports_of),
+                "comp_req": ("satisfied_by", index.comp_reqs_by_component),
+                "feat_req": ("satisfied_by", index.feat_reqs_by_feature),
+                "comp": ("belongs_to", index.components_by_feature),
+                "mod": ("includes", index.modules_by_component),
+                "mod_ver_report": ("belongs_to", index.reports_by_module),
             }.get(kind, ("", {}))
             for target in dict.fromkeys(link_targets(need, link)):
                 targets[target].append(need)
         return index
 
 
-def _same_version(value: Any, version: str) -> bool:
-    from . import parse_version
+@dataclass(frozen=True)
+class ReportScope:
+    """A ``report_version`` (``None``: unscoped) and the reports' rules for it.
 
+    ``req_in_version`` and ``any_req_in_version`` are the package's
+    ``req_in_report_version`` and ``any_req_in_report_version``.
+    """
+
+    version: str | None
+    req_in_version: Callable[[Any, str | None], bool]
+    any_req_in_version: Callable[[Any, str | None], bool]
+
+    def has_any(self, reqs: list[Need]) -> bool:
+        return self.any_req_in_version(reqs, self.version)
+
+
+def _same_version(value: Any, version: str) -> bool:
     try:
         return parse_version(str(value or "")) == parse_version(version)
     except ValueError:
@@ -249,10 +281,13 @@ def pick_report(
     wanted: str,
     warnings: list[str],
 ) -> Need | None:
-    """The one report that ``matches``.
+    """The one report of ``owner`` that ``matches``, or ``None``.
 
-    Without exactly one match there is no link; if the owner has reports at
-    all, a warning names the candidates.
+    Used for the platform verification report (by ``report_version``) and for
+    each module's verification report (by ``applies_to_module_version``).
+    With no or several matches the name is not linked; if ``owner`` has
+    reports at all, a message for the build log naming the candidates is
+    added to ``warnings``.
     """
     matching = [r for r in reports if matches(r)]
     if len(matching) == 1:
@@ -278,13 +313,11 @@ def _count(
     reqs: list[Need],
     owner_id: str,
     category: str,
-    scope: str | None,
+    scope: ReportScope,
 ) -> None:
     """Add the requirements of one owner, counted like the report charts."""
-    from . import req_in_report_version
-
     for safety in SAFETY_CLASSES:
-        args = (reqs, owner_id, category, scope, req_in_report_version, safety)
+        args = (reqs, owner_id, category, scope.version, scope.req_in_version, safety)
         status.add(count_status_filtered(*args))
         coverage.add(count_coverage_filtered(*args))
 
@@ -293,16 +326,14 @@ def _add_component(
     row: FeatureRow,
     index: _Index,
     component: Need,
-    scope: str | None,
+    scope: ReportScope,
     summary: Mapping[str, Any],
     workproducts: Sequence[str],
 ) -> None:
     """Add one component, counted like its section in the module report."""
-    from . import workproduct_document_matches
-
     component_id = str(component["id"])
     row.components += 1
-    for module in index.modules_of[component_id]:
+    for module in index.modules_by_component[component_id]:
         module_id = str(module["id"])
         row.modules[module_id] = (
             str(module["title"]),
@@ -312,7 +343,7 @@ def _add_component(
     _count(
         row.comp_status,
         row.comp_coverage,
-        index.reqs_of[component_id],
+        index.comp_reqs_by_component[component_id],
         component_id,
         "requirements",
         scope,
@@ -334,49 +365,47 @@ def _add_component(
 def collect_feature_rows(
     needs: Mapping[str, Need],
     coverage: Mapping[str, Mapping[str, Any]],
-    scope: str | None,
     workproducts: Sequence[str],
+    scope: ReportScope,
 ) -> Overview:
-    """Summarise every Feature with a requirement in ``scope`` (all if ``None``).
+    """Summarise every Feature with a requirement in ``scope`` (all if unscoped).
 
-    The platform report is linked if exactly one has ``scope`` as its
+    The platform report is linked if exactly one has the scope's version as its
     ``report_version``; a module report if exactly one of the module has it as
-    ``applies_to_module_version`` (any version if ``scope`` is ``None``).
+    ``applies_to_module_version`` (any version if unscoped).
     """
-    from . import any_req_in_report_version
-
-    index = _Index.of(needs)
+    version = scope.version
+    index = _Index.from_needs(needs)
     warnings: list[str] = []
     report = pick_report(
         index.platform_reports,
         # The Feature anchors only exist in a report with the same scope.
         lambda r: (
-            _same_version(r.get("report_version"), scope)
-            if scope
+            _same_version(r.get("report_version"), version)
+            if version
             else not r.get("report_version")
         ),
         "platform verification report",
-        f"report_version {scope or '(none)'}",
+        f"report_version {version or '(none)'}",
         warnings,
     )
-    for module_id, reports in sorted(index.reports_of.items()):
+    for module_id, reports in sorted(index.reports_by_module.items()):
         index.module_reports[module_id] = pick_report(
             reports,
             lambda r: (
-                not scope or _same_version(r.get("applies_to_module_version"), scope)
+                not version
+                or _same_version(r.get("applies_to_module_version"), version)
             ),
             module_id,
-            f"applies_to_module_version {scope}" if scope else "any version",
+            f"applies_to_module_version {version}" if version else "any version",
             warnings,
         )
 
     rows: list[FeatureRow] = []
     for feature in needs.values():
         feature_id = str(feature["id"])
-        feat_reqs = index.feat_reqs_of[feature_id]
-        if feature["type"] != "feat" or not any_req_in_report_version(
-            cast(list[NeedItem], feat_reqs), scope
-        ):
+        feat_reqs = index.feat_reqs_by_feature[feature_id]
+        if feature["type"] != "feat" or not scope.has_any(feat_reqs):
             continue
         row = FeatureRow(title=str(feature["title"]))
         _count(
@@ -387,10 +416,9 @@ def collect_feature_rows(
             "feature_requirements",
             scope,
         )
-        components = {str(c["id"]): c for c in index.components_of[feature_id]}
+        components = {str(c["id"]): c for c in index.components_by_feature[feature_id]}
         for component_id, component in components.items():
-            reqs = cast(list[NeedItem], index.reqs_of[component_id])
-            if any_req_in_report_version(reqs, scope):
+            if scope.has_any(index.comp_reqs_by_component[component_id]):
                 _add_component(
                     row,
                     index,
@@ -554,14 +582,12 @@ def render_overview(overview: Overview) -> str:
 def overview_table(
     needs: Mapping[str, Need],
     coverage: Mapping[str, Mapping[str, Any]],
-    report_version: str | None,
-    docname: str | None,
     workproducts: Sequence[str],
+    scope: ReportScope,
+    docname: str | None,
 ) -> str:
     """The rendered overview; report selection problems go to the build log."""
-    overview = collect_feature_rows(
-        needs, coverage, report_version or None, workproducts
-    )
+    overview = collect_feature_rows(needs, coverage, workproducts, scope)
     # Not a warning: -W would fail every build on one module's report metadata.
     for warning in overview.warnings:
         logger.info(f"verification overview: {warning}", location=docname)

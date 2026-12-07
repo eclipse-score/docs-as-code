@@ -17,6 +17,8 @@ from sphinx.application import Sphinx
 from sphinx_needs.need_item import NeedItem
 from sphinx_needs.views import NeedsView
 
+from src.helper_lib import base_need_id
+
 # Link-level policy is applied only to test types for which the requirement
 # defines a mapping. Other test types remain valid without an inferred mapping.
 TEST_TYPE_LINK_LEVELS = {
@@ -56,7 +58,7 @@ def _check_verification_link_levels(
 
     for relation in ("fully_verifies", "partially_verifies"):
         for target_id in _link_ids(need, relation):
-            target = requirements_by_id.get(target_id.split("[", 1)[0])
+            target = requirements_by_id.get(base_need_id(target_id))
             if target is None:
                 continue
             if target.get("type") not in {

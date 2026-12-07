@@ -23,16 +23,49 @@ from typing import Any
 
 from sphinx_needs.need_item import NeedItem
 
-# Requirement categories and the Need type counted for each.
+from src.helper_lib import base_need_id
+
+# The requirement categories of the counting helpers and the Need type each
+# counts: component requirements (module report) and, for the verification
+# overview, a Feature's own requirements. Both are linked by ``satisfied_by``.
 _REQUIREMENT_TYPES = {"requirements": "comp_req", "feature_requirements": "feat_req"}
 
 
+def parse_version(value: str) -> tuple[int, int, int]:
+    """Parse a ``valid_from``/``report_version``-style milestone string.
+
+    Accepts ``vMAJOR.MINOR`` or ``vMAJOR.MINOR.PATCH`` (e.g. ``v0.8`` or
+    ``v1.0.1``), matching the format enforced by the metamodel for
+    ``valid_from``/``valid_until``/``report_version``.
+    """
+    numbers = [int(part) for part in value.strip().lstrip("vV").split(".")]
+    while len(numbers) < 3:
+        numbers.append(0)
+    return (numbers[0], numbers[1], numbers[2])
+
+
 def link_targets(need: NeedItem | Mapping[str, Any], field: str) -> list[str]:
-    """Link targets without a condition such as ``[version==1]``."""
+    """The Need IDs a link field points to, without link conditions."""
     value: Any = need.get(field) or []
     if isinstance(value, str):
         value = [value]
-    return [str(link).split("[", 1)[0] for link in value]
+    return [base_need_id(str(link)) for link in value]
+
+
+def workproduct_document_matches(
+    doc: NeedItem | Mapping[str, Any], wp_id: str, owner_id: str, slug_norm: str
+) -> bool:
+    """The document filter of ``workproduct_rows`` for code outside needtables.
+
+    A document realizing ``wp_id`` belongs to the owner it ``belongs_to``; only
+    a document without that link is matched by ``slug_norm`` in its ID.
+    """
+    if doc.get("type") != "document" or wp_id not in link_targets(doc, "realizes"):
+        return False
+    owners = link_targets(doc, "belongs_to")
+    if owners:
+        return owner_id in owners
+    return slug_norm in str(doc["id"]).replace("_", "").lower()
 
 
 def is_need_in_component(need: NeedItem, component_id: str, category: str) -> bool:

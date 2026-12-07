@@ -25,6 +25,8 @@ from sphinx.application import Sphinx
 from sphinx_needs.need_item import NeedItem
 from sphinx_needs.views import NeedsView
 
+from src.helper_lib import base_need_id
+
 
 def _link_values(need: NeedItem, link_name: str) -> list[str]:
     """Return an outgoing link field as plain IDs."""
@@ -33,17 +35,12 @@ def _link_values(need: NeedItem, link_name: str) -> list[str]:
     return [str(item) for item in need.get_links(link_name, as_str=True)]
 
 
-def _base_id(need_id: str) -> str:
-    """Remove an optional Sphinx-Needs version filter from a link ID."""
-    return need_id.split("[", 1)[0]
-
-
 def _need_index(needs: Iterable[NeedItem]) -> dict[str, NeedItem]:
     """Index needs by stored IDs and IDs without a version selector."""
     index: dict[str, NeedItem] = {}
     for need in needs:
         index[need["id"]] = need
-        index.setdefault(_base_id(need["id"]), need)
+        index.setdefault(base_need_id(need["id"]), need)
     return index
 
 
@@ -53,7 +50,7 @@ def _linked_targets(
     """Resolve outgoing links from a Need, ignoring unknown targets."""
     targets: list[NeedItem] = []
     for target_id in _link_values(source, link_name):
-        target = index.get(target_id) or index.get(_base_id(target_id))
+        target = index.get(target_id) or index.get(base_need_id(target_id))
         if target is not None:
             targets.append(target)
     return targets
@@ -68,7 +65,7 @@ def _owned_usecases(
         for need in all_needs
         if need["type"] == "tool_usecase"
         and doc_tool["id"]
-        in {_base_id(link) for link in _link_values(need, "belongs_to")}
+        in {base_need_id(link) for link in _link_values(need, "belongs_to")}
     ]
 
 
@@ -76,13 +73,13 @@ def _malfunctions_for_usecase(
     usecase: NeedItem, all_needs: Iterable[NeedItem]
 ) -> list[NeedItem]:
     """Return malfunctions whose explicit parent is the given use case."""
-    usecase_id = _base_id(usecase["id"])
+    usecase_id = base_need_id(usecase["id"])
     return [
         need
         for need in all_needs
         if need["type"] == "potential_tool_malfunction"
         and usecase_id
-        in {_base_id(link) for link in _link_values(need, "parent_needs")}
+        in {base_need_id(link) for link in _link_values(need, "parent_needs")}
     ]
 
 
@@ -154,12 +151,12 @@ def _successful_full_testcase(
     assumes one active TVR per tool; testcases are not yet linked to a specific
     TVR or tool version, so parallel version-specific TVRs are not supported.
     """
-    requirement_id = _base_id(requirement["id"])
+    requirement_id = base_need_id(requirement["id"])
     for testcase in all_needs:
         if testcase["type"] != "testcase" or testcase.get("result") != "passed":
             continue
         fully_verified = {
-            _base_id(link) for link in _link_values(testcase, "fully_verifies")
+            base_need_id(link) for link in _link_values(testcase, "fully_verifies")
         }
         if requirement_id in fully_verified:
             return True

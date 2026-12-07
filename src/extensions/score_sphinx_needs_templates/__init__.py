@@ -22,8 +22,8 @@ from sphinx_needs.need_item import NeedItem
 
 from src.extensions.score_coverage import read_coverage_summaries
 from src.extensions.score_mounts import get_document_bundle
-from src.helper_lib import config_setdefault
-from src.helper_lib.verification_metrics import link_targets
+from src.helper_lib import base_need_id, config_setdefault
+from src.helper_lib.verification_metrics import parse_version
 
 from . import report_charts, verification_overview
 
@@ -41,14 +41,9 @@ _RENDER_AFTER_NEEDS_COLLECTION_MARKER = "score: render-after-needs-collection"
 _temporarily_removed_needs: dict[str, NeedItem] = {}
 
 
-def _base_need_id(need_id: str) -> str:
-    """Strip link conditions from an ID used to look up a merged Need."""
-    return need_id.split("[", 1)[0]
-
-
 def _find_need(needs: Mapping[str, NeedItem], need_id: str) -> NeedItem | None:
     """Find a Need by its address, tolerating version-qualified collection keys."""
-    base_id = _base_need_id(need_id)
+    base_id = base_need_id(need_id)
     for candidate_id in (need_id, base_id):
         candidate = needs.get(candidate_id)
         if candidate is not None:
@@ -57,7 +52,7 @@ def _find_need(needs: Mapping[str, NeedItem], need_id: str) -> NeedItem | None:
     # Some imported collections use a qualified dictionary key even though the
     # NeedItem itself keeps the canonical, unqualified ID.
     for candidate_id, candidate in needs.items():
-        if _base_need_id(candidate_id) == base_id or candidate["id"] == base_id:
+        if base_need_id(candidate_id) == base_id or candidate["id"] == base_id:
             return candidate
     return None
 
@@ -139,10 +134,10 @@ class _LinkedNeeds:
         # reverse relation from outgoing links in all cases and merge it with
         # the indexed results above. This catches new links while preserving
         # the index order and avoids duplicate Needs.
-        source_id = _base_need_id(need_id)
+        source_id = base_need_id(need_id)
         for candidate in needs.values():
             points_to_source = any(
-                _base_need_id(link.to_link_string()) == source_id
+                base_need_id(link.to_link_string()) == source_id
                 for link in candidate.get_links(link_type, as_str=False)
             )
             if points_to_source and candidate["id"] not in linked_ids:
@@ -213,21 +208,6 @@ class _DocumentBazelModule:
 
 
 _document_bazel_module_callable = _DocumentBazelModule()
-
-
-def parse_version(value: str) -> tuple[int, int, int]:
-    """Parse a ``valid_from``/``report_version``-style milestone string.
-
-    Accepts ``vMAJOR.MINOR`` or ``vMAJOR.MINOR.PATCH`` (e.g. ``v0.8`` or
-    ``v1.0.1``), matching the format enforced by the metamodel for
-    ``valid_from``/``valid_until``/``report_version``.
-
-    Public API for use by other extensions that need version comparison.
-    """
-    numbers = [int(part) for part in value.strip().lstrip("vV").split(".")]
-    while len(numbers) < 3:
-        numbers.append(0)
-    return (numbers[0], numbers[1], numbers[2])
 
 
 # Keep private alias for backwards compatibility with internal code
@@ -455,7 +435,7 @@ class _WorkproductRows:
     A document's ``belongs_to`` link decides which owner it belongs to. Only a
     document without that link is matched by ``slug_norm`` in its ID. Links
     with a condition such as ``[version==1]`` match like plain ones; the same
-    rule in Python is ``workproduct_document_matches``.
+    rule in Python is ``verification_metrics.workproduct_document_matches``.
     """
 
     def __call__(
@@ -490,38 +470,30 @@ class _WorkproductRows:
 
 _workproduct_rows_callable = _WorkproductRows()
 
-
-def workproduct_document_matches(
-    doc: Mapping[str, Any], wp_id: str, owner_id: str, slug_norm: str
-) -> bool:
-    """The document filter of ``_WorkproductRows`` for code outside needtables."""
-    if doc.get("type") != "document":
-        return False
-    if wp_id not in link_targets(doc, "realizes"):
-        return False
-    owners = link_targets(doc, "belongs_to")
-    if owners:
-        return owner_id in owners
-    return slug_norm in str(doc["id"]).replace("_", "").lower()
+# The work products checked per component, as ``[wp_id, label]`` pairs; used by
+# module_verification_report.need and the verification overview.
+COMPONENT_WORKPRODUCTS = [
+    ["wp__requirements_inspect", "Requirements Inspection"],
+    ["wp__sw_arch_verification", "Architecture Inspection"],
+    ["wp__sw_implementation_inspection", "Implementation Inspection"],
+    ["wp__sw_component_dfa", "DFA"],
+    ["wp__sw_component_fmea", "FMEA"],
+]
 
 
 class _VerificationOverviewTable:
-    """``verification_overview_table(report_version, docname, workproducts)``.
+    """``verification_overview_table(report_version, docname)`` for the template."""
 
-    ``workproducts`` are ``[wp_id, label]`` pairs like for ``workproduct_rows``.
-    """
-
-    def __call__(
-        self,
-        report_version: str | None,
-        docname: str | None,
-        workproducts: list[list[str]],
-    ) -> str:
+    def __call__(self, report_version: str | None, docname: str | None) -> str:
         coverage = read_coverage_summaries(_application) if _application else {}
         # NeedItem is no Mapping, but the overview only uses ``need[...]``/``get``.
         needs = cast(Mapping[str, Mapping[str, Any]], _get_available_needs())
+        scope = verification_overview.ReportScope(
+            report_version or None, req_in_report_version, any_req_in_report_version
+        )
+        workproducts = [wp_id for wp_id, _ in COMPONENT_WORKPRODUCTS]
         return verification_overview.overview_table(
-            needs, coverage, report_version, docname, [wp for wp, _ in workproducts]
+            needs, coverage, workproducts, scope, docname
         )
 
 
@@ -790,6 +762,9 @@ def setup(app: Sphinx) -> dict[str, object]:
     app.config.needs_render_context.setdefault("chart_legend", _chart_legend_callable)
     app.config.needs_render_context.setdefault(
         "verification_overview_table", _verification_overview_table_callable
+    )
+    app.config.needs_render_context.setdefault(
+        "component_workproducts", COMPONENT_WORKPRODUCTS
     )
     # The overview reads the coverage summary config, even without data.
     app.setup_extension("score_coverage")
