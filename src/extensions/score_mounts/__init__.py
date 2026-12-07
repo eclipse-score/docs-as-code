@@ -23,9 +23,10 @@ active execution context and derives structural directory exclusions. It:
 generated ``ubproject.toml``;
 * makes the asset table (mounted path to location on disk) from the manifest's
   ``assets``;
-* wraps ``BuildEnvironment.relfn2path``, so that a page finds an asset through
-  its mounted path;
-* adds the asset locations to the sphinx-mounts path check.
+* during a build with assets, wraps ``BuildEnvironment.relfn2path``, so that a
+  page finds an asset through its mounted path;
+* adds the asset locations of a page's own bundle to the sphinx-mounts path
+  check of that page.
 
 For directory mounts, the source-ownership invariant is that every document is
 discovered exactly once: the primary Sphinx source tree owns files outside mounted
@@ -40,9 +41,10 @@ positive ``include_patterns``, while a mounted child bundle uses
 
 from __future__ import annotations
 
+import functools
 import os
 import posixpath
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Protocol, cast
 
@@ -587,89 +589,153 @@ def _on_config_inited(app: Sphinx, config: Config) -> None:
     _set_runtime_attribute(app, "_score_mount_runtime_specs", tuple(runtime_specs))
 
 
-# The Sphinx function. setup() replaces it on the class with score_relfn2path.
-_original_relfn2path = BuildEnvironment.relfn2path
+# The attribute on our relfn2path wrapper that keeps the function it wraps.
+# _remove_asset_lookup uses it to find the wrapper on the class and to put
+# the wrapped function back.
+_WRAPPED_RELFN2PATH = "_score_wrapped_relfn2path"
+
+_Relfn2path = Callable[[BuildEnvironment, str, "str | None"], tuple[str, str]]
 
 
-def score_relfn2path(
-    self: BuildEnvironment, filename: str, docname: str | None = None
-) -> tuple[str, str]:
-    """Find a file that a page refers to, also when the file is an asset.
+def _make_asset_lookup(original: _Relfn2path, table: Mapping[str, Path]) -> _Relfn2path:
+    """Make a ``relfn2path`` that also finds a file when the file is an asset.
 
     Sphinx directives call ``relfn2path`` to find the file they use
     (``image``, ``literalinclude``, ``include`` and ``uml``, checked in the
-    nested_bundles scenario). This wrapper first calls the Sphinx function.
+    nested_bundles scenario). The wrapper first calls ``original``.
     If that file exists, the wrapper gives it: a file next to the page wins.
-    Else the wrapper looks for the mounted path in the asset table.
+    Else the wrapper looks for the mounted path in ``table``.
 
     Why: an asset is not next to the page on disk. Only its mounted path is
     next to the mounted path of the page.
     The wrapper gives the same two values as Sphinx: the path relative to
-    ``srcdir`` and the absolute path.
+    ``srcdir`` and the absolute path. The attribute ``_WRAPPED_RELFN2PATH``
+    keeps ``original``, so that _remove_asset_lookup can put it back.
     """
-    rel_path, abs_path = _original_relfn2path(self, filename, docname)
-    if Path(abs_path).exists():
-        return rel_path, abs_path
-    mounted_path = posixpath.join(posixpath.dirname(docname or self.docname), filename)
-    table = getattr(self, "_score_asset_paths", {})
-    asset_path = find_asset(table, mounted_path)
-    if asset_path is None or not asset_path.exists():
-        return rel_path, abs_path
-    return os.path.relpath(asset_path, self.srcdir), str(asset_path)
+
+    @functools.wraps(original)
+    def relfn2path(
+        self: BuildEnvironment, filename: str, docname: str | None = None
+    ) -> tuple[str, str]:
+        rel_path, abs_path = original(self, filename, docname)
+        if Path(abs_path).exists():
+            return rel_path, abs_path
+        mounted_path = posixpath.join(
+            posixpath.dirname(docname or self.docname), filename
+        )
+        asset_path = find_asset(table, mounted_path)
+        if asset_path is None or not asset_path.exists():
+            return rel_path, abs_path
+        return os.path.relpath(asset_path, self.srcdir), str(asset_path)
+
+    setattr(relfn2path, _WRAPPED_RELFN2PATH, original)
+    return relfn2path
 
 
-def _set_asset_paths(app: Sphinx, env: BuildEnvironment, docnames: list[str]) -> None:
-    """Copy the asset table from the app to the env, before Sphinx reads pages.
+def _remove_asset_lookup(app: Sphinx, exception: Exception | None) -> None:
+    """Put the original ``relfn2path`` back on ``BuildEnvironment``.
 
-    Why: score_relfn2path has only ``self`` (the env). ``env.app`` is
-    deprecated in Sphinx 9.1.
+    Runs on ``build-finished``. Sphinx sends this event after a good build
+    and after a build that fails, so the wrapper never stays after a build.
+    If the class does not have our wrapper, the handler does nothing.
     """
+    wrapped = getattr(BuildEnvironment.relfn2path, _WRAPPED_RELFN2PATH, None)
+    if wrapped is not None:
+        _set_runtime_attribute(BuildEnvironment, "relfn2path", wrapped)
+
+
+def _install_asset_lookup(
+    app: Sphinx, env: BuildEnvironment, docnames: list[str]
+) -> None:
+    """Put the asset lookup on ``BuildEnvironment.relfn2path`` for this build.
+
+    Runs on ``env-before-read-docs``. Sphinx sends this event one time for
+    each build, before it reads a page. A build without assets does not get
+    the wrapper. The handler first removes a wrapper that is still on the
+    class, so the class never has two wrappers and never an old table.
+
+    Why on the class and not on ``env``: with parallel read, Sphinx pickles
+    the env in each worker. A function on the env object breaks this pickle.
+    The workers are forks, so they get the class with the wrapper.
+    sphinx-mounts uses the same pattern for its log filter: on at
+    ``env-before-read-docs``, off at ``build-finished``.
+    """
+    _remove_asset_lookup(app, None)
+    table: Mapping[str, Path] = getattr(app, "_score_asset_paths", {})
+    if not table:
+        return
     _set_runtime_attribute(
-        env, "_score_asset_paths", getattr(app, "_score_asset_paths", {})
+        BuildEnvironment,
+        "relfn2path",
+        _make_asset_lookup(BuildEnvironment.relfn2path, table),
     )
 
 
+def _asset_roots_by_bundle(
+    assets: Sequence[AssetSpec], table: Mapping[str, Path]
+) -> dict[str, tuple[Path, ...]]:
+    """Give the resolved location of each asset, grouped by the owning bundle.
+
+    A key is a bundle label, for example ``@@//nested_bundles:child``.
+    A value has the locations of the assets that this bundle mounts itself.
+
+    Why resolve: in the sandbox, an asset is a symlink into the workspace,
+    and the path check resolves each file before it compares.
+    A folder asset is a real folder in the sandbox, and only its files are
+    symlinks. So resolve it through one of its files (see _canonical_dir).
+    """
+    roots: dict[str, list[Path]] = {}
+    for asset in assets:
+        location = table[asset.mount_at]
+        root = _canonical_dir(location) if asset.is_directory else location.resolve()
+        roots.setdefault(asset.bundle_label, []).append(root)
+    return {label: tuple(locations) for label, locations in roots.items()}
+
+
 def _allow_asset_roots(app: Sphinx, env: BuildEnvironment) -> None:
-    """Let the sphinx-mounts path check accept the asset files.
+    """Let the sphinx-mounts path check accept the assets of a page's own bundle.
 
     sphinx-mounts checks each file that a mounted page uses. The file must be
     below one of the roots in ``env.project._doc_roots[docname]``. An asset
     is in a different folder, so the check would stop the build. This handler
-    adds the location of each asset to the roots of each mounted page. Only
-    the asset is added, not its folder, so a page still cannot use other
-    files next to the asset.
+    adds the assets of the page's own bundle to the roots of the page.
+    The assets of other bundles stay outside, also the assets of a child
+    bundle. Only the asset is added, not its folder, so a page still cannot
+    use other files next to the asset.
+
+    The bundle of each page comes from ``_set_document_bundles``. It runs on
+    ``env-updated``, and Sphinx sends ``env-updated`` before
+    ``env-check-consistency``.
 
     The handler uses private names of sphinx-mounts 0.2.0 (``_doc_roots``,
     ``DocRoot``). ``test_sphinx_mounts_still_checks_paths_with_doc_roots``
     fails when sphinx-mounts changes them.
     """
-    if not getattr(app, "_score_asset_paths", {}):
+    manifest: MountsManifest | None = getattr(app, "_score_mounts_manifest", None)
+    if manifest is None or not manifest.assets:
         return
-    project = cast(_MountAwareProject, env.project)
-    # Why resolve: in the sandbox, an asset is a symlink into the workspace,
-    # and the path check resolves each file before it compares.
-    # A folder asset is a real folder in the sandbox, and only its files are
-    # symlinks. So resolve it through one of its files (see _canonical_dir).
-    asset_roots = tuple(
-        _canonical_dir(location) if location.is_dir() else location.resolve()
-        for location in getattr(app, "_score_asset_paths", {}).values()
-    )
     # Without mounts, sphinx-mounts keeps the Sphinx ``Project``. It has no
     # ``_doc_roots`` and no path check, so there is nothing to allow.
-    doc_roots = getattr(env.project, "_doc_roots", {})
+    doc_roots: dict[str, DocRoot] = getattr(env.project, "_doc_roots", {})
     if not doc_roots:
         return
-    # ``DocRoot`` is a NamedTuple, so make a new one with ``_replace``.
-    new_doc_roots: dict[str, DocRoot] = {
-        docname: doc_root._replace(roots=doc_root.roots + asset_roots)
-        for docname, doc_root in doc_roots.items()
-    }
+    roots_by_bundle = _asset_roots_by_bundle(
+        manifest.assets, getattr(app, "_score_asset_paths", {})
+    )
+    document_bundles = get_document_bundles(app)
+    new_doc_roots: dict[str, DocRoot] = {}
+    for docname, doc_root in doc_roots.items():
+        bundle = document_bundles.get(docname)
+        asset_roots = roots_by_bundle.get(bundle.label, ()) if bundle else ()
+        # ``DocRoot`` is a NamedTuple, so make a new one with ``_replace``.
+        new_doc_roots[docname] = doc_root._replace(roots=doc_root.roots + asset_roots)
+    project = cast(_MountAwareProject, env.project)
     project._doc_roots = new_doc_roots  # pyright: ignore[reportPrivateUsage]
 
 
 def setup(app: Sphinx) -> dict[str, object]:
-    """Sphinx extension entry point: register the config value, the event
-    handlers and the relfn2path wrapper.
+    """Sphinx extension entry point: register the config value and the event
+    handlers.
 
     ``mounts_manifest`` carries the Bazel-resolved manifest path. The
     ``config-inited`` handler is connected at priority 300 (< 400) so it runs
@@ -680,13 +746,12 @@ def setup(app: Sphinx) -> dict[str, object]:
     app.connect("config-inited", _on_config_inited, priority=300)
     # Priority 400: run before the sphinx-mounts path check (default 500).
     app.connect("env-check-consistency", _allow_asset_roots, priority=400)
-    app.connect("env-before-read-docs", _set_asset_paths)
+    # The asset lookup is on the class only during a build with assets.
+    app.connect("env-before-read-docs", _install_asset_lookup)
+    app.connect("build-finished", _remove_asset_lookup)
     # The document-to-bundle mapping is calculated after Sphinx has completed
     # discovery so it contains only documents that really entered the environment.
     app.connect("env-updated", _set_document_bundles, priority=500)
-    # Replace relfn2path on the class, not on one env. Why: Sphinx makes the
-    # env after setup(), or loads a pickled env, so no env exists here.
-    _set_runtime_attribute(BuildEnvironment, "relfn2path", score_relfn2path)
     return {
         "version": "0.1",
         "parallel_read_safe": True,

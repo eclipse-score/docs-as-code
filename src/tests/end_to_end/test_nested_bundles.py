@@ -43,6 +43,8 @@ PACKAGE = scenario_package(SCENARIO)
 SCENARIO_PATH = (TEST_ROOT / PACKAGE).relative_to(repo_root()).as_posix()
 MODULE_PATH = bazel_package(PACKAGE).label.removeprefix("//")
 PARENT_MOUNT = "concepts/example_bundle"
+# The label that Bazel writes for the child bundle (``str(ctx.label)``).
+CHILD_LABEL = f"@@//{MODULE_PATH}:child"
 CHILD_MOUNT = f"{PARENT_MOUNT}/child"
 
 
@@ -81,6 +83,12 @@ def _manifest_assets(target: str) -> dict[str, tuple[bool, bool]]:
         cast("str", a["mount_at"]): (bool(a["generated"]), bool(a["is_directory"]))
         for a in assets
     }
+
+
+def _manifest_asset_owners(target: str) -> set[str]:
+    """Return the labels of the bundles that own the assets of a manifest target."""
+    assets = cast("list[dict[str, dict[str, str]]]", _manifest(target)["assets"])
+    return {a["bundle"]["label"] for a in assets}
 
 
 @pytest.fixture(scope="module")
@@ -263,10 +271,12 @@ def test_aggregate_bundle_keeps_the_declared_bundle_order():
 def test_child_assets_follow_every_mount_of_the_child(target: str, prefix: str):
     """The mounted path of each asset type is <mount path>/api/<path relative
     to the package>, at each place where the child is mounted. The manifest
-    lists .rst/.md assets as assets, not as pages."""
+    lists .rst/.md assets as assets, not as pages. The child stays the owner
+    of each asset, also when the asset goes through the parent."""
     assert _manifest_assets(target) == {
         f"{prefix}/{path}": flags for path, flags in CHILD_ASSETS.items()
     }
+    assert _manifest_asset_owners(target) == {CHILD_LABEL}
 
 
 @pytest.mark.bazel_cached
