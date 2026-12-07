@@ -98,7 +98,7 @@ class BundleMetadata:
 
 
 class ResolvableSpec(Protocol):
-    """The fields that ``resolve_walk_dir`` reads.
+    """The fields that ``resolve_location`` reads.
 
     Why: ``MountSpec`` and ``AssetSpec`` both have these fields. With this
     Protocol, one function finds the location of mounts and of assets, so the
@@ -239,7 +239,7 @@ def load_mounts_manifest(manifest_path: str | Path) -> MountsManifest:
     )
 
 
-def resolve_walk_dir(
+def resolve_location(
     spec: ResolvableSpec,
     ws_root: Path | None,
     runfiles_dir: Path | None = None,
@@ -294,10 +294,10 @@ def resolve_asset_paths(
     A page uses this path to refer to the asset.
     A value in the table is the location of the file on disk.
     This location is different in a sandbox build and under ``bazel run``.
-    ``resolve_walk_dir`` finds the correct location for each type of build.
+    ``resolve_location`` finds the correct location for each type of build.
     """
     return {
-        asset.mount_at: resolve_walk_dir(asset, ws_root, runfiles_dir)
+        asset.mount_at: resolve_location(asset, ws_root, runfiles_dir)
         for asset in assets
     }
 
@@ -333,7 +333,7 @@ def resolve_source_files(
     mounts. The manifest's relative file names then identify only the Bazel
     artifacts declared by ``docs_bundle(srcs = [...])``.
     """
-    walk_dir = resolve_walk_dir(spec, ws_root, runfiles_dir)
+    walk_dir = resolve_location(spec, ws_root, runfiles_dir)
     resolved_files: list[Path] = []
     for relative_path in spec.files:
         source_file = walk_dir / relative_path

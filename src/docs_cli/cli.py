@@ -30,7 +30,7 @@ from sphinx_autobuild.__main__ import (
 )
 
 from src.docs_cli.lcov_summary import generate_summary
-from src.extensions.score_mounts._resolver import load_mounts_manifest, resolve_walk_dir
+from src.extensions.score_mounts._resolver import load_mounts_manifest, resolve_location
 from src.helper_lib import Environment, get_runfiles_dir, ws_root_in_git_root
 from src.helper_lib.config import DocsCliConfig
 
@@ -137,11 +137,11 @@ def mounted_watch_dirs(
         if spec.root_bundle:
             continue
         # A data-only bundle has no source directory. Passing its empty
-        # ``src_root`` to resolve_walk_dir would watch the workspace root,
+        # ``src_root`` to resolve_location would watch the workspace root,
         # which makes sphinx-autobuild observe unrelated files (including its
         # own output). Watch the generated data directories instead.
         if spec.src_root:
-            add_watch_dir(resolve_walk_dir(spec, ws_root, runfiles_dir))
+            add_watch_dir(resolve_location(spec, ws_root, runfiles_dir))
 
         for data_file in spec.data:
             if ws_root is not None and runfiles_dir is not None:

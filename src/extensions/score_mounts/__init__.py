@@ -59,8 +59,8 @@ from src.extensions.score_mounts._resolver import (
     find_asset,
     load_mounts_manifest,
     resolve_asset_paths,
+    resolve_location,
     resolve_source_files,
-    resolve_walk_dir,
 )
 from src.helper_lib import find_ws_root, get_runfiles_dir
 
@@ -300,7 +300,7 @@ def _resolve_source_mounts(
     for spec in manifest.mounts:
         if not spec.src_root or spec.files or spec.root_bundle:
             continue
-        walk_dir = resolve_walk_dir(spec, ws_root, runfiles_dir)
+        walk_dir = resolve_location(spec, ws_root, runfiles_dir)
         if not walk_dir.is_dir():
             raise ValueError(
                 "score_mounts: resolved mount dir does not exist: "
