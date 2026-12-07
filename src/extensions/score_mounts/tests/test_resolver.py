@@ -31,8 +31,8 @@ from src.extensions.score_mounts._resolver import (
     find_asset,
     load_mounts_manifest,
     resolve_asset_paths,
+    resolve_location,
     resolve_source_files,
-    resolve_walk_dir,
 )
 
 
@@ -142,6 +142,7 @@ def test_load_assets_in_manifest_order(tmp_path: Path) -> None:
                     "generated": False,
                     "external": False,
                     "is_directory": False,
+                    "bundle": {"label": "@@//extra:docs"},
                 },
                 {
                     "mount_at": "api/doxygen",
@@ -150,6 +151,7 @@ def test_load_assets_in_manifest_order(tmp_path: Path) -> None:
                     "generated": True,
                     "external": False,
                     "is_directory": True,
+                    "bundle": {"label": "@@//extra:docs"},
                 },
             ],
         },
@@ -163,6 +165,7 @@ def test_load_assets_in_manifest_order(tmp_path: Path) -> None:
             generated=False,
             external=False,
             is_directory=False,
+            bundle_label="@@//extra:docs",
         ),
         AssetSpec(
             mount_at="api/doxygen",
@@ -171,6 +174,7 @@ def test_load_assets_in_manifest_order(tmp_path: Path) -> None:
             generated=True,
             external=False,
             is_directory=True,
+            bundle_label="@@//extra:docs",
         ),
     ]
 
@@ -353,7 +357,7 @@ def test_external_mount_uses_execroot_path_in_sandbox(
         },
     )
     spec = load_mounts_manifest(manifest).mounts[0]
-    assert resolve_walk_dir(spec, None) == (
+    assert resolve_location(spec, None) == (
         tmp_path / "external" / "score_process_description+" / "docs_as_mount"
     )
 
@@ -379,7 +383,7 @@ def test_external_mount_uses_runfiles_root_under_bazel_run(tmp_path: Path) -> No
         },
     )
     spec = load_mounts_manifest(manifest).mounts[0]
-    assert resolve_walk_dir(
+    assert resolve_location(
         spec,
         tmp_path / "workspace",
         tmp_path,
@@ -409,7 +413,7 @@ def test_generated_source_mount_uses_bazel_bin_under_bazel_run(tmp_path: Path) -
     spec = load_mounts_manifest(manifest).mounts[0]
 
     assert (
-        resolve_walk_dir(
+        resolve_location(
             spec,
             tmp_path / "workspace",
             tmp_path / "workspace" / "docs.runfiles",
@@ -443,7 +447,7 @@ def test_generated_root_source_mount_uses_bazel_bin_under_bazel_run(
     spec = load_mounts_manifest(manifest).mounts[0]
 
     assert (
-        resolve_walk_dir(spec, tmp_path / "workspace")
+        resolve_location(spec, tmp_path / "workspace")
         == tmp_path / "workspace" / "bazel-bin"
     )
 
@@ -505,7 +509,7 @@ def test_generated_source_mount_uses_execroot_in_sandbox(
     )
     spec = load_mounts_manifest(manifest).mounts[0]
 
-    assert resolve_walk_dir(spec, None) == (
+    assert resolve_location(spec, None) == (
         tmp_path / "bazel-out" / "k8-fastbuild" / "bin" / "pkg" / "generated"
     )
 
@@ -529,6 +533,7 @@ def test_asset_paths_map_mounted_paths_to_real_locations(tmp_path: Path) -> None
                     "generated": False,
                     "external": False,
                     "is_directory": False,
+                    "bundle": {"label": "@@//extra:docs"},
                 },
                 {
                     "mount_at": "api/doxygen",
@@ -537,6 +542,7 @@ def test_asset_paths_map_mounted_paths_to_real_locations(tmp_path: Path) -> None
                     "generated": True,
                     "external": False,
                     "is_directory": True,
+                    "bundle": {"label": "@@//extra:docs"},
                 },
             ],
         },

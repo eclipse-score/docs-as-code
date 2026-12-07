@@ -190,6 +190,9 @@ class AssetSpec:
     The location fields are the same as in ``MountSpec``. Why: then the
     rules that find a mount in the Bazel sandbox and under ``bazel run``
     also apply to an asset.
+    ``bundle_label`` is the label of the bundle that mounts the asset itself,
+    for example ``@@//nested_bundles:child``. Only the pages of this bundle
+    can use the asset.
     """
 
     mount_at: str
@@ -198,6 +201,7 @@ class AssetSpec:
     generated: bool
     external: bool
     is_directory: bool
+    bundle_label: str
 
     @classmethod
     def from_manifest_entry(cls, entry: dict[str, object]) -> AssetSpec:
@@ -209,6 +213,9 @@ class AssetSpec:
             external=cast("bool", entry["external"]),
             generated=cast("bool", entry["generated"]),
             is_directory=cast("bool", entry["is_directory"]),
+            bundle_label=cast(
+                "str", cast("dict[str, object]", entry["bundle"])["label"]
+            ),
         )
 
 

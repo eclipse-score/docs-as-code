@@ -53,6 +53,7 @@ from sphinx.util import logging
 from sphinx_mounts.mounter import DocRoot
 
 from src.extensions.score_mounts._resolver import (
+    AssetSpec,
     BundleMetadata,
     MountsManifest,
     MountSpec,
