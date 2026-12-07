@@ -2998,7 +2998,7 @@
   {
     "name": "test_data_mounts__test_root_bundle_srcs_are_a_positive_allowlist",
     "file": "src/extensions/score_mounts/tests/test_data_mounts.py",
-    "line": "36",
+    "line": "40",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3012,7 +3012,7 @@
   {
     "name": "test_data_mounts__test_data_mount_documents_do_not_get_a_bundle",
     "file": "src/extensions/score_mounts/tests/test_data_mounts.py",
-    "line": "78",
+    "line": "82",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3026,7 +3026,7 @@
   {
     "name": "test_data_mounts__test_mounted_documents_get_their_declaring_bundle",
     "file": "src/extensions/score_mounts/tests/test_data_mounts.py",
-    "line": "116",
+    "line": "120",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3040,7 +3040,7 @@
   {
     "name": "test_data_mounts__test_root_bundle_source_is_not_a_runtime_mount_but_child_source_is",
     "file": "src/extensions/score_mounts/tests/test_data_mounts.py",
-    "line": "160",
+    "line": "164",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3054,7 +3054,7 @@
   {
     "name": "test_data_mounts__test_mount_entry_uses_canonical_directory_for_symlinked_bundle",
     "file": "src/extensions/score_mounts/tests/test_data_mounts.py",
-    "line": "197",
+    "line": "201",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3068,7 +3068,7 @@
   {
     "name": "test_data_mounts__test_canonical_mount_dir_in_tree_sandbox_bundle",
     "file": "src/extensions/score_mounts/tests/test_data_mounts.py",
-    "line": "228",
+    "line": "232",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3082,7 +3082,49 @@
   {
     "name": "test_data_mounts__test_canonical_mount_dir_empty_bundle_fallback",
     "file": "src/extensions/score_mounts/tests/test_data_mounts.py",
-    "line": "258",
+    "line": "262",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": "interface-test",
+    "DerivationTechnique": "explorative-testing",
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
+    "name": "test_data_mounts__test_nothing_to_resolve_does_not_look_for_runfiles[None]",
+    "file": "src/extensions/score_mounts/tests/test_data_mounts.py",
+    "line": "303",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": "interface-test",
+    "DerivationTechnique": "explorative-testing",
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
+    "name": "test_data_mounts__test_nothing_to_resolve_does_not_look_for_runfiles[manifest1]",
+    "file": "src/extensions/score_mounts/tests/test_data_mounts.py",
+    "line": "303",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": "interface-test",
+    "DerivationTechnique": "explorative-testing",
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
+    "name": "test_data_mounts__test_assets_without_mounts_get_an_asset_table",
+    "file": "src/extensions/score_mounts/tests/test_data_mounts.py",
+    "line": "327",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3192,20 +3234,6 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_relfn2path__test_asset_file_is_found_through_its_mounted_path[/concepts/child/api/logo.png-concepts/child/landing]",
-    "file": "src/extensions/score_mounts/tests/test_relfn2path.py",
-    "line": "116",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": "interface-test",
-    "DerivationTechnique": "explorative-testing",
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
     "name": "test_relfn2path__test_asset_file_is_found_through_its_mounted_path[api/logo.png-None]",
     "file": "src/extensions/score_mounts/tests/test_relfn2path.py",
     "line": "116",
@@ -3220,9 +3248,23 @@
     "FullyVerifies": null
   },
   {
+    "name": "test_relfn2path__test_path_from_the_root_of_the_site_keeps_the_sphinx_result",
+    "file": "src/extensions/score_mounts/tests/test_relfn2path.py",
+    "line": "142",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": "interface-test",
+    "DerivationTechnique": "explorative-testing",
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
     "name": "test_relfn2path__test_build_without_assets_keeps_the_sphinx_function",
     "file": "src/extensions/score_mounts/tests/test_relfn2path.py",
-    "line": "149",
+    "line": "164",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3236,7 +3278,7 @@
   {
     "name": "test_relfn2path__test_wrapper_is_on_the_class_only_during_the_build[None]",
     "file": "src/extensions/score_mounts/tests/test_relfn2path.py",
-    "line": "163",
+    "line": "178",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3250,7 +3292,7 @@
   {
     "name": "test_relfn2path__test_wrapper_is_on_the_class_only_during_the_build[exception1]",
     "file": "src/extensions/score_mounts/tests/test_relfn2path.py",
-    "line": "163",
+    "line": "178",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3264,7 +3306,7 @@
   {
     "name": "test_relfn2path__test_second_install_replaces_the_wrapper",
     "file": "src/extensions/score_mounts/tests/test_relfn2path.py",
-    "line": "184",
+    "line": "199",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3278,7 +3320,7 @@
   {
     "name": "test_relfn2path__test_remove_without_wrapper_does_nothing",
     "file": "src/extensions/score_mounts/tests/test_relfn2path.py",
-    "line": "203",
+    "line": "218",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3542,7 +3584,7 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_resolver__test_find_asset[/api/logo.svg-expected3]",
+    "name": "test_resolver__test_find_asset[/api/logo.svg-None]",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
     "line": "564",
     "result": "passed",
