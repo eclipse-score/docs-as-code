@@ -455,13 +455,19 @@ _FINDING_CLASSES = (
 # Mirrors the classification order in src/docs_cli/sarif_summary.py.
 _FINDING_CLASS_EXPLANATIONS = {
     "critical": "CodeQL security-severity of 9.0 or more",
-    "high": "MISRA mandatory, SARIF level error, security-severity 7.0 to 8.9, "
-    "or clang-tidy bugprone-, cert-, clang-analyzer-, concurrency- checks",
-    "medium": "MISRA required, SARIF level warning, security-severity 4.0 to 6.9, "
-    "clang-tidy cppcoreguidelines-, misc-, performance-, hicpp-, clang-diagnostic- "
-    "checks, or no classification available",
-    "low": "MISRA advisory, SARIF level note, security-severity below 4.0, "
-    "or clang-tidy modernize-, readability-, google-, portability- checks",
+    "high": (
+        "MISRA mandatory, SARIF level error, security-severity 7.0 to 8.9, "
+        "or clang-tidy bugprone-, cert-, clang-analyzer-, concurrency- checks"
+    ),
+    "medium": (
+        "MISRA required, SARIF level warning, security-severity 4.0 to 6.9, "
+        "clang-tidy cppcoreguidelines-, misc-, performance-, hicpp-, "
+        "clang-diagnostic- checks, or no classification available"
+    ),
+    "low": (
+        "MISRA advisory, SARIF level note, security-severity below 4.0, "
+        "or clang-tidy modernize-, readability-, google-, portability- checks"
+    ),
 }
 
 

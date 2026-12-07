@@ -118,7 +118,9 @@ The sources below are checked in order; the first one that applies decides.
      - ``warning``, or no level
      - ``note``, ``none``
 
-Only ``security-severity`` yields critical. A clang-tidy check of another family
+Only ``security-severity`` yields critical. A non-numeric ``security-severity``
+naming a class (e.g. ``high``) is taken as that class; any other value is
+ignored. A clang-tidy check of another family
 (e.g. ``llvm-``) falls through to the level. The clang-tidy and ruff mappings are
 preliminary: rules_lint reports every clang-tidy check as ``warning`` and every
 ruff rule as ``error``, so their level says nothing.

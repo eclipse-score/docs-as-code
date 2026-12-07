@@ -1,0 +1,90 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": { "driver": { "name": "ClangTidy" } },
+      "results": [
+        {
+          "ruleId": "bugprone-branch-clone",
+          "level": "warning",
+          "message": { "text": "repeated branch body" },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "reference_integration/modern_module/docs/components/component/implementation.cc"
+                },
+                "region": { "startLine": 1 }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "readability-braces-around-statements",
+          "level": "warning",
+          "message": { "text": "statement should be inside braces" },
+          "suppressions": [{ "kind": "inSource", "status": "accepted" }],
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "reference_integration/modern_module/docs/components/component/implementation.cc"
+                },
+                "region": { "startLine": 2 }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "bugprone-branch-clone",
+          "level": "warning",
+          "message": { "text": "repeated branch body" },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "reference_integration/modern_module/docs/components/unlinked_component/implementation.cc"
+                },
+                "region": { "startLine": 1 }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tool": {
+        "driver": {
+          "name": "CodeQL",
+          "semanticVersion": "2.21.4",
+          "rules": [
+            {
+              "id": "cpp/misra/function-declarations-shall-be-prototypes",
+              "properties": {
+                "tags": ["external/misra/obligation/required"]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "cpp/misra/function-declarations-shall-be-prototypes",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": { "text": "function declaration without prototype" },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "reference_integration/modern_module/docs/components/component/detail/support.cc"
+                },
+                "region": { "startLine": 1 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

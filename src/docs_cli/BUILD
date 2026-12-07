@@ -31,30 +31,23 @@ filegroup(
 )
 
 # Documentation binaries are declared in consumer packages. The library is a
-# runtime dependency of their CLI and contains the LCOV aggregation and writer.
+# runtime dependency of their CLI and contains the LCOV and SARIF aggregation
+# and writer.
 py_library(
     name = "lcov_summary_lib",
-    srcs = ["lcov_summary.py"],
+    srcs = [
+        "lcov_summary.py",
+        "sarif_summary.py",
+    ],
     visibility = ["//visibility:public"],
-)
-
-py_library(
-    name = "sarif_summary_lib",
-    srcs = ["sarif_summary.py"],
-    visibility = ["//visibility:public"],
-    deps = [":lcov_summary_lib"],
-)
-
-score_pytest(
-    name = "sarif_summary_test",
-    srcs = ["sarif_summary_test.py"],
-    pytest_config = "//:pyproject.toml",
-    deps = [":sarif_summary_lib"],
 )
 
 score_pytest(
     name = "lcov_summary_test",
-    srcs = ["lcov_summary_test.py"],
+    srcs = [
+        "lcov_summary_test.py",
+        "sarif_summary_test.py",
+    ],
     data = glob(["fixtures/*.info"]),
     pytest_config = "//:pyproject.toml",
     deps = [":lcov_summary_lib"],
@@ -69,7 +62,6 @@ score_pytest(
     pytest_config = "//:pyproject.toml",
     deps = all_requirements + [
         ":lcov_summary_lib",
-        ":sarif_summary_lib",
         "//src/extensions/score_mounts",
         "//src/helper_lib",
     ],
@@ -87,7 +79,6 @@ score_pytest(
     pytest_config = "//:pyproject.toml",
     deps = all_requirements + [
         ":lcov_summary_lib",
-        ":sarif_summary_lib",
         "//src/extensions/score_mounts",
         "//src/helper_lib",
     ],

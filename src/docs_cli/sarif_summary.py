@@ -83,7 +83,13 @@ _CLANG_TIDY_CHECK = re.compile(r"\[([\w.-]+)(?:,[\w.,-]*)?\]\s*$")
 _RUFF_CODE = re.compile(r"^([A-Z]+\d+)\b")
 
 
-def _security_class(score: float) -> str:
+def _security_class(value: object) -> str | None:
+    """Class of a ``security-severity``: a CVSS-like score or a class name, else None."""
+    try:
+        score = float(str(value))
+    except ValueError:
+        name = str(value).strip().lower()
+        return name if name in CLASSES else None
     if score >= 9.0:
         return "critical"
     if score >= 7.0:
@@ -108,8 +114,9 @@ def _longest_prefix(value: str, mapping: dict[str, str], separator: str) -> str 
 def classify(result: dict[str, Any], rule: dict[str, Any], tool_name: str = "") -> str:
     """Map a SARIF result to critical/high/medium/low, most specific source first."""
     properties = rule.get("properties", {})
-    if "security-severity" in properties:
-        return _security_class(float(properties["security-severity"]))
+    security = _security_class(properties.get("security-severity"))
+    if security:
+        return security
     for tag in properties.get("tags", []):
         if tag.startswith("external/misra/obligation/"):
             obligation = tag.rsplit("/", 1)[-1]

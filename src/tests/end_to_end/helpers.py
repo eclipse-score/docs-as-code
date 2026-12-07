@@ -59,7 +59,20 @@ def staged_coverage_report(source: Path) -> Iterator[Path]:
     The docs CLI reads the report from the root of the workspace it runs in,
     so the fixture is staged in the workspace it belongs to.
     """
-    report = workspace_root(source) / "coverage-report/coverage_report.dat"
+    with _staged_report(source, "coverage-report/coverage_report.dat") as report:
+        yield report
+
+
+@contextmanager
+def staged_static_analysis_report(source: Path) -> Iterator[Path]:
+    """Stage a SARIF fixture like ``staged_coverage_report`` stages LCOV."""
+    with _staged_report(source, f"static-analysis-report/{source.name}") as report:
+        yield report
+
+
+@contextmanager
+def _staged_report(source: Path, relative: str) -> Iterator[Path]:
+    report = workspace_root(source) / relative
     saved = report.read_bytes() if report.exists() else None
     directory_existed = report.parent.exists()
     report.parent.mkdir(exist_ok=True)

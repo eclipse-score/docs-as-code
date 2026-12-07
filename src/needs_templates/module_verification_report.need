@@ -263,7 +263,6 @@ by its source files and classified as critical, high, medium or low.
    :title: {{ component_title }}
 
 .. dropdown:: Show most critical rules table
-   :animate: fade-in
 
    .. score-static-analysis-report:: {{ component_id }}
       :rules:
