@@ -22,7 +22,7 @@ from score_sphinx_needs_templates import verification_overview as overview
 from sphinx.testing.util import SphinxTestApp
 
 _PROPS: dict[str, Any] = {
-    "partially_verifies": ["tool_req__docs_verification_overview"],
+    "partially_verifies": [],
     "test_type": "interface-test",
 }
 

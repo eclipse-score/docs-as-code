@@ -978,29 +978,6 @@ is described in the platform.
   * allow links to covered artifacts via ``covers``
   * allow links to backing documents or work products via ``evidence`` and ``realizes``
 
-.. tool_req:: Provide a feature-level verification overview
-  :id: tool_req__docs_verification_overview
-  :tags: Verification Evidence
-  :implemented: YES
-  :version: 1
-  :satisfies: gd_req__verification_reporting[version==1]
-  :parent_covered: NO: the overview condenses the verification reports, it is not a report itself.
-
-  Docs-as-Code shall provide a table with one row per Feature, limited to an
-  explicitly configured ``report_version`` (all requirements if none is set),
-  showing:
-
-  * the modules including the Feature's components, with their maturity
-  * the number of components belonging to the Feature
-  * status and test coverage of the Feature's own requirements
-  * status and test coverage of the component requirements of those components,
-    counted like the module verification reports
-  * line and branch coverage of those components
-  * the verification work products found per component
-
-  Feature and module names shall link to the platform and module verification
-  report for that ``report_version``, if exactly one exists.
-
 🧪 Tool Verification Reports
 ############################
 

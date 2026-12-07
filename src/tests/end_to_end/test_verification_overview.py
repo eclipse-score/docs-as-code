@@ -43,7 +43,7 @@ def _rows(page: str) -> list[str]:
 
 @pytest.mark.bazel_slow
 @add_test_properties(
-    fully_verifies=["tool_req__docs_verification_overview"],
+    partially_verifies=[],
     test_type="interface-test",
     derivation_technique="requirements-analysis",
 )
