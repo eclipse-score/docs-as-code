@@ -140,6 +140,13 @@ COVERAGE = {
         "branches": {"total": 40, "percent": 50},
     }
 }
+WORKPRODUCTS = (
+    "wp__requirements_inspect",
+    "wp__sw_arch_verification",
+    "wp__sw_implementation_inspection",
+    "wp__sw_component_dfa",
+    "wp__sw_component_fmea",
+)
 
 
 @add_test_properties(**_PROPS, derivation_technique="requirements-analysis")
@@ -147,7 +154,7 @@ def test_feature_row_sums_feature_and_component_figures(
     platform: dict[str, FakeNeed],
 ) -> None:
     """Version-qualified links count; requirements after ``report_version`` do not."""
-    overview_ = overview.collect_feature_rows(platform, COVERAGE, "v1.0")
+    overview_ = overview.collect_feature_rows(platform, COVERAGE, "v1.0", WORKPRODUCTS)
 
     assert overview_.report is platform["doc__platform_report"]
     assert overview_.warnings == []
@@ -171,7 +178,7 @@ def test_feature_without_requirement_in_scope_is_left_out(
     for req_id in ("feat_req__a_1", "feat_req__a_2"):
         platform[req_id]["valid_from"] = "v2.0.0"
 
-    rows = overview.collect_feature_rows(platform, COVERAGE, "v1.0").rows
+    rows = overview.collect_feature_rows(platform, COVERAGE, "v1.0", WORKPRODUCTS).rows
 
     assert rows == []
 
@@ -181,7 +188,7 @@ def test_without_report_version_every_requirement_counts(
     platform: dict[str, FakeNeed],
 ) -> None:
     """Unscoped, later requirements count and a scoped report is not linked."""
-    overview_ = overview.collect_feature_rows(platform, COVERAGE, None)
+    overview_ = overview.collect_feature_rows(platform, COVERAGE, None, WORKPRODUCTS)
 
     [row] = overview_.rows
     assert (row.feat_status.valid, row.feat_status.invalid) == (2, 1)
@@ -203,7 +210,7 @@ def test_reports_are_linked_only_for_exactly_one_match(
         docname="platform_report_2",
     )
 
-    overview_ = overview.collect_feature_rows(platform, COVERAGE, "v1.0")
+    overview_ = overview.collect_feature_rows(platform, COVERAGE, "v1.0", WORKPRODUCTS)
 
     assert overview_.report is None
     assert overview_.rows[0].modules == {"mod__m": ("Module M", "preview", None)}
@@ -228,7 +235,7 @@ def test_modules_with_the_same_title_are_both_listed(
         includes=["comp__a"],
     )
 
-    [row] = overview.collect_feature_rows(platform, COVERAGE, "v1.0").rows
+    [row] = overview.collect_feature_rows(platform, COVERAGE, "v1.0", WORKPRODUCTS).rows
 
     assert row.modules == {
         "mod__m": ("Module M", "preview", platform["mod_vrep__m"]),
@@ -277,7 +284,7 @@ def test_rendered_table_has_one_cell_per_header(
 ) -> None:
     """Every row of the list-table has a cell per header, the total row last."""
     rst = overview.render_overview(
-        overview.collect_feature_rows(platform, COVERAGE, "v1.0")
+        overview.collect_feature_rows(platform, COVERAGE, "v1.0", WORKPRODUCTS)
     )
 
     rows = rst.split("\n   * - ")[1:]

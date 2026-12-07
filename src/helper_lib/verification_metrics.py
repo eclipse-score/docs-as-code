@@ -18,6 +18,7 @@ These helpers are used by:
 - sphinx_filters.py for on-the-fly filtering in needpie directives
 """
 
+from collections.abc import Mapping
 from typing import Any
 
 from sphinx_needs.need_item import NeedItem
@@ -26,9 +27,9 @@ from sphinx_needs.need_item import NeedItem
 _REQUIREMENT_TYPES = {"requirements": "comp_req", "feature_requirements": "feat_req"}
 
 
-def _link_targets(need: NeedItem, field: str) -> list[str]:
+def link_targets(need: NeedItem | Mapping[str, Any], field: str) -> list[str]:
     """Link targets without a condition such as ``[version==1]``."""
-    value = need.get(field, [])
+    value: Any = need.get(field) or []
     if isinstance(value, str):
         value = [value]
     return [str(link).split("[", 1)[0] for link in value]
@@ -50,13 +51,13 @@ def is_need_in_component(need: NeedItem, component_id: str, category: str) -> bo
 
     if category in _REQUIREMENT_TYPES:
         return need_type == _REQUIREMENT_TYPES[category] and component_id in (
-            _link_targets(need, "satisfied_by")
+            link_targets(need, "satisfied_by")
         )
 
     # architecture
     if need_type not in ("comp_arc_sta", "comp_arc_dyn"):
         return False
-    return component_id in _link_targets(need, "belongs_to")
+    return component_id in link_targets(need, "belongs_to")
 
 
 def _in_scope(

@@ -40,6 +40,7 @@ from sphinx_needs.need_item import NeedItem
 from src.helper_lib.verification_metrics import (
     count_coverage_filtered,
     count_status_filtered,
+    link_targets,
 )
 
 logger = logging.getLogger(__name__)
@@ -47,14 +48,6 @@ logger = logging.getLogger(__name__)
 # NeedItem is no Mapping, but the shared helpers only use ``need[...]``/``get``.
 Need = Mapping[str, Any]
 
-# Same list as ``component_workproducts`` in module_verification_report.need.
-WORKPRODUCTS = (
-    "wp__requirements_inspect",
-    "wp__sw_arch_verification",
-    "wp__sw_implementation_inspection",
-    "wp__sw_component_dfa",
-    "wp__sw_component_fmea",
-)
 SAFETY_CLASSES = ("ASIL_B", "QM")
 VERIFIES_LINKS = ("fully_verifies", "partially_verifies")
 
@@ -75,23 +68,6 @@ HEADERS = (
     "Branch coverage",
     "Work products",
 )
-
-_STYLE = """<style>
-table.score-verification-overview { font-size: 0.85em; }
-table.score-verification-overview td { vertical-align: middle; min-width: 5em; }
-table.score-verification-overview tbody tr:last-child {
-    border-top: 2px solid var(--pst-color-border);
-}
-.score-vo-bar {
-    display: flex; width: 100%; min-width: 7em; height: 0.8em;
-    border-radius: 3px; overflow: hidden; background: #e0e0e0;
-}
-.score-vo-caption { font-size: 0.85em; white-space: nowrap; }
-.score-vo-dot {
-    display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.35em;
-    border-radius: 50%; vertical-align: -0.05em;
-}
-</style>"""
 
 
 @dataclass
@@ -187,18 +163,6 @@ class FeatureRow:
         return self
 
 
-def _base(link: Any) -> str:
-    """Strip a link condition such as ``[version==1]``."""
-    return str(link).split("[", 1)[0]
-
-
-def _targets(need: Need, link: str) -> list[str]:
-    value = need.get(link)
-    if not value:
-        return []
-    return [_base(value)] if isinstance(value, str) else [_base(v) for v in value]
-
-
 class _Verified(Mapping[str, Any]):
     """A requirement whose ``*_verifies_back`` fields come from the tests' links."""
 
@@ -246,7 +210,7 @@ class _Index:
         )
         for need in needs.values():
             for link in VERIFIES_LINKS:
-                for target in _targets(need, link):
+                for target in link_targets(need, link):
                     verifiers[target][f"{link}_back"].append(str(need["id"]))
         index = cls()
         for need in needs.values():
@@ -264,7 +228,7 @@ class _Index:
                 "mod": ("includes", index.modules_of),
                 "mod_ver_report": ("belongs_to", index.reports_of),
             }.get(kind, ("", {}))
-            for target in dict.fromkeys(_targets(need, link)):
+            for target in dict.fromkeys(link_targets(need, link)):
                 targets[target].append(need)
         return index
 
@@ -331,6 +295,7 @@ def _add_component(
     component: Need,
     scope: str | None,
     summary: Mapping[str, Any],
+    workproducts: Sequence[str],
 ) -> None:
     """Add one component, counted like its section in the module report."""
     from . import workproduct_document_matches
@@ -356,13 +321,13 @@ def _add_component(
     row.branches.add(summary.get("branches", {}))
     # Same slug as module_verification_report.need for documents without owner.
     slug = str(component["title"]).replace("_", "").replace(" ", "").lower()
-    row.workproducts_expected += len(WORKPRODUCTS)
+    row.workproducts_expected += len(workproducts)
     row.workproducts_found += sum(
         any(
             workproduct_document_matches(doc, wp, component_id, slug)
             for doc in index.documents
         )
-        for wp in WORKPRODUCTS
+        for wp in workproducts
     )
 
 
@@ -370,6 +335,7 @@ def collect_feature_rows(
     needs: Mapping[str, Need],
     coverage: Mapping[str, Mapping[str, Any]],
     scope: str | None,
+    workproducts: Sequence[str],
 ) -> Overview:
     """Summarise every Feature with a requirement in ``scope`` (all if ``None``).
 
@@ -426,7 +392,12 @@ def collect_feature_rows(
             reqs = cast(list[NeedItem], index.reqs_of[component_id])
             if any_req_in_report_version(reqs, scope):
                 _add_component(
-                    row, index, component, scope, coverage.get(component_id, {})
+                    row,
+                    index,
+                    component,
+                    scope,
+                    coverage.get(component_id, {}),
+                    workproducts,
                 )
         rows.append(row)
     return Overview(sorted(rows, key=lambda r: r.title.lower()), report, warnings)
@@ -557,7 +528,7 @@ def _cell_lines(content: str | None, first: bool) -> list[str]:
 
 
 def render_overview(overview: Overview) -> str:
-    """The overview as RST: a style block and one ``list-table``."""
+    """The overview as one ``list-table``; the template styles it."""
     table_rows: list[list[str | None]] = [list(HEADERS)]
     total = FeatureRow(title="All features")
     for row in overview.rows:
@@ -567,9 +538,7 @@ def render_overview(overview: Overview) -> str:
     table_rows.append(
         [*_text_cells(total, f"**{total.title}**", total=True), *_html_cells(total)]
     )
-    lines = ["", ".. raw:: html", ""]
-    lines += [f"   {line}" for line in _STYLE.splitlines()]
-    lines += [
+    lines = [
         "",
         ".. list-table::",
         "   :header-rows: 1",
@@ -587,9 +556,12 @@ def overview_table(
     coverage: Mapping[str, Mapping[str, Any]],
     report_version: str | None,
     docname: str | None,
+    workproducts: Sequence[str],
 ) -> str:
     """The rendered overview; report selection problems go to the build log."""
-    overview = collect_feature_rows(needs, coverage, report_version or None)
+    overview = collect_feature_rows(
+        needs, coverage, report_version or None, workproducts
+    )
     # Not a warning: -W would fail every build on one module's report metadata.
     for warning in overview.warnings:
         logger.info(f"verification overview: {warning}", location=docname)

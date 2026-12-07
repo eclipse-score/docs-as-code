@@ -23,6 +23,7 @@ from sphinx_needs.need_item import NeedItem
 from src.extensions.score_coverage import read_coverage_summaries
 from src.extensions.score_mounts import get_document_bundle
 from src.helper_lib import config_setdefault
+from src.helper_lib.verification_metrics import link_targets
 
 from . import report_charts, verification_overview
 
@@ -496,25 +497,31 @@ def workproduct_document_matches(
     """The document filter of ``_WorkproductRows`` for code outside needtables."""
     if doc.get("type") != "document":
         return False
-    realizes: list[Any] = doc.get("realizes") or []
-    if wp_id not in [_base_need_id(str(r)) for r in realizes]:
+    if wp_id not in link_targets(doc, "realizes"):
         return False
-    belongs_to: list[Any] = doc.get("belongs_to") or []
-    owners = [_base_need_id(str(b)) for b in belongs_to]
+    owners = link_targets(doc, "belongs_to")
     if owners:
         return owner_id in owners
     return slug_norm in str(doc["id"]).replace("_", "").lower()
 
 
 class _VerificationOverviewTable:
-    """``verification_overview_table(report_version, docname)`` for the template."""
+    """``verification_overview_table(report_version, docname, workproducts)``.
 
-    def __call__(self, report_version: str | None, docname: str | None) -> str:
+    ``workproducts`` are ``[wp_id, label]`` pairs like for ``workproduct_rows``.
+    """
+
+    def __call__(
+        self,
+        report_version: str | None,
+        docname: str | None,
+        workproducts: list[list[str]],
+    ) -> str:
         coverage = read_coverage_summaries(_application) if _application else {}
         # NeedItem is no Mapping, but the overview only uses ``need[...]``/``get``.
         needs = cast(Mapping[str, Mapping[str, Any]], _get_available_needs())
         return verification_overview.overview_table(
-            needs, coverage, report_version, docname
+            needs, coverage, report_version, docname, [wp for wp, _ in workproducts]
         )
 
 
