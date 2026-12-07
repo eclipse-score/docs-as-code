@@ -42,11 +42,11 @@
     }
   },
   "tests": {
-    "total": 580,
+    "total": 584,
     "linked_to_requirements": 80,
-    "linked_to_requirements_pct": 13.793103448275861,
+    "linked_to_requirements_pct": 13.698630136986301,
     "by_level": {
-      "unit": 505,
+      "unit": 509,
       "component": 0,
       "feature": 75,
       "platform": 0
