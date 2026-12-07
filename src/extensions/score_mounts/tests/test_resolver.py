@@ -577,8 +577,8 @@ _ASSET_PATHS = {
             "api/doxygen/files/page.html",
             Path("/ws/bazel-bin/pkg/doxygen/files/page.html"),
         ),
-        # A path that starts with "/" starts at the root of the site.
-        ("/api/logo.svg", Path("/ws/pkg/logo.svg")),
+        # A path that starts with "/" is not an asset path.
+        ("/api/logo.svg", None),
         # The function removes "x/../" before it looks for the path.
         ("api/x/../logo.svg", Path("/ws/pkg/logo.svg")),
         # No asset agrees with these paths. Sphinx uses its own result.

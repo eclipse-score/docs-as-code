@@ -316,10 +316,12 @@ def find_asset(asset_paths: Mapping[str, Path], mounted_path: str) -> Path | Non
     The mounted path can also be in an asset folder,
     for example ``api/doxygen/files/page.html``.
     For this path, the function adds ``files/page.html`` to the location of the folder.
-    A mounted path that starts with ``/`` starts at the root of the site.
     If no asset agrees with the mounted path, the function gives ``None``.
+    A path that starts with ``/`` never agrees with an asset. Why: this path
+    is correct only at one mount location, and an asset path must work at
+    each mount location.
     """
-    path = PurePosixPath(posixpath.normpath(mounted_path.lstrip("/")))
+    path = PurePosixPath(posixpath.normpath(mounted_path))
     # Look for the full path first. Then look for each folder above it,
     # the deepest folder first.
     for candidate in (path, *path.parents):

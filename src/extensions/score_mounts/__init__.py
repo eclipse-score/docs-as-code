@@ -480,20 +480,28 @@ def _on_config_inited(app: Sphinx, config: Config) -> None:
     mounts, gives no ``config.mounts``.
     """
     manifest = _read_manifest(config)
-    ws_root = find_ws_root()
-    runfiles_dir = get_runfiles_dir() if ws_root is not None else None
-    # Make the asset table before the early return below. Why: a site can
-    # have assets and no mounts, and its pages must also find the assets.
-    table = resolve_asset_paths(
-        manifest.assets if manifest else [], ws_root, runfiles_dir
-    )
     # Keep the input and the runtime index mapping on the app for
     # ``env-updated``, which is where Sphinx exposes the documents it actually
     # discovered.
     _set_runtime_attribute(app, "_score_mounts_manifest", manifest)
     _set_runtime_attribute(app, "_score_mount_runtime_specs", ())
-    _set_runtime_attribute(app, "_score_asset_paths", table)
-    if manifest is None or not manifest.mounts:
+    _set_runtime_attribute(app, "_score_asset_paths", {})
+    # Find the runfiles only when the manifest has mounts or assets.
+    # Why: get_runfiles_dir stops Sphinx when it finds no runfiles folder.
+    if manifest is None or not (manifest.mounts or manifest.assets):
+        return
+
+    ws_root = find_ws_root()
+    runfiles_dir = get_runfiles_dir() if ws_root is not None else None
+    # Make the asset table before the return for a site without mounts.
+    # Why: a site can have assets and no mounts, and its pages must also
+    # find the assets.
+    _set_runtime_attribute(
+        app,
+        "_score_asset_paths",
+        resolve_asset_paths(manifest.assets, ws_root, runfiles_dir),
+    )
+    if not manifest.mounts:
         return
 
     # In every context sphinx_mounts reads the bundle's original files (no copy

@@ -123,8 +123,6 @@ def test_sphinx_result_stays_when_no_asset_file_is_found(
     [
         # A path from the folder of the page.
         ("api/logo.png", DOCNAME),
-        # A path from the root of the site.
-        ("/concepts/child/api/logo.png", DOCNAME),
         # No docname: the wrapper uses the page that Sphinx reads now.
         ("api/logo.png", None),
     ],
@@ -139,6 +137,23 @@ def test_asset_file_is_found_through_its_mounted_path(
         os.path.relpath(asset, env.srcdir),
         str(asset),
     )
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_path_from_the_root_of_the_site_keeps_the_sphinx_result(
+    tmp_path: Path,
+) -> None:
+    """A path that starts with "/" does not find the asset at the same mounted path."""
+    env, table, _ = _env(tmp_path)
+    filename = "/concepts/child/api/logo.png"
+
+    assert _make_asset_lookup(_SPHINX_RELFN2PATH, table)(
+        env, filename, DOCNAME
+    ) == _SPHINX_RELFN2PATH(env, filename, DOCNAME)
 
 
 def _app(asset_paths: dict[str, Path]) -> Sphinx:
