@@ -890,7 +890,7 @@
   {
     "name": "test_source_code_link_integration__test_source_link_integration_ok[reports]",
     "file": "src/extensions/score_source_code_linker/tests/test_source_code_link_integration.py",
-    "line": 554,
+    "line": 555,
     "need": "tool_req__docs_test_link_testcase",
     "verify_type": "partially",
     "result": "passed",
@@ -902,7 +902,7 @@
   {
     "name": "test_source_code_link_integration__test_source_link_integration_ok[reports]",
     "file": "src/extensions/score_source_code_linker/tests/test_source_code_link_integration.py",
-    "line": 554,
+    "line": 555,
     "need": "potential_tool_malfunction__docs_as_code__m8",
     "verify_type": "fully",
     "result": "passed",
@@ -914,7 +914,7 @@
   {
     "name": "test_source_code_link_integration__test_source_link_integration_ok[reports]",
     "file": "src/extensions/score_source_code_linker/tests/test_source_code_link_integration.py",
-    "line": 554,
+    "line": 555,
     "need": "potential_tool_malfunction__docs_as_code__m9",
     "verify_type": "fully",
     "result": "passed",
@@ -926,7 +926,7 @@
   {
     "name": "test_source_code_link_integration__test_source_link_integration_ok[cache]",
     "file": "src/extensions/score_source_code_linker/tests/test_source_code_link_integration.py",
-    "line": 554,
+    "line": 555,
     "need": "tool_req__docs_test_link_testcase",
     "verify_type": "partially",
     "result": "passed",
@@ -938,7 +938,7 @@
   {
     "name": "test_source_code_link_integration__test_source_link_integration_ok[cache]",
     "file": "src/extensions/score_source_code_linker/tests/test_source_code_link_integration.py",
-    "line": 554,
+    "line": 555,
     "need": "potential_tool_malfunction__docs_as_code__m8",
     "verify_type": "fully",
     "result": "passed",
@@ -950,7 +950,7 @@
   {
     "name": "test_source_code_link_integration__test_source_link_integration_ok[cache]",
     "file": "src/extensions/score_source_code_linker/tests/test_source_code_link_integration.py",
-    "line": 554,
+    "line": 555,
     "need": "potential_tool_malfunction__docs_as_code__m9",
     "verify_type": "fully",
     "result": "passed",
@@ -1010,7 +1010,7 @@
   {
     "name": "test_traceability_metrics__test_get_need_types_by_tags_returns_matching_directives_only",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 28,
+    "line": 29,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1022,7 +1022,7 @@
   {
     "name": "test_traceability_metrics__test_get_need_types_by_tags_returns_empty_on_non_match",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 89,
+    "line": 90,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1034,7 +1034,7 @@
   {
     "name": "test_traceability_metrics__test_is_non_empty_string_and_non_string_behavior[  -False]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 118,
+    "line": 119,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1046,7 +1046,7 @@
   {
     "name": "test_traceability_metrics__test_is_non_empty_string_and_non_string_behavior[text-True]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 118,
+    "line": 119,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1058,7 +1058,7 @@
   {
     "name": "test_traceability_metrics__test_is_non_empty_string_and_non_string_behavior[value2-False]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 118,
+    "line": 119,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1070,7 +1070,7 @@
   {
     "name": "test_traceability_metrics__test_is_non_empty_string_and_non_string_behavior[value3-True]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 118,
+    "line": 119,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1082,7 +1082,7 @@
   {
     "name": "test_traceability_metrics__test_is_non_empty_string_and_non_string_behavior[0-False]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 118,
+    "line": 119,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1094,7 +1094,7 @@
   {
     "name": "test_traceability_metrics__test_is_non_empty_string_and_non_string_behavior[1-True]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 118,
+    "line": 119,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1106,7 +1106,7 @@
   {
     "name": "test_traceability_metrics__test_is_non_empty_string_and_non_string_behavior[None-False]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 118,
+    "line": 119,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1118,7 +1118,7 @@
   {
     "name": "test_traceability_metrics__test_safe_percent_zero[3-0-100.0]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 143,
+    "line": 144,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1130,7 +1130,7 @@
   {
     "name": "test_traceability_metrics__test_safe_percent_zero[1-4-25.0]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 143,
+    "line": 144,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1142,7 +1142,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_requirement_metrics_counts_links_and_missing_ids",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 157,
+    "line": 158,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1154,7 +1154,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_requirement_metrics_counts_links_and_missing_ids",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 157,
+    "line": 158,
     "need": "potential_tool_malfunction__docs_as_code__m3",
     "verify_type": "partially",
     "result": "passed",
@@ -1166,7 +1166,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_requirement_metrics_non_fully_linked",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 186,
+    "line": 187,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1178,7 +1178,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_requirement_metrics_non_fully_linked_2",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 212,
+    "line": 213,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1190,7 +1190,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_test_metrics_counts_linked_tests_and_broken_refs",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 238,
+    "line": 239,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1202,7 +1202,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_test_metrics_counts_linked_tests_and_broken_refs",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 238,
+    "line": 239,
     "need": "potential_tool_malfunction__docs_as_code__m3",
     "verify_type": "partially",
     "result": "passed",
@@ -1214,7 +1214,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_full_need_metrics_optional_external_feature_scope[False-None-1-1]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 274,
+    "line": 275,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1226,7 +1226,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_full_need_metrics_optional_external_feature_scope[True-None-6-2]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 274,
+    "line": 275,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1238,7 +1238,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_full_need_metrics_optional_external_feature_scope[True-feature_ids2-6-2]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 274,
+    "line": 275,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1250,7 +1250,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_full_need_metrics_optional_external_feature_scope[False-feature_ids3-1-1]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 274,
+    "line": 275,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1262,7 +1262,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_full_need_metrics_optional_external_feature_scope[True-feature_ids4-4-1]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 274,
+    "line": 275,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1274,7 +1274,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_full_need_metrics_optional_external_feature_scope[True-feature_ids5-5-1]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 274,
+    "line": 275,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
@@ -1286,7 +1286,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_full_need_metrics_optional_external_feature_scope[True-feature_ids6-1-1]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": 274,
+    "line": 275,
     "need": "tool_req__docs_test_linkage_metrics",
     "verify_type": "partially",
     "result": "passed",
