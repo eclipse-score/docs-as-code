@@ -54,9 +54,10 @@ class _FakeEnv:
 
 
 def _env(tmp_path: Path) -> tuple[BuildEnvironment, dict[str, Path], Path]:
-    """Make a fake env, an asset table with one existing asset and one missing
-    asset, and a file next to the page. Give the env, the table and the
-    existing asset file."""
+    """Make a fake env, a file next to the page and an asset table. The table
+    has an existing asset, a missing asset and an asset with the same path as
+    the file next to the page. Give the env, the table and the existing asset
+    file."""
     asset = tmp_path / "bazel-bin" / "pkg" / "logo.png"
     asset.parent.mkdir(parents=True)
     asset.write_bytes(b"png")
@@ -65,6 +66,8 @@ def _env(tmp_path: Path) -> tuple[BuildEnvironment, dict[str, Path], Path]:
     next_to_page.write_bytes(b"png")
     (tmp_path / "src").mkdir()
     table = {
+        # An asset with the same path as the file next to the page.
+        "concepts/child/local.png": asset,
         "concepts/child/api/logo.png": asset,
         "concepts/child/api/gone.png": tmp_path / "bazel-bin" / "pkg" / "gone.png",
     }
