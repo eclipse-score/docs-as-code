@@ -87,7 +87,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup Bazel with shared caching
-        uses: eclipse-score/cicd-actions/setup-bazel-cache@cache
+        uses: eclipse-score/cicd-actions/setup-bazel-cache@d8f1ca7808fe21b755ef3277d3581a1d57dec15f # setup-bazel-cache/v0.2.0
         with:
           # Matrix jobs need separate disk-cache archives because GitHub Actions
           # cannot merge archives written concurrently under one cache key.

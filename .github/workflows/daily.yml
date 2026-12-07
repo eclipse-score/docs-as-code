@@ -38,4 +38,7 @@ on:
 
 jobs:
   maintenance:
-    uses: eclipse-score/cicd-workflows/.github/workflows/daily.yml@cache
+    uses: eclipse-score/cicd-workflows/.github/workflows/daily.yml@200f97be787848974e55d1f4ef5615efbaa97ff8 # daily/v0.0.0
+    with:
+      # link_check.yml already runs the same check weekly and owns its issue.
+      skip-docs-link-check: true
