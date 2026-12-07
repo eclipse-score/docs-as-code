@@ -39,15 +39,15 @@ The extension provides:
   stacked horizontal bars on a shared axis, with counts in the segments and
   the total on the right (`:labels:` and `:colors:` are required, one per
   segment; the labels go into the image's alt text);
-* the `score-verification-overview` directive: a table with one row per Feature
-  with a requirement in the `:report_version:` scope (every Feature without the
-  option), showing
+* the `verification_overview` post-template for a `document` Need: a table
+  with one row per Feature with a requirement in the Need's `report_version`
+  scope (every Feature without it), showing
   the involved modules, the number of components, status and test coverage of
   the feature and component requirements, line and branch coverage, and the
-  verification work products found; component figures are counted with the
+  verification work products found; requirements are counted with the
   same helpers as the module verification report charts; Feature and module
   names link to the platform and module verification report whose
-  `report_version` or `applies_to_module_version` equals `:report_version:`
+  `report_version` or `applies_to_module_version` equals the `report_version`
   (only if exactly one matches, otherwise the build log names the candidates);
 * support for graph-driven `post_template`s that are rendered after parallel
   Need collection has been merged;

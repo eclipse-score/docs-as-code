@@ -20,4 +20,11 @@
 Verification Overview
 =====================
 
-.. score-verification-overview::
+.. document:: Verification Overview
+   :id: doc__scenario_verification_overview
+   :post_template: verification_overview
+   :status: valid
+   :safety: QM
+   :security: NO
+   :realizes: wp__verification_platform_ver_report
+   :version: 1

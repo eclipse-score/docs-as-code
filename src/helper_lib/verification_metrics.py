@@ -22,35 +22,41 @@ from typing import Any
 
 from sphinx_needs.need_item import NeedItem
 
+# Requirement categories and the Need type counted for each.
+_REQUIREMENT_TYPES = {"requirements": "comp_req", "feature_requirements": "feat_req"}
+
+
+def _link_targets(need: NeedItem, field: str) -> list[str]:
+    """Link targets without a condition such as ``[version==1]``."""
+    value = need.get(field, [])
+    if isinstance(value, str):
+        value = [value]
+    return [str(link).split("[", 1)[0] for link in value]
+
 
 def is_need_in_component(need: NeedItem, component_id: str, category: str) -> bool:
     """Check if a need belongs to a component for a given category.
 
     Args:
         need: The need item to check.
-        component_id: The component ID (e.g., "comp__my_component").
-        category: Either "requirements" or "architecture".
+        component_id: The component ID (e.g., "comp__my_component"), or the
+            Feature ID for ``feature_requirements``.
+        category: "requirements", "feature_requirements" or "architecture".
 
     Returns:
         True if the need belongs to the component for that category.
     """
     need_type = str(need.get("type", ""))
 
-    if category == "requirements":
-        if need_type != "comp_req":
-            return False
-        sat_by = need.get("satisfied_by", [])
-        if isinstance(sat_by, str):
-            sat_by = [sat_by]
-        return component_id in sat_by
+    if category in _REQUIREMENT_TYPES:
+        return need_type == _REQUIREMENT_TYPES[category] and component_id in (
+            _link_targets(need, "satisfied_by")
+        )
 
     # architecture
     if need_type not in ("comp_arc_sta", "comp_arc_dyn"):
         return False
-    bel_to = need.get("belongs_to", [])
-    if isinstance(bel_to, str):
-        bel_to = [bel_to]
-    return component_id in bel_to
+    return component_id in _link_targets(need, "belongs_to")
 
 
 def _in_scope(
@@ -69,7 +75,7 @@ def _in_scope(
     # Architecture elements have neither valid_from nor derived_from, so the
     # version scope applies to requirements only.
     return not (
-        category == "requirements"
+        category in _REQUIREMENT_TYPES
         and version
         and not version_filter_func(need, version)
     )
@@ -88,7 +94,7 @@ def count_status_filtered(
     Args:
         needs: List of need items.
         component_id: The component ID.
-        category: Either "requirements" or "architecture".
+        category: "requirements", "feature_requirements" or "architecture".
         version: Version string for filtering (only applied to requirements).
         version_filter_func: Callable like req_in_report_version(need, version).
         safety: Optional safety class (e.g. "ASIL_B", "QM") to restrict to.
@@ -127,7 +133,7 @@ def count_coverage_filtered(
     Args:
         needs: List of need items.
         component_id: The component ID.
-        category: Either "requirements" or "architecture".
+        category: "requirements", "feature_requirements" or "architecture".
         version: Version string for filtering (only applied to requirements).
         version_filter_func: Callable like req_in_report_version(need, version).
         safety: Optional safety class (e.g. "ASIL_B", "QM") to restrict to.

@@ -13,12 +13,14 @@
 import html
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Any, cast
 
 from sphinx.application import Sphinx
 from sphinx.environment import BuildEnvironment
 from sphinx_needs.data import SphinxNeedsData
 from sphinx_needs.need_item import NeedItem
 
+from src.extensions.score_coverage import read_coverage_summaries
 from src.extensions.score_mounts import get_document_bundle
 from src.helper_lib import config_setdefault
 
@@ -450,7 +452,9 @@ class _WorkproductRows:
     only in ``:columns:``, so a missing document renders as an empty cell.
 
     A document's ``belongs_to`` link decides which owner it belongs to. Only a
-    document without that link is matched by ``slug_norm`` in its ID.
+    document without that link is matched by ``slug_norm`` in its ID. Links
+    with a condition such as ``[version==1]`` match like plain ones; the same
+    rule in Python is ``workproduct_document_matches``.
     """
 
     def __call__(
@@ -459,9 +463,10 @@ class _WorkproductRows:
         rows: list[str] = []
         for wp_id, kind in workproducts:
             doc_filter = (
-                f'type == "document" and "{wp_id}" in realizes'
-                f' and ("{owner_id}" in belongs_to or (not belongs_to'
-                f' and "{slug_norm}" in id.replace("_", "").lower()))'
+                f'type == "document"'
+                f' and "{wp_id}" in [r.split("[")[0] for r in realizes]'
+                f' and ("{owner_id}" in [b.split("[")[0] for b in belongs_to]'
+                f' or (not belongs_to and "{slug_norm}" in id.replace("_", "").lower()))'
             )
             rows.append(
                 "\n".join(
@@ -483,6 +488,37 @@ class _WorkproductRows:
 
 
 _workproduct_rows_callable = _WorkproductRows()
+
+
+def workproduct_document_matches(
+    doc: Mapping[str, Any], wp_id: str, owner_id: str, slug_norm: str
+) -> bool:
+    """The document filter of ``_WorkproductRows`` for code outside needtables."""
+    if doc.get("type") != "document":
+        return False
+    realizes: list[Any] = doc.get("realizes") or []
+    if wp_id not in [_base_need_id(str(r)) for r in realizes]:
+        return False
+    belongs_to: list[Any] = doc.get("belongs_to") or []
+    owners = [_base_need_id(str(b)) for b in belongs_to]
+    if owners:
+        return owner_id in owners
+    return slug_norm in str(doc["id"]).replace("_", "").lower()
+
+
+class _VerificationOverviewTable:
+    """``verification_overview_table(report_version, docname)`` for the template."""
+
+    def __call__(self, report_version: str | None, docname: str | None) -> str:
+        coverage = read_coverage_summaries(_application) if _application else {}
+        # NeedItem is no Mapping, but the overview only uses ``need[...]``/``get``.
+        needs = cast(Mapping[str, Mapping[str, Any]], _get_available_needs())
+        return verification_overview.overview_table(
+            needs, coverage, report_version, docname
+        )
+
+
+_verification_overview_table_callable = _VerificationOverviewTable()
 
 
 class _SafetyChartRow:
@@ -745,8 +781,12 @@ def setup(app: Sphinx) -> dict[str, object]:
         "safety_chart_row", _safety_chart_row_callable
     )
     app.config.needs_render_context.setdefault("chart_legend", _chart_legend_callable)
+    app.config.needs_render_context.setdefault(
+        "verification_overview_table", _verification_overview_table_callable
+    )
+    # The overview reads the coverage summary config, even without data.
+    app.setup_extension("score_coverage")
     report_charts.setup(app)
-    verification_overview.setup(app)
     app.connect("builder-inited", _capture_build_environment)
     # Run after the source-code linker has injected generated testcase Needs and
     # their verification backlinks (priority 525), so report templates can

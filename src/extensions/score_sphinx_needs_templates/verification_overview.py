@@ -10,40 +10,33 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
-"""``score-verification-overview``: one summary row per Feature.
+"""Render helper of the ``verification_overview`` post-template.
 
 The table condenses the platform and module verification reports. Every Feature
-with a requirement in the ``:report_version:`` scope (all requirements without
-the option) gets a row with its own requirements and the components that
-``belongs_to`` it, summed over all modules including them. Component
-requirements are counted with the helpers behind the module verification report
-charts, so the figures agree. The same ``:report_version:`` selects the
-platform and module verification reports that Feature and module names link to.
+with a requirement in the ``report_version`` scope (all requirements without
+one) gets a row with its own requirements and the components that
+``belongs_to`` it, summed over all modules including them. Requirements are
+counted with the shared helpers behind the module verification report charts,
+so the figures agree. The same ``report_version`` selects the platform and
+module verification reports that Feature and module names link to.
 
-Like ``score-coverage-report``, the directive leaves a placeholder that is
-resolved once all Needs, including test backlinks, are available.
+The post-template is rendered in the reread pass after Need collection, before
+Sphinx-Needs builds its backlinks. Test backlinks are therefore derived from
+the outgoing ``*_verifies`` links of the tests, like ``linked_needs`` does.
 """
 
 from __future__ import annotations
 
 import html
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, cast
 
 from docutils import nodes
-from docutils.parsers.rst import directives
-from sphinx.application import Sphinx
 from sphinx.util import logging
-from sphinx.util.docutils import SphinxDirective
-from sphinx_needs.data import SphinxNeedsData
 from sphinx_needs.need_item import NeedItem
 
-from src.extensions.score_coverage import (
-    note_coverage_dependency,
-    read_coverage_summaries,
-)
 from src.helper_lib.verification_metrics import (
     count_coverage_filtered,
     count_status_filtered,
@@ -63,10 +56,12 @@ WORKPRODUCTS = (
     "wp__sw_component_fmea",
 )
 SAFETY_CLASSES = ("ASIL_B", "QM")
+VERIFIES_LINKS = ("fully_verifies", "partially_verifies")
 
 # Colours of the report charts; coverage bands as in the coverage report.
 GREEN, YELLOW, ORANGE, RED = "#37a12d", "#f5c518", "#f0a500", "#ca2828"
 COVERAGE_BANDS = ((85, GREEN), (44, YELLOW), (0, RED))
+EMPTY = "—"
 
 HEADERS = (
     "Feature",
@@ -134,6 +129,11 @@ class Coverage:
     def total(self) -> int:
         return self.fully + self.partially + self.not_covered
 
+    def add(self, counts: Mapping[str, int]) -> None:
+        self.fully += counts["fully_covered"]
+        self.partially += counts["partially_covered"]
+        self.not_covered += counts["not_covered"]
+
     def __iadd__(self, other: Coverage) -> Coverage:
         self.fully += other.fully
         self.partially += other.partially
@@ -162,7 +162,6 @@ class Measured:
 @dataclass
 class FeatureRow:
     title: str
-    anchor: str
     # module ID -> (title, maturity, its module verification report if exactly one)
     modules: dict[str, tuple[str, str, Need | None]] = field(default_factory=dict)
     components: int = 0
@@ -188,76 +187,35 @@ class FeatureRow:
         return self
 
 
-def _as_list(value: Any) -> list[str]:
+def _base(link: Any) -> str:
+    """Strip a link condition such as ``[version==1]``."""
+    return str(link).split("[", 1)[0]
+
+
+def _targets(need: Need, link: str) -> list[str]:
+    value = need.get(link)
     if not value:
         return []
-    return [value] if isinstance(value, str) else [str(v) for v in value]
+    return [_base(value)] if isinstance(value, str) else [_base(v) for v in value]
 
 
-def _base(link: str) -> str:
-    """Strip a link condition such as ``[version==1]``."""
-    return link.split("[", 1)[0]
+class _Verified(Mapping[str, Any]):
+    """A requirement whose ``*_verifies_back`` fields come from the tests' links."""
 
-
-class _PlainLinks(Mapping[str, Any]):
-    """A Need whose ``satisfied_by``/``belongs_to`` links carry no condition.
-
-    The shared counting helpers compare these links with the plain component
-    ID, so a ``comp__x[version==1]`` link would otherwise not count.
-    """
-
-    def __init__(self, need: Need) -> None:
+    def __init__(self, need: Need, backlinks: Mapping[str, list[str]]) -> None:
         self._need = need
+        self._backlinks = backlinks
 
     def __getitem__(self, key: str) -> Any:
-        value = self._need[key]
-        if key in ("satisfied_by", "belongs_to"):
-            return [_base(link) for link in _as_list(value)]
-        return value
+        if key in self._backlinks:
+            return self._backlinks[key]
+        return self._need[key]
 
-    def __iter__(self) -> Any:
+    def __iter__(self) -> Iterator[str]:
         return iter(self._need)
 
     def __len__(self) -> int:
         return len(self._need)
-
-
-def _workproduct_present(
-    documents: Iterable[Need], wp_id: str, component: Need
-) -> bool:
-    """Mirror the document filter of the ``workproduct_rows`` helper."""
-    slug = str(component["title"]).replace("_", "").replace(" ", "").lower()
-    for doc in documents:
-        if wp_id not in map(_base, _as_list(doc.get("realizes"))):
-            continue
-        owners = [_base(owner) for owner in _as_list(doc.get("belongs_to"))]
-        if component["id"] in owners or (
-            not owners and slug in str(doc["id"]).replace("_", "").lower()
-        ):
-            return True
-    return False
-
-
-def _tally(
-    reqs: Iterable[Need], in_scope: Callable[[Need], bool]
-) -> tuple[Status, Coverage]:
-    """Status and test coverage of requirements in scope, over all safety classes."""
-    status, coverage = Status(), Coverage()
-    states = ("valid", "valid_inspected", "invalid")
-    for req in reqs:
-        if req.get("safety") not in SAFETY_CLASSES or not in_scope(req):
-            continue
-        state = req.get("status")
-        if state not in states:
-            continue
-        status.add({s: int(s == state) for s in states})
-        if req.get("fully_verifies_back"):
-            coverage.fully += 1
-        elif req.get("partially_verifies_back"):
-            coverage.partially += 1
-        else:
-            coverage.not_covered += 1
-    return status, coverage
 
 
 def _by_target() -> dict[str, list[Need]]:
@@ -281,23 +239,34 @@ class _Index:
     # module ID -> its report for the overview's report_version, if exactly one
     module_reports: dict[str, Need | None] = field(default_factory=dict)
 
-    def add(self, need: Need) -> None:
-        kind = need["type"]
-        if kind == "comp_req":
-            need = _PlainLinks(need)
-        elif kind == "document":
-            self.documents.append(need)
-        if need.get("post_template") == "platform_verification_report":
-            self.platform_reports.append(need)
-        link, targets = {
-            "comp_req": ("satisfied_by", self.reqs_of),
-            "feat_req": ("satisfied_by", self.feat_reqs_of),
-            "comp": ("belongs_to", self.components_of),
-            "mod": ("includes", self.modules_of),
-            "mod_ver_report": ("belongs_to", self.reports_of),
-        }.get(kind, ("", {}))
-        for target in dict.fromkeys(map(_base, _as_list(need.get(link)))):
-            targets[target].append(need)
+    @classmethod
+    def of(cls, needs: Mapping[str, Need]) -> _Index:
+        verifiers: dict[str, dict[str, list[str]]] = defaultdict(
+            lambda: {f"{link}_back": [] for link in VERIFIES_LINKS}
+        )
+        for need in needs.values():
+            for link in VERIFIES_LINKS:
+                for target in _targets(need, link):
+                    verifiers[target][f"{link}_back"].append(str(need["id"]))
+        index = cls()
+        for need in needs.values():
+            kind = need["type"]
+            if kind in ("comp_req", "feat_req"):
+                need = _Verified(need, verifiers[str(need["id"])])
+            elif kind == "document":
+                index.documents.append(need)
+            if need.get("post_template") == "platform_verification_report":
+                index.platform_reports.append(need)
+            link, targets = {
+                "comp_req": ("satisfied_by", index.reqs_of),
+                "feat_req": ("satisfied_by", index.feat_reqs_of),
+                "comp": ("belongs_to", index.components_of),
+                "mod": ("includes", index.modules_of),
+                "mod_ver_report": ("belongs_to", index.reports_of),
+            }.get(kind, ("", {}))
+            for target in dict.fromkeys(_targets(need, link)):
+                targets[target].append(need)
+        return index
 
 
 def _same_version(value: Any, version: str) -> bool:
@@ -311,27 +280,22 @@ def _same_version(value: Any, version: str) -> bool:
 
 def pick_report(
     reports: Sequence[Need],
-    version_field: str,
-    version: str | None,
+    matches: Callable[[Need], bool],
     owner: str,
+    wanted: str,
     warnings: list[str],
 ) -> Need | None:
-    """The one report for ``version`` (any version if ``None``).
+    """The one report that ``matches``.
 
     Without exactly one match there is no link; if the owner has reports at
     all, a warning names the candidates.
     """
-    matching = [
-        r
-        for r in reports
-        if not version or _same_version(r.get(version_field), version)
-    ]
+    matching = [r for r in reports if matches(r)]
     if len(matching) == 1:
         return matching[0]
     if reports:
         ids = ", ".join(sorted(str(r["id"]) for r in matching or reports))
         problem = "several reports" if matching else "no report"
-        wanted = f"{version_field} {version}" if version else "any version"
         warnings.append(f"{owner}: {problem} for {wanted} ({ids}), not linked")
     return None
 
@@ -344,6 +308,23 @@ class Overview:
     warnings: list[str]
 
 
+def _count(
+    status: Status,
+    coverage: Coverage,
+    reqs: list[Need],
+    owner_id: str,
+    category: str,
+    scope: str | None,
+) -> None:
+    """Add the requirements of one owner, counted like the report charts."""
+    from . import req_in_report_version
+
+    for safety in SAFETY_CLASSES:
+        args = (reqs, owner_id, category, scope, req_in_report_version, safety)
+        status.add(count_status_filtered(*args))
+        coverage.add(count_coverage_filtered(*args))
+
+
 def _add_component(
     row: FeatureRow,
     index: _Index,
@@ -352,7 +333,7 @@ def _add_component(
     summary: Mapping[str, Any],
 ) -> None:
     """Add one component, counted like its section in the module report."""
-    from . import req_in_report_version
+    from . import workproduct_document_matches
 
     component_id = str(component["id"])
     row.components += 1
@@ -360,28 +341,28 @@ def _add_component(
         module_id = str(module["id"])
         row.modules[module_id] = (
             str(module["title"]),
-            str(module.get("maturity") or "—"),
+            str(module.get("maturity") or EMPTY),
             index.module_reports.get(module_id),
         )
-    for safety in SAFETY_CLASSES:
-        args = (
-            index.reqs_of[component_id],
-            component_id,
-            "requirements",
-            scope,
-            req_in_report_version,
-            safety,
-        )
-        row.comp_status.add(count_status_filtered(*args))
-        counts = count_coverage_filtered(*args)
-        row.comp_coverage += Coverage(
-            counts["fully_covered"], counts["partially_covered"], counts["not_covered"]
-        )
+    _count(
+        row.comp_status,
+        row.comp_coverage,
+        index.reqs_of[component_id],
+        component_id,
+        "requirements",
+        scope,
+    )
     row.lines.add(summary.get("lines", {}))
     row.branches.add(summary.get("branches", {}))
+    # Same slug as module_verification_report.need for documents without owner.
+    slug = str(component["title"]).replace("_", "").replace(" ", "").lower()
     row.workproducts_expected += len(WORKPRODUCTS)
     row.workproducts_found += sum(
-        _workproduct_present(index.documents, wp, component) for wp in WORKPRODUCTS
+        any(
+            workproduct_document_matches(doc, wp, component_id, slug)
+            for doc in index.documents
+        )
+        for wp in WORKPRODUCTS
     )
 
 
@@ -392,26 +373,35 @@ def collect_feature_rows(
 ) -> Overview:
     """Summarise every Feature with a requirement in ``scope`` (all if ``None``).
 
-    Platform and module verification reports are linked if exactly one matches
-    ``scope`` in its ``report_version`` or ``applies_to_module_version``.
+    The platform report is linked if exactly one has ``scope`` as its
+    ``report_version``; a module report if exactly one of the module has it as
+    ``applies_to_module_version`` (any version if ``scope`` is ``None``).
     """
-    # This module is imported by the package, so import its helpers at call time.
-    from . import any_req_in_report_version, req_in_report_version
+    from . import any_req_in_report_version
 
-    index = _Index()
-    for need in needs.values():
-        index.add(need)
+    index = _Index.of(needs)
     warnings: list[str] = []
     report = pick_report(
         index.platform_reports,
-        "report_version",
-        scope,
+        # The Feature anchors only exist in a report with the same scope.
+        lambda r: (
+            _same_version(r.get("report_version"), scope)
+            if scope
+            else not r.get("report_version")
+        ),
         "platform verification report",
+        f"report_version {scope or '(none)'}",
         warnings,
     )
     for module_id, reports in sorted(index.reports_of.items()):
         index.module_reports[module_id] = pick_report(
-            reports, "applies_to_module_version", scope, module_id, warnings
+            reports,
+            lambda r: (
+                not scope or _same_version(r.get("applies_to_module_version"), scope)
+            ),
+            module_id,
+            f"applies_to_module_version {scope}" if scope else "any version",
+            warnings,
         )
 
     rows: list[FeatureRow] = []
@@ -422,12 +412,14 @@ def collect_feature_rows(
             cast(list[NeedItem], feat_reqs), scope
         ):
             continue
-        title = str(feature["title"])
-        # Same label as the Feature section of platform_verification_report.need.
-        anchor = nodes.make_id("feat-" + title.replace("_", "-").replace(" ", "-"))
-        row = FeatureRow(title=title, anchor=anchor)
-        row.feat_status, row.feat_coverage = _tally(
-            feat_reqs, lambda r: req_in_report_version(cast(NeedItem, r), scope)
+        row = FeatureRow(title=str(feature["title"]))
+        _count(
+            row.feat_status,
+            row.feat_coverage,
+            feat_reqs,
+            feature_id,
+            "feature_requirements",
+            scope,
         )
         components = {str(c["id"]): c for c in index.components_of[feature_id]}
         for component_id, component in components.items():
@@ -440,46 +432,42 @@ def collect_feature_rows(
     return Overview(sorted(rows, key=lambda r: r.title.lower()), report, warnings)
 
 
-def _percent(part: int, total: int) -> str:
-    return f"{round(100 * part / total)}%" if total else "—"
+def _percent(part: float, total: int) -> str:
+    return f"{round(100 * part / total)}%" if total else EMPTY
 
 
-def _raw(markup: str) -> nodes.raw:
-    return nodes.raw("", markup, format="html")
-
-
-def _bar(segments: Sequence[tuple[int, str, str]], caption: str) -> nodes.Node:
-    """A 100 % bar in the report colours, with a caption below."""
+def _bar(segments: Sequence[tuple[int, str, str]], caption: str) -> str | None:
+    """HTML of a 100 % bar in the report colours, with a caption below."""
     shown = [s for s in segments if s[0]]
     total = sum(value for value, _, _ in shown)
     if not total:
-        return nodes.Text("—")
+        return None
     parts = "".join(
         f'<span style="width:{100 * value / total:.2f}%;background:{color}"'
         f' title="{html.escape(label)}: {value}"></span>'
         for value, color, label in shown
     )
-    return _raw(
+    return (
         f'<div class="score-vo-bar">{parts}</div>'
         f'<div class="score-vo-caption">{html.escape(caption)}</div>'
     )
 
 
-def _dot(text: str, color: str) -> nodes.Node:
-    return _raw(
+def _dot(text: str, color: str) -> str:
+    return (
         f'<span class="score-vo-dot" style="background:{color}"></span>'
         f"{html.escape(text)}"
     )
 
 
-def _status_bar(status: Status) -> nodes.Node:
+def _status_bar(status: Status) -> str | None:
     return _bar(
         [(status.valid, GREEN, "valid"), (status.invalid, RED, "invalid")],
         f"{_percent(status.valid, status.total)} valid",
     )
 
 
-def _test_coverage_bar(coverage: Coverage) -> nodes.Node:
+def _test_coverage_bar(coverage: Coverage) -> str | None:
     return _bar(
         [
             (coverage.fully, GREEN, "fully covered"),
@@ -491,169 +479,118 @@ def _test_coverage_bar(coverage: Coverage) -> nodes.Node:
     )
 
 
-def _measured_cell(measured: Measured) -> nodes.Node:
+def _measured_dot(measured: Measured) -> str | None:
     if not measured.total:
-        return nodes.Text("—")
+        return None
     percent = 100 * measured.covered / measured.total
     color = next(c for limit, c in COVERAGE_BANDS if percent >= limit)
     return _dot(f"{round(percent)}%", color)
 
 
-def _workproduct_cell(found: int, expected: int) -> nodes.Node:
+def _workproduct_dot(found: int, expected: int) -> str | None:
     if not expected:
-        return nodes.Text("—")
+        return None
     color = GREEN if found == expected else (YELLOW if found else RED)
     return _dot(f"{found}/{expected}", color)
 
 
-def _cells(
-    row: FeatureRow,
-    feature_cell: nodes.Node,
-    module_link: Callable[[str, Need | None], nodes.Node],
-) -> list[nodes.Node]:
-    modules = nodes.inline()
-    shown = sorted(row.modules.values(), key=lambda m: (m[0], m[1]))
-    for i, (title, maturity, report) in enumerate(shown):
-        if i:
-            modules += nodes.Text(", ")
-        modules += module_link(title, report)
-        modules += nodes.Text(f" ({maturity})")
+def _rst(text: str) -> str:
+    """Escape text for an RST paragraph or a role's title."""
+    for char in "\\`*_|<>":
+        text = text.replace(char, f"\\{char}")
+    return text
+
+
+def feature_anchor(title: str) -> str:
+    """The label of a Feature's section in platform_verification_report.need."""
+    return "feat-" + title.replace("_", "-").replace(" ", "-").lower()
+
+
+def _report_link(title: str, report: Need | None, anchor: str = "") -> str:
+    if report is None:
+        return _rst(title)
+    if report.get("is_external"):
+        url = str(report.get("external_url") or "")
+        if not url:
+            return _rst(title)
+        if anchor:
+            url = f"{url.split('#', 1)[0]}#{nodes.make_id(anchor)}"
+        return f"`{_rst(title)} <{url}>`__"
+    if anchor:
+        return f":ref:`{_rst(title)} <{anchor}>`"
+    return f":doc:`{_rst(title)} </{report['docname']}>`"
+
+
+def _text_cells(row: FeatureRow, feature: str, total: bool = False) -> list[str]:
+    modules = ", ".join(
+        f"{_report_link(title, report)} ({_rst(maturity)})"
+        for title, maturity, report in sorted(
+            row.modules.values(), key=lambda m: (m[0], m[1])
+        )
+    )
     return [
-        feature_cell,
-        modules if row.modules else nodes.Text("—"),
-        nodes.Text(str(row.components)),
+        feature,
+        # Every module is already listed in the rows above the total.
+        "" if total else modules or EMPTY,
+        str(row.components),
+    ]
+
+
+def _html_cells(row: FeatureRow) -> list[str | None]:
+    return [
         _status_bar(row.feat_status),
         _test_coverage_bar(row.feat_coverage),
         _status_bar(row.comp_status),
         _test_coverage_bar(row.comp_coverage),
-        _measured_cell(row.lines),
-        _measured_cell(row.branches),
-        _workproduct_cell(row.workproducts_found, row.workproducts_expected),
+        _measured_dot(row.lines),
+        _measured_dot(row.branches),
+        _workproduct_dot(row.workproducts_found, row.workproducts_expected),
     ]
 
 
-def _row(cells: Sequence[nodes.Node]) -> nodes.row:
-    row = nodes.row()
-    for cell in cells:
-        entry = nodes.entry()
-        entry += nodes.paragraph("", "", cell)
-        row += entry
-    return row
+def _cell_lines(content: str | None, first: bool) -> list[str]:
+    """One list-table cell; ``None`` is an empty figure, ``<`` starts HTML."""
+    bullet = "   * - " if first else "     - "
+    if content is None or not content.startswith("<"):
+        return [f"{bullet}{EMPTY if content is None else content}".rstrip()]
+    return [f"{bullet}.. raw:: html", "", f"          {content}"]
 
 
-def _table(rows: Sequence[Sequence[nodes.Node]]) -> nodes.table:
-    table = nodes.table(classes=["score-verification-overview"])
-    group = nodes.tgroup(cols=len(HEADERS))
-    table += group
-    group.extend(nodes.colspec(colwidth=1) for _ in HEADERS)
-    head = nodes.thead()
-    head += _row([nodes.Text(h) for h in HEADERS])
-    body = nodes.tbody()
-    body.extend(_row(r) for r in rows)
-    group += [head, body]
-    return table
-
-
-class VerificationOverview(nodes.General, nodes.Element):
-    """Placeholder resolved once all Needs are collected."""
-
-
-class VerificationOverviewDirective(SphinxDirective):
-    """Show one summary row per Feature.
-
-    ``:report_version:`` limits the requirements like the reports do and selects
-    the platform and module verification reports to link to.
-    """
-
-    option_spec = {"report_version": directives.unchanged_required}
-
-    def run(self) -> Sequence[nodes.Node]:
-        from . import parse_version
-
-        version = self.options.get("report_version")
-        if version:
-            try:
-                parse_version(version)
-            except ValueError:
-                raise self.error(
-                    f"Invalid :report_version: {version!r}, expected e.g. v1.0"
-                ) from None
-        note_coverage_dependency(self.env.app)
-        # The table depends on the Needs of every document, not only this one.
-        self.env.note_reread()
-        node = VerificationOverview(report_version=version)
-        self.set_source_info(node)
-        return [node]
-
-
-def _link(
-    app: Sphinx, fromdocname: str, text: str, report: Need | None, anchor: str = ""
-) -> nodes.Node:
-    if report is None:
-        return nodes.Text(text)
-    if report.get("is_external"):
-        url = str(report.get("external_url") or "")
-        if not url:
-            return nodes.Text(text)
-        if anchor:
-            url = f"{url.split('#', 1)[0]}#{anchor}"
-        return nodes.reference("", text, refuri=url)
-    uri = app.builder.get_relative_uri(fromdocname, str(report["docname"]))
-    return nodes.reference(
-        "", text, refuri=uri + (f"#{anchor}" if anchor else ""), internal=True
+def render_overview(overview: Overview) -> str:
+    """The overview as RST: a style block and one ``list-table``."""
+    table_rows: list[list[str | None]] = [list(HEADERS)]
+    total = FeatureRow(title="All features")
+    for row in overview.rows:
+        total += row
+        feature = _report_link(row.title, overview.report, feature_anchor(row.title))
+        table_rows.append([*_text_cells(row, feature), *_html_cells(row)])
+    table_rows.append(
+        [*_text_cells(total, f"**{total.title}**", total=True), *_html_cells(total)]
     )
+    lines = ["", ".. raw:: html", ""]
+    lines += [f"   {line}" for line in _STYLE.splitlines()]
+    lines += [
+        "",
+        ".. list-table::",
+        "   :header-rows: 1",
+        "   :class: score-verification-overview",
+        "",
+    ]
+    for cells in table_rows:
+        for i, cell in enumerate(cells):
+            lines += _cell_lines(cell, first=i == 0)
+    return "\n".join(lines) + "\n"
 
 
-def _process_overviews(app: Sphinx, doctree: nodes.document, docname: str) -> None:
-    placeholders = list(doctree.findall(VerificationOverview))
-    if not placeholders:
-        return
-    if app.builder.format != "html":
-        for placeholder in placeholders:
-            placeholder.replace_self([])
-        return
-    needs = cast(Mapping[str, Need], SphinxNeedsData(app.env).get_needs_view())
-    coverage = read_coverage_summaries(app)
-    for placeholder in placeholders:
-        placeholder.replace_self(_overview(app, docname, placeholder, needs, coverage))
-
-
-def _overview(
-    app: Sphinx,
-    docname: str,
-    placeholder: VerificationOverview,
+def overview_table(
     needs: Mapping[str, Need],
     coverage: Mapping[str, Mapping[str, Any]],
-) -> list[nodes.Node]:
-    overview = collect_feature_rows(needs, coverage, placeholder.get("report_version"))
+    report_version: str | None,
+    docname: str | None,
+) -> str:
+    """The rendered overview; report selection problems go to the build log."""
+    overview = collect_feature_rows(needs, coverage, report_version or None)
     # Not a warning: -W would fail every build on one module's report metadata.
     for warning in overview.warnings:
-        logger.info(f"score-verification-overview: {warning}", location=placeholder)
-    rows, report = overview.rows, overview.report
-    total = FeatureRow(title="All features", anchor="")
-    for row in rows:
-        total += row
-    table_rows = [
-        _cells(
-            row,
-            _link(app, docname, row.title, report, row.anchor),
-            lambda title, module_report: _link(app, docname, title, module_report),
-        )
-        for row in rows
-    ]
-    total_cells = _cells(
-        total, nodes.strong(text=total.title), lambda title, _report: nodes.Text(title)
-    )
-    # Every module is already listed in the rows above.
-    total_cells[1] = nodes.Text("")
-    table_rows.append(total_cells)
-    return [_raw(_STYLE), _table(table_rows)]
-
-
-def setup(app: Sphinx) -> None:
-    # Registers the coverage summary config the directive reads, even without data.
-    app.setup_extension("score_coverage")
-    app.add_node(VerificationOverview)
-    app.add_directive("score-verification-overview", VerificationOverviewDirective)
-    # After score_coverage and the report charts (600); Needs are final by then.
-    app.connect("doctree-resolved", _process_overviews, priority=650)
+        logger.info(f"verification overview: {warning}", location=docname)
+    return render_overview(overview)

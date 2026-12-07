@@ -1,0 +1,12 @@
+{#
+  score: render-after-needs-collection
+
+  Post-template for a ``document`` need: one summary row per Feature, condensed
+  from the platform and module verification reports. ``report_version`` scopes
+  the requirements and selects the reports that Feature and module names link
+  to; unset, every requirement counts.
+
+  The table is computed by the ``verification_overview_table`` render helper,
+  because loops over the Need graph are slow in MiniJinja.
+#}
+{{ verification_overview_table(report_version|default(None, true), docname) }}

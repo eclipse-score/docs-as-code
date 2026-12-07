@@ -10,17 +10,21 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
-"""Tests for the ``score-verification-overview`` table."""
+"""Tests for the ``verification_overview`` post-template and its render helper."""
 
 from pathlib import Path
 from typing import Any
 
 import pytest
 import score_sphinx_needs_templates as templates
-from docutils import nodes
 from score_pytest.attribute_plugin import add_test_properties
 from score_sphinx_needs_templates import verification_overview as overview
 from sphinx.testing.util import SphinxTestApp
+
+_PROPS: dict[str, Any] = {
+    "partially_verifies": ["tool_req__docs_verification_overview"],
+    "test_type": "interface-test",
+}
 
 
 class FakeLink(str):
@@ -50,7 +54,11 @@ def _needs(*needs: FakeNeed) -> dict[str, FakeNeed]:
 
 @pytest.fixture
 def platform(monkeypatch: pytest.MonkeyPatch) -> dict[str, FakeNeed]:
-    """One Feature with one component of one module, links version-qualified."""
+    """One Feature with one component of one module, links version-qualified.
+
+    Like in the reread pass, no ``*_verifies_back`` field is filled yet; only
+    the tests carry their outgoing links.
+    """
     needs = _needs(
         FakeNeed("feat__a", "feat", title="Feature A"),
         FakeNeed(
@@ -60,7 +68,6 @@ def platform(monkeypatch: pytest.MonkeyPatch) -> dict[str, FakeNeed]:
             valid_from="v1.0.0",
             safety="ASIL_B",
             status="valid_inspected",
-            fully_verifies_back=["tc__1"],
         ),
         FakeNeed(
             "feat_req__a_2",
@@ -69,7 +76,6 @@ def platform(monkeypatch: pytest.MonkeyPatch) -> dict[str, FakeNeed]:
             valid_from="v1.0.0",
             safety="QM",
             status="invalid",
-            partially_verifies_back=["tc__2"],
         ),
         FakeNeed(
             "feat_req__a_later",
@@ -92,8 +98,10 @@ def platform(monkeypatch: pytest.MonkeyPatch) -> dict[str, FakeNeed]:
             derived_from=["feat_req__a_1[version==1]"],
             safety="ASIL_B",
             status="valid",
-            fully_verifies_back=["tc__3"],
         ),
+        FakeNeed("tc__1", "testcase", fully_verifies=["feat_req__a_1[version==1]"]),
+        FakeNeed("tc__2", "testcase", partially_verifies=["feat_req__a_2"]),
+        FakeNeed("tc__3", "testcase", fully_verifies=["comp_req__a"]),
         FakeNeed(
             "mod__m",
             "mod",
@@ -134,11 +142,7 @@ COVERAGE = {
 }
 
 
-@add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
-    test_type="interface-test",
-    derivation_technique="requirements-analysis",
-)
+@add_test_properties(**_PROPS, derivation_technique="requirements-analysis")
 def test_feature_row_sums_feature_and_component_figures(
     platform: dict[str, FakeNeed],
 ) -> None:
@@ -148,7 +152,7 @@ def test_feature_row_sums_feature_and_component_figures(
     assert overview_.report is platform["doc__platform_report"]
     assert overview_.warnings == []
     [row] = overview_.rows
-    assert (row.title, row.anchor) == ("Feature A", "feat-feature-a")
+    assert row.title == "Feature A"
     assert (row.feat_status.valid, row.feat_status.invalid) == (1, 1)
     assert (row.feat_coverage.fully, row.feat_coverage.partially) == (1, 1)
     assert row.components == 1
@@ -159,11 +163,7 @@ def test_feature_row_sums_feature_and_component_figures(
     assert (row.workproducts_found, row.workproducts_expected) == (1, 5)
 
 
-@add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
-    test_type="interface-test",
-    derivation_technique="boundary-values",
-)
+@add_test_properties(**_PROPS, derivation_technique="boundary-values")
 def test_feature_without_requirement_in_scope_is_left_out(
     platform: dict[str, FakeNeed],
 ) -> None:
@@ -176,25 +176,20 @@ def test_feature_without_requirement_in_scope_is_left_out(
     assert rows == []
 
 
-@add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
-    test_type="interface-test",
-    derivation_technique="boundary-values",
-)
+@add_test_properties(**_PROPS, derivation_technique="boundary-values")
 def test_without_report_version_every_requirement_counts(
     platform: dict[str, FakeNeed],
 ) -> None:
-    """Without ``:report_version:`` later requirements count as well."""
-    [row] = overview.collect_feature_rows(platform, COVERAGE, None).rows
+    """Unscoped, later requirements count and a scoped report is not linked."""
+    overview_ = overview.collect_feature_rows(platform, COVERAGE, None)
 
+    [row] = overview_.rows
     assert (row.feat_status.valid, row.feat_status.invalid) == (2, 1)
+    # Its Feature anchors may be missing, as it lists only v1.0 Features.
+    assert overview_.report is None
 
 
-@add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
-    test_type="interface-test",
-    derivation_technique="boundary-values",
-)
+@add_test_properties(**_PROPS, derivation_technique="boundary-values")
 def test_reports_are_linked_only_for_exactly_one_match(
     platform: dict[str, FakeNeed],
 ) -> None:
@@ -220,86 +215,7 @@ def test_reports_are_linked_only_for_exactly_one_match(
     ]
 
 
-@add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
-    test_type="interface-test",
-    derivation_technique="equivalence-classes",
-)
-def test_coverage_is_weighted_by_size_and_skips_unmeasured() -> None:
-    """Totals weight every component by its size; ``None`` means not measured."""
-    lines = overview.Measured()
-    lines.add({"total": 100, "percent": 100})
-    lines.add({"total": 300, "percent": 50})
-    lines.add({"total": None, "percent": None})
-
-    assert (lines.covered, lines.total) == (250, 400)
-
-
-@add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
-    test_type="interface-test",
-    derivation_technique="boundary-values",
-)
-def test_small_coverage_keeps_its_percentage_and_colour_band() -> None:
-    """Only the shown percentage is rounded: 44 % of 16 lines stays yellow."""
-    lines = overview.Measured()
-    lines.add({"total": 16, "percent": 44})
-
-    assert str(overview._measured_cell(lines)) == str(  # type: ignore[reportPrivateUsage]
-        overview._dot("44%", overview.YELLOW)  # type: ignore[reportPrivateUsage]
-    )
-
-
-@add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
-    test_type="interface-test",
-    derivation_technique="equivalence-classes",
-)
-def test_external_report_links_to_its_url_with_the_feature_anchor() -> None:
-    """An imported report is linked by its URL; a Feature anchor replaces its own."""
-    report = FakeNeed(
-        "doc__report",
-        "document",
-        is_external=True,
-        external_url="https://example.org/report.html#doc__report",
-    )
-
-    link = overview._link(None, "index", "Feature A", report, "feat-feature-a")  # type: ignore[reportPrivateUsage, reportArgumentType]
-
-    assert isinstance(link, nodes.reference)
-    assert link["refuri"] == "https://example.org/report.html#feat-feature-a"
-
-
-@add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
-    test_type="interface-test",
-    derivation_technique="explorative-testing",
-)
-def test_rendered_row_has_one_cell_per_header(platform: dict[str, FakeNeed]) -> None:
-    """Every column is filled; a Feature without components shows a dash."""
-    [row] = overview.collect_feature_rows(platform, COVERAGE, "v1.0").rows
-    empty = overview.FeatureRow(title="Empty", anchor="feat-empty")
-
-    def link(title: str, _doc: str) -> nodes.Node:
-        return nodes.Text(title)
-
-    table = overview._table(  # type: ignore[reportPrivateUsage]
-        [
-            overview._cells(row, nodes.Text(row.title), link),  # type: ignore[reportPrivateUsage]
-            overview._cells(empty, nodes.Text(empty.title), link),  # type: ignore[reportPrivateUsage]
-        ]
-    )
-
-    body_rows = list(table.findall(nodes.row))[1:]
-    assert all(len(r.children) == len(overview.HEADERS) for r in body_rows)
-    assert body_rows[1].children[1].astext() == "—"
-
-
-@add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
-    test_type="interface-test",
-    derivation_technique="boundary-values",
-)
+@add_test_properties(**_PROPS, derivation_technique="boundary-values")
 def test_modules_with_the_same_title_are_both_listed(
     platform: dict[str, FakeNeed],
 ) -> None:
@@ -320,27 +236,85 @@ def test_modules_with_the_same_title_are_both_listed(
     }
 
 
-@add_test_properties(
-    partially_verifies=["tool_req__docs_verification_overview"],
-    test_type="interface-test",
-    derivation_technique="explorative-testing",
-)
-def test_unchanged_overview_page_follows_needs_of_other_documents(
+@add_test_properties(**_PROPS, derivation_technique="equivalence-classes")
+def test_coverage_is_weighted_by_size_and_keeps_its_colour_band() -> None:
+    """Totals weight components by size; only the shown percentage is rounded."""
+    lines = overview.Measured()
+    lines.add({"total": 100, "percent": 100})
+    lines.add({"total": 300, "percent": 50})
+    lines.add({"total": None, "percent": None})
+    small = overview.Measured()
+    small.add({"total": 16, "percent": 44})
+
+    assert (lines.covered, lines.total) == (250, 400)
+    # 7.04 of 16 lines is 44 %, so yellow; rounding to 7 lines first made it red.
+    assert overview._measured_dot(small) == overview._dot("44%", overview.YELLOW)  # type: ignore[reportPrivateUsage]
+
+
+@add_test_properties(**_PROPS, derivation_technique="equivalence-classes")
+def test_reports_are_linked_by_role_or_external_url() -> None:
+    """Local reports use ``:ref:``/``:doc:``; imported ones their URL."""
+    local = FakeNeed("doc__report", "document", docname="platform/report")
+    external = FakeNeed(
+        "doc__report",
+        "document",
+        is_external=True,
+        external_url="https://example.org/report.html#doc__report",
+    )
+    link = overview._report_link  # type: ignore[reportPrivateUsage]
+
+    assert link("A_1", None) == "A\\_1"
+    assert link("Mod", local) == ":doc:`Mod </platform/report>`"
+    assert link("Feat", local, "feat-feat") == ":ref:`Feat <feat-feat>`"
+    assert link("Feat", external, "feat-feat") == (
+        "`Feat <https://example.org/report.html#feat-feat>`__"
+    )
+
+
+@add_test_properties(**_PROPS, derivation_technique="explorative-testing")
+def test_rendered_table_has_one_cell_per_header(
+    platform: dict[str, FakeNeed],
+) -> None:
+    """Every row of the list-table has a cell per header, the total row last."""
+    rst = overview.render_overview(
+        overview.collect_feature_rows(platform, COVERAGE, "v1.0")
+    )
+
+    rows = rst.split("\n   * - ")[1:]
+    assert len(rows) == 3
+    assert all(
+        sum(line.startswith("     -") for line in row.splitlines())
+        == len(overview.HEADERS) - 1
+        for row in rows
+    )
+    assert rows[1].startswith(":ref:`Feature A <feat-feature-a>`")
+    assert ":doc:`Module M </m/report>` (preview)" in rows[1]
+    assert rows[2].startswith("**All features**\n     -\n     - 1")
+
+
+@add_test_properties(**_PROPS, derivation_technique="explorative-testing")
+def test_overview_page_follows_needs_of_other_documents(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """An incremental build rewrites the overview when only another page changed."""
+    """The post-template is reread, so an unchanged page shows a new Feature."""
     monkeypatch.setenv("BUILD_WORKSPACE_DIRECTORY", str(tmp_path))
     (tmp_path / "conf.py").write_text(
-        "extensions = ['sphinx_needs', "
-        "'score_sphinx_needs_templates']\n"
+        "extensions = ['sphinx_needs', 'score_sphinx_needs_templates']\n"
         "master_doc = 'index'\n"
         "needs_id_regex = '^[a-z0-9_]+'\n"
-        "needs_types = [dict(directive='feat', title='Feature', prefix='feat__')]\n",
+        "needs_extra_options = ['report_version']\n"
+        "needs_types = [\n"
+        "    dict(directive='feat', title='Feature', prefix='feat__'),\n"
+        "    dict(directive='document', title='Document', prefix='doc__'),\n"
+        "]\n",
         encoding="utf-8",
     )
     (tmp_path / "index.rst").write_text(
-        "Overview\n========\n\n.. score-verification-overview::\n",
+        "Overview\n========\n\n"
+        ".. document:: Verification overview\n"
+        "   :id: doc__overview\n"
+        "   :post_template: verification_overview\n",
         encoding="utf-8",
     )
     # An orphan, not a toctree entry: a toctree would rewrite index.html anyway.
@@ -361,6 +335,7 @@ def test_unchanged_overview_page_follows_needs_of_other_documents(
             app.cleanup()
 
     first = build()
+    assert "score-verification-overview" in first
     assert "Alpha" in first
     assert "Beta" not in first
     features.write_text(

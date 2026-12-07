@@ -32,7 +32,7 @@ from src.tests.end_to_end.helpers import (
 
 def _rows(page: str) -> list[str]:
     """The visible text of every table row of the overview, whitespace collapsed."""
-    table = page.split('class="score-verification-overview', maxsplit=1)[1]
+    table = page.split("score-verification-overview", maxsplit=1)[1]
     table = table.split("</table>", maxsplit=1)[0]
     rows = re.findall(r"<tr[^>]*>(.*?)</tr>", table, flags=re.S)
     return [
@@ -71,6 +71,6 @@ def test_overview_lists_every_feature_with_its_modules_and_report():
     ]
     assert re.search(
         r'<a class="reference internal" href="modules/modern_module/index.html">'
-        r"Modern module</a>",
+        r'<span class="doc">Modern module</span></a>',
         page,
     )
