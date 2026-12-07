@@ -3880,7 +3880,7 @@
   {
     "name": "test_verification_overview__test_feature_row_sums_feature_and_component_figures",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "145",
+    "line": "152",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3894,7 +3894,7 @@
   {
     "name": "test_verification_overview__test_feature_without_requirement_in_scope_is_left_out",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "166",
+    "line": "173",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3908,7 +3908,7 @@
   {
     "name": "test_verification_overview__test_without_report_version_every_requirement_counts",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "179",
+    "line": "186",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3922,7 +3922,7 @@
   {
     "name": "test_verification_overview__test_reports_are_linked_only_for_exactly_one_match",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "192",
+    "line": "199",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3936,7 +3936,7 @@
   {
     "name": "test_verification_overview__test_modules_with_the_same_title_are_both_listed",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "218",
+    "line": "225",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3950,7 +3950,7 @@
   {
     "name": "test_verification_overview__test_coverage_is_weighted_by_size_and_keeps_its_colour_band",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "239",
+    "line": "246",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3964,7 +3964,7 @@
   {
     "name": "test_verification_overview__test_reports_are_linked_by_role_or_external_url",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "254",
+    "line": "261",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3978,7 +3978,7 @@
   {
     "name": "test_verification_overview__test_rendered_table_has_one_cell_per_header",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "274",
+    "line": "281",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3992,7 +3992,7 @@
   {
     "name": "test_verification_overview__test_overview_page_follows_needs_of_other_documents",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "295",
+    "line": "302",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
