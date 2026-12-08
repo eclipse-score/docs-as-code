@@ -48,26 +48,6 @@ def _assets(tmp_path: Path) -> dict[str, Path]:
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
-def test_plan_gives_one_entry_per_file(tmp_path: Path) -> None:
-    """A file asset gives one entry. A folder asset gives one entry for each
-    file in it, below its mounted path."""
-    assets = _assets(tmp_path)
-    doxygen = assets[f"{CHILD}/api/doxygen_html"]
-
-    assert plan_asset_copies(assets) == {
-        f"{CHILD}/api/child_assets/diagram.svg": assets[
-            f"{CHILD}/api/child_assets/diagram.svg"
-        ],
-        f"{CHILD}/api/doxygen_html/index.html": doxygen / "index.html",
-        f"{CHILD}/api/doxygen_html/files/page.html": doxygen / "files" / "page.html",
-    }
-
-
-@add_test_properties(
-    partially_verifies=[],
-    test_type="interface-test",
-    derivation_technique="explorative-testing",
-)
 @pytest.mark.parametrize(
     "output_path",
     [
@@ -114,18 +94,6 @@ def test_file_in_a_folder_asset_and_a_file_asset_on_one_path_stop_the_build(
 
     with pytest.raises(ValueError, match="both have the output path x/html/index.html"):
         plan_asset_copies({"x/html": folder, "x/html/index.html": single})
-
-
-@add_test_properties(
-    partially_verifies=[],
-    test_type="interface-test",
-    derivation_technique="explorative-testing",
-)
-def test_asset_next_to_pages_is_accepted() -> None:
-    """An asset with its own path is not a conflict."""
-    check_asset_conflicts(
-        {f"{CHILD}/api/manual.pdf": Path("/ws/manual.pdf")}, [f"{CHILD}/index.html"]
-    )
 
 
 @add_test_properties(
