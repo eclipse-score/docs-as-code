@@ -91,6 +91,10 @@ def _composition_manifest_impl(ctx):
             "generated": not asset.file.is_source,
             "external": asset.file.short_path.startswith("../"),
             "is_directory": asset.file.is_directory,
+            # The bundle that mounts the asset itself, in the same shape as
+            # the ``bundle`` of a mount entry. Python allows the asset only
+            # for the pages of this bundle.
+            "bundle": {"label": asset.bundle_label},
         }
         json_assets.append(asset_dict)
 
