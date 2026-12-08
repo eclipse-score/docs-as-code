@@ -391,8 +391,7 @@ def _coverage_report(
         block += nodes.paragraph(text="No source files selected for this component.")
         return block
     block += nodes.paragraph(
-        text=f"Coverage measurements available for {files['measured']}/{files['total']} "
-        "selected source files. Green: covered; red: not covered. "
+        text="Green: covered; red: not covered. "
         "Percentages describe the available measurements."
     )
     rows: list[BarRow] = []

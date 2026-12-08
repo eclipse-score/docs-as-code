@@ -335,7 +335,7 @@ def _summary(
         ),
         (
             _summary(percent=0),
-            "Coverage measurements available for 2/6 selected source files.",
+            "Green: covered; red: not covered.",
             "Line Coverage: covered 0%, not covered 100%; "
             "Branch Coverage: covered 100%, not covered 0%",
         ),
