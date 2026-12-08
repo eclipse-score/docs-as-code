@@ -161,11 +161,13 @@ def mounted_watch_dirs(
             add_watch_dir(walk_file.parent)
 
     # Watch each asset at the location that the build reads: the asset table
-    # uses the same resolve_location. A file asset is watched as a file,
-    # because a watched file also reports editor saves (write + rename).
+    # uses the same resolve_location. For a file asset, watch its folder, as
+    # for the data files above. Why: an editor saves a file through a new
+    # file and a rename. A watch on the file itself then misses a save.
     # Why no root_bundle skip: an asset of the host can be outside its source folder.
     for asset in manifest.assets:
-        add_watch_dir(resolve_location(asset, ws_root, runfiles_dir))
+        location = resolve_location(asset, ws_root, runfiles_dir)
+        add_watch_dir(location if asset.is_directory else location.parent)
     return watch_dirs
 
 

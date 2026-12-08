@@ -47,6 +47,7 @@ _SPHINX_ROOT_FILES = frozenset(
         "searchindex.js",
         "objects.inv",
         ".buildinfo",
+        ".module_bazel_hash",
         "py-modindex.html",
         "compatibility-findings.html",
         "compatibility-findings.json",
@@ -135,7 +136,7 @@ def check_asset_conflicts(
     would fail, or put the asset at a different path without a warning.
     """
     pages = set(sphinx_pages)
-    output_files = pages | set(copies)
+    output_files = pages | _SPHINX_ROOT_FILES | set(copies)
     # Each folder that contains an output file, for example ``guide`` for
     # ``guide/index.html``.
     output_folders = {

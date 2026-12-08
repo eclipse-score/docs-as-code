@@ -352,8 +352,8 @@ def test_mounted_watch_dirs_use_data_directories_for_pure_data_bundles(
 def test_mounted_watch_dirs_include_asset_locations(tmp_path: Path) -> None:
     """Live preview watches each asset at the location that the build reads.
 
-    A file asset is watched as a file. A generated folder asset is watched
-    below ``bazel-bin``.
+    For a file asset, the folder of the file is watched. A generated folder
+    asset is watched below ``bazel-bin``.
     """
     child = "concepts/example_bundle/child/api"
     manifest_path = tmp_path / "_mounts_manifest.json"
@@ -388,7 +388,7 @@ def test_mounted_watch_dirs_include_asset_locations(tmp_path: Path) -> None:
     workspace = tmp_path / "workspace"
 
     assert mounted_watch_dirs(manifest_path, workspace, tmp_path / "runfiles") == [
-        str(workspace / "nested_bundles/child_assets/diagram.svg"),
+        str(workspace / "nested_bundles/child_assets"),
         str(workspace / "bazel-bin/nested_bundles/doxygen_html"),
     ]
 

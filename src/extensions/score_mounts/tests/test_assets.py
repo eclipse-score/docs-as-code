@@ -84,6 +84,8 @@ def test_plan_gives_one_entry_per_file(tmp_path: Path) -> None:
         # Reports of the docs-as-code extensions at the output root.
         "metrics.json",
         "compatibility-findings.html",
+        # The hash file that docs_cli writes after the build.
+        ".module_bazel_hash",
         # The Sphinx cache of an interactive build (no ``-d``).
         ".doctrees/environment.pickle",
     ],
@@ -166,6 +168,8 @@ def test_copy_puts_files_at_their_output_path_and_skips_unchanged_files(
         (["guide", "guide/child.txt"], [], "other output files are in a folder"),
         # An asset below the output file of a page.
         (["guide.html/logo.svg"], ["guide.html"], "guide.html is an output file"),
+        # An asset below a root file that Sphinx writes.
+        (["search.html/manual.pdf"], [], "search.html is an output file"),
     ],
 )
 def test_file_and_folder_on_one_path_stop_the_build(
