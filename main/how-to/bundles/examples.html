@@ -501,9 +501,10 @@
 <h1>Bundle examples<a class="headerlink" href="#bundle-examples" title="Link to this heading">#</a></h1>
 <p>This page is a catalog of focused bundle patterns. Start with
 <a class="reference internal" href="index.html"><span class="doc">Use Documentation Bundles</span></a> for the basic workflow; use these examples when documentation is
-split across bundles, generated during the build, or published by another
-Bazel module. Each example shows the bundle declaration, its placement in the
-consuming project, and the resulting location in the documentation output.</p>
+split across bundles, generated during the build, published by another
+Bazel module, or when a bundle ships pictures, code or generated HTML. Each
+example shows the bundle declaration, its placement in the consuming project,
+and the resulting location in the documentation output.</p>
 <section id="nest-bundles">
 <h2>Nest bundles<a class="headerlink" href="#nest-bundles" title="Link to this heading">#</a></h2>
 <p>Use nested bundles when one bundle contains another. The child bundle chooses
@@ -563,6 +564,81 @@ and mount a page like this:</p>
 <p>The generated page is rendered at <code class="docutils literal notranslate"><span class="pre">data_test/index.html</span></code> and is added to the
 consuming project’s index page’s toctree. A generated source bundle is mounted
 and navigated in exactly the same way as a bundle with workspace sources.</p>
+</section>
+<section id="ship-pictures-code-and-generated-html-with-a-bundle">
+<h2>Ship pictures, code and generated HTML with a bundle<a class="headerlink" href="#ship-pictures-code-and-generated-html-with-a-bundle" title="Link to this heading">#</a></h2>
+<p>Put the files in a plain file target and add the target to <code class="docutils literal notranslate"><span class="pre">bundles</span></code>. Its
+files become assets: the pages use them or link to them, but they never
+become pages. The tested child bundle ships checked-in files, generated files
+and a Doxygen folder like this:</p>
+<div class="highlight-starlark notranslate"><div class="highlight"><pre><span></span><span class="n">filegroup</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"child_asset_files"</span><span class="p">,</span>
+    <span class="n">srcs</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="s2">"child_assets/diagram.svg"</span><span class="p">,</span>
+        <span class="s2">"child_assets/example_api.cpp"</span><span class="p">,</span>
+        <span class="s2">"child_assets/snippet.rst"</span><span class="p">,</span>
+        <span class="s2">":doxygen_html"</span><span class="p">,</span>  <span class="c1"># a rule whose output is a folder</span>
+        <span class="s2">":manual_pdf"</span><span class="p">,</span>  <span class="c1"># a genrule</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+
+<span class="n">docs_bundle</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"child"</span><span class="p">,</span>
+    <span class="n">source_dir</span> <span class="o">=</span> <span class="s2">"child"</span><span class="p">,</span>
+    <span class="n">entry_doc</span> <span class="o">=</span> <span class="s2">"landing"</span><span class="p">,</span>
+    <span class="n">bundles</span> <span class="o">=</span> <span class="p">[{</span>
+        <span class="s2">"bundle"</span><span class="p">:</span> <span class="s2">":child_asset_files"</span><span class="p">,</span>
+        <span class="s2">"mount_at"</span><span class="p">:</span> <span class="s2">"api"</span><span class="p">,</span>
+    <span class="p">}],</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>Each file gets the mounted path <code class="docutils literal notranslate"><span class="pre">api/&lt;path</span> <span class="pre">below</span> <span class="pre">the</span> <span class="pre">package</span> <span class="pre">folder&gt;</span></code>. The
+pages of the child use these paths, relative to their own folder:</p>
+<div class="highlight-rst notranslate"><div class="highlight"><pre><span></span><span class="p">..</span> <span class="ow">image</span><span class="p">::</span> api/child_assets/diagram.svg
+
+<span class="p">..</span> <span class="ow">literalinclude</span><span class="p">::</span> api/child_assets/example_api.cpp
+
+<span class="p">..</span> <span class="ow">include</span><span class="p">::</span> api/child_assets/snippet.rst
+
+<span class="s">`API reference </span><span class="si">&lt;api/doxygen_html/index.html&gt;</span><span class="s">`_</span>
+</pre></div>
+</div>
+<p>See the <a class="reference external" href="https://github.com/eclipse-score/docs-as-code/tree/main/src/tests/end_to_end/scenarios/nested_bundles">complete nested-bundles fixture on GitHub</a>.</p>
+<p>The parent mounts the child at <code class="docutils literal notranslate"><span class="pre">child</span></code>, and the project mounts the parent at
+<code class="docutils literal notranslate"><span class="pre">concepts/example_bundle</span></code>. The files then have these paths:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>File in the package</p></th>
+<th class="head"><p>Mounted path in the child</p></th>
+<th class="head"><p>Path in the site</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">child_assets/diagram.svg</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">api/child_assets/diagram.svg</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">concepts/example_bundle/child/api/child_assets/diagram.svg</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">child_assets/snippet.rst</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">api/child_assets/snippet.rst</span></code> (not a page)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">concepts/example_bundle/child/api/child_assets/snippet.rst</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">manual.pdf</span></code> (generated)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">api/manual.pdf</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">concepts/example_bundle/child/api/manual.pdf</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">doxygen_html/</span></code> (folder)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">api/doxygen_html/index.html</span></code>, …</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">concepts/example_bundle/child/api/doxygen_html/index.html</span></code>, …</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The pages of the child do not change when a project mounts the child at
+another place.</p>
+<p>Use an asset entry for files that a page uses or links to. Use <code class="docutils literal notranslate"><span class="pre">data</span></code> for
+files that a tool or an extension reads during the build. See
+<a class="reference internal" href="../../reference/bazel_macros.html#bundle-asset-entries"><span class="std std-ref">Asset entries in bundles</span></a> for all rules and errors.</p>
 </section>
 <section id="mount-documentation-from-another-module">
 <h2>Mount documentation from another module<a class="headerlink" href="#mount-documentation-from-another-module" title="Link to this heading">#</a></h2>
@@ -640,6 +716,7 @@ bring their Need directives with them, so do not import the same module’s
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#nest-bundles">Nest bundles</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mount-generated-bundle-content">Mount generated bundle content</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ship-pictures-code-and-generated-html-with-a-bundle">Ship pictures, code and generated HTML with a bundle</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mount-documentation-from-another-module">Mount documentation from another module</a></li>
 </ul>
   </nav></div>

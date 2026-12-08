@@ -482,7 +482,7 @@ and to create a Python virtual environment for IDE support (Esbonio).</p>
 <p>The macro must be called from the repository root package.</p>
 <section id="bundle-content-and-supporting-files">
 <h2>Bundle content and supporting files<a class="headerlink" href="#bundle-content-and-supporting-files" title="Link to this heading">#</a></h2>
-<p>There are two ways to add files to a bundle. The <code class="docutils literal notranslate"><span class="pre">data</span></code> argument of <code class="docutils literal notranslate"><span class="pre">docs()</span></code>
+<p>There are three ways to add files to a bundle. The <code class="docutils literal notranslate"><span class="pre">data</span></code> argument of <code class="docutils literal notranslate"><span class="pre">docs()</span></code>
 is shorthand for supporting files in the root <code class="docutils literal notranslate"><span class="pre">:docs_bundle</span></code>:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">docs_bundle(srcs</span> <span class="pre">=</span> <span class="pre">[...])</span></code> puts documentation source files in a bundle.
@@ -496,10 +496,17 @@ documentation sources.</p></li>
 exposed by <code class="docutils literal notranslate"><span class="pre">docs()</span></code>. A mounted module puts its files in its own bundle;
 these files travel with that bundle and are resolved below its eventual
 <code class="docutils literal notranslate"><span class="pre">mount_at</span></code> path.</p></li>
+<li><p>An asset entry in <code class="docutils literal notranslate"><span class="pre">bundles</span></code> (a plain file target instead of a
+<code class="docutils literal notranslate"><span class="pre">docs_bundle</span></code>) adds files that the pages use or link to, but that never
+become pages: pictures, code, PDF files, generated HTML. See
+<a class="reference internal" href="#bundle-asset-entries"><span class="std std-ref">Asset entries in bundles</span></a>.</p></li>
 </ul>
 <p>If a file is mounted documentation, use <code class="docutils literal notranslate"><span class="pre">docs_bundle(srcs</span> <span class="pre">=</span> <span class="pre">[...])</span></code>. Both
 bundle attributes make files available to a build; they differ in whether the
-files are processed as documentation sources or carried as supporting data.</p>
+files are processed as documentation sources or carried as supporting data.
+If a page uses a file (<code class="docutils literal notranslate"><span class="pre">image</span></code>, <code class="docutils literal notranslate"><span class="pre">literalinclude</span></code>, a link), use an asset
+entry. Use <code class="docutils literal notranslate"><span class="pre">data</span></code> for files that a tool or an extension reads during the
+build.</p>
 </section>
 <section id="minimal-example-root-build">
 <h2>Minimal example (root <code class="docutils literal notranslate"><span class="pre">BUILD</span></code>)<a class="headerlink" href="#minimal-example-root-build" title="Link to this heading">#</a></h2>
@@ -567,7 +574,9 @@ also supported for directly naming an inventory file.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">bundles</span></code> (list of placement dicts)
 Documentation bundles to overlay into this project’s documentation tree,
 each with its placement (<code class="docutils literal notranslate"><span class="pre">mount_at</span></code>, optional <code class="docutils literal notranslate"><span class="pre">attach_to</span></code> and
-<code class="docutils literal notranslate"><span class="pre">toctree_index</span></code>). See <a class="reference internal" href="../how-to/bundles/index.html#howto-mount-external-sources"><span class="std std-ref">Use Documentation Bundles</span></a> for the full reference.</p></li>
+<code class="docutils literal notranslate"><span class="pre">toctree_index</span></code>). See <a class="reference internal" href="../how-to/bundles/index.html#howto-mount-external-sources"><span class="std std-ref">Use Documentation Bundles</span></a> for the full reference.
+An entry can also name a plain file target. Its files then become assets;
+see <a class="reference internal" href="#bundle-asset-entries"><span class="std std-ref">Asset entries in bundles</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">deps</span></code> (list of bazel labels)
 Additional Bazel dependencies to add to the Python binaries and the virtual environment
 target. Use this to add project-specific Python modules.</p>
@@ -684,7 +693,8 @@ default; a placement’s <code class="docutils literal notranslate"><span class=
 Nested bundles to compose into this one, so a bundle can aggregate other
 bundles transitively. Each entry is a dict:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">bundle</span></code> — label of another <code class="docutils literal notranslate"><span class="pre">docs_bundle</span></code> target.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">bundle</span></code> — label of another <code class="docutils literal notranslate"><span class="pre">docs_bundle</span></code> target, or of a plain file
+target (an asset entry, see <a class="reference internal" href="#bundle-asset-entries"><span class="std std-ref">Asset entries in bundles</span></a>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">mount_at</span></code> — the docname prefix at which the child bundle appears <em>inside</em>
 this bundle.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">attach_to</span></code> (optional) — a docname (relative to this bundle) whose toctree
@@ -751,6 +761,99 @@ appending its workspace-relative Bazel package path.</p>
 </li>
 </ul>
 </section>
+<section id="asset-entries-in-bundles">
+<span id="bundle-asset-entries"></span><h2>Asset entries in <code class="docutils literal notranslate"><span class="pre">bundles</span></code><a class="headerlink" href="#asset-entries-in-bundles" title="Link to this heading">#</a></h2>
+<p>An entry in <code class="docutils literal notranslate"><span class="pre">bundles</span></code> of <code class="docutils literal notranslate"><span class="pre">docs()</span></code> or <code class="docutils literal notranslate"><span class="pre">docs_bundle()</span></code> can name a plain file
+target (<code class="docutils literal notranslate"><span class="pre">filegroup</span></code>, <code class="docutils literal notranslate"><span class="pre">genrule</span></code>, a Doxygen rule, …) instead of a
+<code class="docutils literal notranslate"><span class="pre">docs_bundle</span></code>. This is an <em>asset entry</em>. All files of the target are
+<em>assets</em>: files that the pages use or link to, but that never become pages.
+No other macro or attribute is necessary.</p>
+<div class="highlight-starlark notranslate"><div class="highlight"><pre><span></span><span class="n">filegroup</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"api_files"</span><span class="p">,</span>
+    <span class="n">srcs</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"assets/logo.svg"</span><span class="p">,</span> <span class="s2">"src/example.cpp"</span><span class="p">],</span>
+<span class="p">)</span>
+
+<span class="n">docs_bundle</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"comp_docs"</span><span class="p">,</span>
+    <span class="n">source_dir</span> <span class="o">=</span> <span class="s2">"docs"</span><span class="p">,</span>
+    <span class="n">bundles</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"bundle"</span><span class="p">:</span> <span class="s2">":api_files"</span><span class="p">,</span> <span class="s2">"mount_at"</span><span class="p">:</span> <span class="s2">"api"</span><span class="p">}],</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>The rules for assets:</p>
+<dl class="simple">
+<dt>Mounted path</dt><dd><p>Each asset gets the mounted path <code class="docutils literal notranslate"><span class="pre">&lt;mount_at&gt;/&lt;path</span> <span class="pre">below</span> <span class="pre">the</span> <span class="pre">package</span>
+<span class="pre">folder</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">target&gt;</span></code>. In the example, <code class="docutils literal notranslate"><span class="pre">assets/logo.svg</span></code> gets the
+mounted path <code class="docutils literal notranslate"><span class="pre">api/assets/logo.svg</span></code>. A folder output (for example Doxygen
+HTML) keeps its files below its mounted path. Files of a subpackage are
+accepted.</p>
+</dd>
+<dt>Never pages</dt><dd><p>Sphinx never makes a page of an <code class="docutils literal notranslate"><span class="pre">.rst</span></code> or <code class="docutils literal notranslate"><span class="pre">.md</span></code> asset. A page can still
+use it with <code class="docutils literal notranslate"><span class="pre">include</span></code>.</p>
+</dd>
+<dt>How a page finds an asset</dt><dd><p>A page uses the mounted path, relative to its own mounted folder. In
+<code class="docutils literal notranslate"><span class="pre">docs/index.rst</span></code> of the example: <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">image::</span> <span class="pre">api/assets/logo.svg</span></code>. A path
+that starts with <code class="docutils literal notranslate"><span class="pre">/</span></code> never finds an asset, because this path is correct
+at only one mount location. A file next to the
+page file has priority; when no such file exists, the asset with this
+mounted path is used. <code class="docutils literal notranslate"><span class="pre">image</span></code>, <code class="docutils literal notranslate"><span class="pre">literalinclude</span></code>, <code class="docutils literal notranslate"><span class="pre">include</span></code> and <code class="docutils literal notranslate"><span class="pre">uml</span></code>
+find assets this way.</p>
+</dd>
+<dt>Which pages can use an asset</dt><dd><p>A mounted page can use only the assets of its own bundle. When a parent
+bundle mounts <code class="docutils literal notranslate"><span class="pre">comp_docs</span></code>, only the pages of <code class="docutils literal notranslate"><span class="pre">comp_docs</span></code> can use
+<code class="docutils literal notranslate"><span class="pre">api/assets/logo.svg</span></code>. The sphinx-mounts path check refuses an asset of
+another bundle for a mounted page, also an asset of a child bundle.</p>
+</dd>
+<dt>Output</dt><dd><p>The HTML builds (<code class="docutils literal notranslate"><span class="pre">:docs</span></code>, <code class="docutils literal notranslate"><span class="pre">:live_preview</span></code>) copy each asset to its
+mounted path in the site, so a plain link to an asset works, for example a
+link to <code class="docutils literal notranslate"><span class="pre">api/html/index.html</span></code>. A file that did not change is
+not copied again. The Needs and check builds (<code class="docutils literal notranslate"><span class="pre">:needs_json</span></code>,
+<code class="docutils literal notranslate"><span class="pre">:docs_check</span></code>) read the assets, but do not copy them. <code class="docutils literal notranslate"><span class="pre">:live_preview</span></code>
+builds again when an asset changes.</p>
+</dd>
+<dt>Mounted in another bundle</dt><dd><p>Assets go with their bundle. When a parent mounts the bundle, the parent’s
+<code class="docutils literal notranslate"><span class="pre">mount_at</span></code> goes in front of each mounted path: a project that mounts
+<code class="docutils literal notranslate"><span class="pre">comp_docs</span></code> at <code class="docutils literal notranslate"><span class="pre">component</span></code> gets <code class="docutils literal notranslate"><span class="pre">component/api/assets/logo.svg</span></code>. For
+other Bazel modules the rule is the same as for bundles: the assets of a
+module go with it, but assets that it mounted from a third module do not.
+The consumer mounts those itself.</p>
+</dd>
+<dt>Errors</dt><dd><p>The build fails when:</p>
+<ul class="simple">
+<li><p>two assets get the same mounted path. HTML builds also stop when a file
+in a folder asset gets the same path as another asset;</p></li>
+<li><p>an asset would overwrite a file that the HTML build writes (HTML builds
+only): a page, a file in <code class="docutils literal notranslate"><span class="pre">_static/</span></code>, <code class="docutils literal notranslate"><span class="pre">_images/</span></code>, <code class="docutils literal notranslate"><span class="pre">_sources/</span></code>,
+<code class="docutils literal notranslate"><span class="pre">_downloads/</span></code>, <code class="docutils literal notranslate"><span class="pre">_modules/</span></code> or <code class="docutils literal notranslate"><span class="pre">.doctrees/</span></code>, or a root file such as
+<code class="docutils literal notranslate"><span class="pre">genindex.html</span></code>, <code class="docutils literal notranslate"><span class="pre">search.html</span></code>, <code class="docutils literal notranslate"><span class="pre">py-modindex.html</span></code> or a report of
+the docs-as-code extensions (<code class="docutils literal notranslate"><span class="pre">metrics.json</span></code>,
+<code class="docutils literal notranslate"><span class="pre">compatibility-findings.html</span></code>, …);</p></li>
+<li><p>an asset path is also the folder of another output file, or a folder
+above an asset is an output file, for example the asset <code class="docutils literal notranslate"><span class="pre">guide</span></code> and
+the page <code class="docutils literal notranslate"><span class="pre">guide/index.html</span></code> (HTML builds only);</p></li>
+<li><p>a <code class="docutils literal notranslate"><span class="pre">mount_at</span></code> is not a relative path: it starts with <code class="docutils literal notranslate"><span class="pre">/</span></code>, or has an
+empty, <code class="docutils literal notranslate"><span class="pre">.</span></code> or <code class="docutils literal notranslate"><span class="pre">..</span></code> part, for example <code class="docutils literal notranslate"><span class="pre">../x</span></code>, <code class="docutils literal notranslate"><span class="pre">x/./y</span></code> or <code class="docutils literal notranslate"><span class="pre">x//y</span></code>.
+This rule applies to each entry in <code class="docutils literal notranslate"><span class="pre">bundles</span></code>;</p></li>
+<li><p>an <code class="docutils literal notranslate"><span class="pre">.rst</span></code> or <code class="docutils literal notranslate"><span class="pre">.md</span></code> asset is below the <code class="docutils literal notranslate"><span class="pre">source_dir</span></code> of the bundle that
+mounts it. Sphinx would make a page of it; a page can use the file
+without an asset entry;</p></li>
+<li><p>an asset entry sets <code class="docutils literal notranslate"><span class="pre">attach_to</span></code> or <code class="docutils literal notranslate"><span class="pre">toctree_index</span></code>: an asset is not a
+page, so no toctree shows it;</p></li>
+<li><p>a file is not below the package folder of its target. Put the target of
+the file’s own package in <code class="docutils literal notranslate"><span class="pre">bundles</span></code>;</p></li>
+<li><p>the target is a runnable target, for example a <code class="docutils literal notranslate"><span class="pre">py_binary</span></code>. This is
+almost always a wrong label. A checked-in script is a source file and is
+accepted.</p></li>
+</ul>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><code class="docutils literal notranslate"><span class="pre">csv-table</span></code> with <code class="docutils literal notranslate"><span class="pre">:file:</span></code> and <code class="docutils literal notranslate"><span class="pre">raw</span></code> with <code class="docutils literal notranslate"><span class="pre">:file:</span></code> do not find
+assets: docutils reads these files directly, not through Sphinx. Use
+<code class="docutils literal notranslate"><span class="pre">literalinclude</span></code> or <code class="docutils literal notranslate"><span class="pre">include</span></code> instead.</p>
+</div>
+</section>
 </section>
 
 
@@ -806,6 +909,7 @@ appending its workspace-relative Bazel package path.</p>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bazel-macro-docs-bundle">Bazel macro: <code class="docutils literal notranslate"><span class="pre">docs_bundle</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#asset-entries-in-bundles">Asset entries in <code class="docutils literal notranslate"><span class="pre">bundles</span></code></a></li>
 </ul>
   </nav></div>
 
