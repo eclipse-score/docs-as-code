@@ -487,11 +487,13 @@ renders this summary per component.</p>
 <li><p>Every file in a subdirectory named after a repository, e.g.
 <code class="docutils literal notranslate"><span class="pre">static-analysis-report/score_baselibs+/</span></code>, describes that repository analysed
 as its own Bazel workspace. Its paths are relative to that repository, and
-findings outside it are ignored. Tools need not merge their output, e.g. the
+findings outside it (other repositories, system headers) are ignored. Tools
+need not merge their output, e.g. the
 per-target reports of rules_lint can be copied as they are.</p></li>
 </ul>
-<p>Empty and non-SARIF files are skipped. Results of kind <code class="docutils literal notranslate"><span class="pre">pass</span></code> or
-<code class="docutils literal notranslate"><span class="pre">notApplicable</span></code> are not findings.</p>
+<p>Empty and non-SARIF files are skipped; a malformed SARIF file is skipped with a
+warning. Only results of kind <code class="docutils literal notranslate"><span class="pre">fail</span></code> (the SARIF default) are findings;
+<code class="docutils literal notranslate"><span class="pre">pass</span></code>, <code class="docutils literal notranslate"><span class="pre">notApplicable</span></code>, <code class="docutils literal notranslate"><span class="pre">informational</span></code>, <code class="docutils literal notranslate"><span class="pre">review</span></code> and <code class="docutils literal notranslate"><span class="pre">open</span></code> are not.</p>
 </section>
 <section id="processing">
 <h2>Processing<a class="headerlink" href="#processing" title="Link to this heading">#</a></h2>
@@ -572,10 +574,10 @@ The sources below are checked in order; the first one that applies decides.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">google</span></code>, <code class="docutils literal notranslate"><span class="pre">modernize</span></code>, <code class="docutils literal notranslate"><span class="pre">portability</span></code>, <code class="docutils literal notranslate"><span class="pre">readability</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>3b</p></td>
-<td><p>ruff code prefix</p></td>
+<td><p>ruff code letters</p></td>
 <td></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">S</span></code>, <code class="docutils literal notranslate"><span class="pre">B</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">F</span></code>, <code class="docutils literal notranslate"><span class="pre">PL</span></code>, other prefixes</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">F</span></code>, <code class="docutils literal notranslate"><span class="pre">PL</span></code>, other letters</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">E</span></code>, <code class="docutils literal notranslate"><span class="pre">W</span></code>, <code class="docutils literal notranslate"><span class="pre">I</span></code>, <code class="docutils literal notranslate"><span class="pre">N</span></code>, <code class="docutils literal notranslate"><span class="pre">D</span></code>, <code class="docutils literal notranslate"><span class="pre">UP</span></code>, <code class="docutils literal notranslate"><span class="pre">SIM</span></code>, <code class="docutils literal notranslate"><span class="pre">RUF</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p>4</p></td>
@@ -591,7 +593,9 @@ The sources below are checked in order; the first one that applies decides.</p>
 <p>Only <code class="docutils literal notranslate"><span class="pre">security-severity</span></code> yields critical. A non-numeric <code class="docutils literal notranslate"><span class="pre">security-severity</span></code>
 naming a class (e.g. <code class="docutils literal notranslate"><span class="pre">high</span></code>) is taken as that class; any other value is
 ignored. A clang-tidy check of another family
-(e.g. <code class="docutils literal notranslate"><span class="pre">llvm-</span></code>) falls through to the level. The clang-tidy and ruff mappings are
+(e.g. <code class="docutils literal notranslate"><span class="pre">llvm-</span></code>) falls through to the level. The letters of a ruff code must
+match exactly (<code class="docutils literal notranslate"><span class="pre">SLF001</span></code> is not <code class="docutils literal notranslate"><span class="pre">S</span></code>); only <code class="docutils literal notranslate"><span class="pre">PL</span></code> also covers <code class="docutils literal notranslate"><span class="pre">PLC</span></code>,
+<code class="docutils literal notranslate"><span class="pre">PLE</span></code>, <code class="docutils literal notranslate"><span class="pre">PLR</span></code> and <code class="docutils literal notranslate"><span class="pre">PLW</span></code>. The clang-tidy and ruff mappings are
 preliminary: rules_lint reports every clang-tidy check as <code class="docutils literal notranslate"><span class="pre">warning</span></code> and every
 ruff rule as <code class="docutils literal notranslate"><span class="pre">error</span></code>, so their level says nothing.</p>
 <section id="misra-obligation">
@@ -642,7 +646,7 @@ are classified by level.</p>
 </tr>
 <tr class="row-even"><td><p>ruff (rules_lint)</p></td>
 <td><p>message text</p></td>
-<td><p>code prefix</p></td>
+<td><p>code letters</p></td>
 </tr>
 <tr class="row-odd"><td><p>clippy (rules_lint)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ruleId</span></code></p></td>
@@ -658,9 +662,11 @@ are classified by level.</p>
 </section>
 <section id="stability">
 <h3>Stability<a class="headerlink" href="#stability" title="Link to this heading">#</a></h3>
-<p>The class depends only on the rule: its metadata, the tool, the rule ID and the
-SARIF level. The same rule gets the same class in every run, independent of
-file, component, safety rating or number of findings. It changes only with</p>
+<p>The class depends on the rule: its metadata, the tool and the rule ID, and for
+tools classified by level on the SARIF level the tool reports. It is independent
+of file, component, safety rating or number of findings. A tool may report one
+rule with different levels (e.g. per configuration); the rules table then lists
+the rule once per class. The class changes only with</p>
 <ul class="simple">
 <li><p>a new version of the tool or rule pack that changes the rule’s metadata,</p></li>
 <li><p>a new version of docs-as-code that changes the mappings above, or</p></li>
