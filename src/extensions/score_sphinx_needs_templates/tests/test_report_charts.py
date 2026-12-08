@@ -381,3 +381,53 @@ def test_coverage_chart_urls_follow_displayed_values(
     )
     assert before[0]["uri"] == equivalent[0]["uri"]
     assert before[0]["uri"] != after[0]["uri"]
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
+@pytest.mark.parametrize("buildername", ["html", "text"])
+def test_rules_dropdown_without_rules_is_removed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, buildername: str
+) -> None:
+    """Two rules reports sharing one dropdown remove it once, in every builder."""
+    monkeypatch.setenv("BUILD_WORKSPACE_DIRECTORY", str(tmp_path))
+    (tmp_path / "conf.py").write_text(
+        "extensions = "
+        '["sphinx_design", "sphinx_needs", "score_sphinx_needs_templates"]\n'
+        'master_doc = "index"\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "index.rst").write_text(
+        """
+Report
+======
+
+.. dropdown:: Show most critical rules table
+
+   .. score-static-analysis-report:: comp__a
+      :rules:
+
+   .. score-static-analysis-report:: comp__b
+      :rules:
+
+After the dropdown.
+""",
+        encoding="utf-8",
+    )
+    app = SphinxTestApp(
+        srcdir=tmp_path,
+        outdir=tmp_path / "_build",
+        buildername=buildername,
+        freshenv=True,
+    )
+    try:
+        app.build(force_all=True)
+        output = next(app.outdir.glob("index.*")).read_text(encoding="utf-8")
+    finally:
+        app.cleanup()
+
+    assert "After the dropdown." in output
+    assert "Show most critical rules table" not in output

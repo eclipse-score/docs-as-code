@@ -30,11 +30,13 @@ The CLI reads ``static-analysis-report/`` relative to the workspace root:
 - Every file in a subdirectory named after a repository, e.g.
   ``static-analysis-report/score_baselibs+/``, describes that repository analysed
   as its own Bazel workspace. Its paths are relative to that repository, and
-  findings outside it are ignored. Tools need not merge their output, e.g. the
+  findings outside it (other repositories, system headers) are ignored. Tools
+  need not merge their output, e.g. the
   per-target reports of rules_lint can be copied as they are.
 
-Empty and non-SARIF files are skipped. Results of kind ``pass`` or
-``notApplicable`` are not findings.
+Empty and non-SARIF files are skipped; a malformed SARIF file is skipped with a
+warning. Only results of kind ``fail`` (the SARIF default) are findings;
+``pass``, ``notApplicable``, ``informational``, ``review`` and ``open`` are not.
 
 Processing
 ----------
@@ -106,10 +108,10 @@ The sources below are checked in order; the first one that applies decides.
        ``performance``
      - ``google``, ``modernize``, ``portability``, ``readability``
    * - 3b
-     - ruff code prefix
+     - ruff code letters
      -
      - ``S``, ``B``
-     - ``F``, ``PL``, other prefixes
+     - ``F``, ``PL``, other letters
      - ``E``, ``W``, ``I``, ``N``, ``D``, ``UP``, ``SIM``, ``RUF``
    * - 4
      - SARIF ``level`` of the result, else of the rule
@@ -121,7 +123,9 @@ The sources below are checked in order; the first one that applies decides.
 Only ``security-severity`` yields critical. A non-numeric ``security-severity``
 naming a class (e.g. ``high``) is taken as that class; any other value is
 ignored. A clang-tidy check of another family
-(e.g. ``llvm-``) falls through to the level. The clang-tidy and ruff mappings are
+(e.g. ``llvm-``) falls through to the level. The letters of a ruff code must
+match exactly (``SLF001`` is not ``S``); only ``PL`` also covers ``PLC``,
+``PLE``, ``PLR`` and ``PLW``. The clang-tidy and ruff mappings are
 preliminary: rules_lint reports every clang-tidy check as ``warning`` and every
 ruff rule as ``error``, so their level says nothing.
 
@@ -170,7 +174,7 @@ are classified by level.
      - check family, else level
    * - ruff (rules_lint)
      - message text
-     - code prefix
+     - code letters
    * - clippy (rules_lint)
      - ``ruleId``
      - level (rules_lint reports ``warning``)
@@ -181,9 +185,11 @@ are classified by level.
 Stability
 ~~~~~~~~~
 
-The class depends only on the rule: its metadata, the tool, the rule ID and the
-SARIF level. The same rule gets the same class in every run, independent of
-file, component, safety rating or number of findings. It changes only with
+The class depends on the rule: its metadata, the tool and the rule ID, and for
+tools classified by level on the SARIF level the tool reports. It is independent
+of file, component, safety rating or number of findings. A tool may report one
+rule with different levels (e.g. per configuration); the rules table then lists
+the rule once per class. The class changes only with
 
 - a new version of the tool or rule pack that changes the rule's metadata,
 - a new version of docs-as-code that changes the mappings above, or
