@@ -401,10 +401,9 @@ Errors
      ``genindex.html``, ``search.html``, ``py-modindex.html`` or a report of
      the docs-as-code extensions (``metrics.json``,
      ``compatibility-findings.html``, ...);
-   * the path of an asset goes out of the site: its ``mount_at`` contains
-     ``..`` or starts with ``/`` (HTML builds only);
-   * the path of an asset is not in normal form, for example ``x/./a.svg`` or
-     ``x//a.svg`` (HTML builds only);
+   * a ``mount_at`` is not a relative path: it starts with ``/``, or has an
+     empty, ``.`` or ``..`` part, for example ``../x``, ``x/./y`` or ``x//y``.
+     This rule applies to each entry in ``bundles``;
    * an ``.rst`` or ``.md`` asset is below the ``source_dir`` of the bundle that
      mounts it. Sphinx would make a page of it; a page can use the file
      without an asset entry;

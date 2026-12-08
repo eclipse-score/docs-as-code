@@ -116,33 +116,16 @@ def check_asset_conflicts(
     ``child/index.html``). The check does not look at the files on disk.
     Why: the copy of an asset from the previous build is on disk, and that
     copy is not a conflict.
-    The check also stops an output path that is absolute or contains ``..``.
-    Why: such a path is outside the output folder. sphinx-mounts stops such
-    a ``mount_at`` for pages, but assets do not go through sphinx-mounts.
-    It also stops an output path that is not in normal form, for example
-    ``x/./index.html`` or ``x//index.html``. Why: the conflict check compares
-    text, so such a path would pass it and then overwrite ``x/index.html``.
+    The check compares the text of the paths. This is correct, because each
+    output path is relative and in normal form: Bazel stops a ``mount_at``
+    with ``..``, a leading ``/``, an empty part or a ``.`` part.
     """
     pages = set(sphinx_pages)
     for output_path, source in copies.items():
-        path = PurePosixPath(output_path)
-        if path.is_absolute() or ".." in path.parts:
-            raise ValueError(
-                f"score_mounts: asset {source} has the output path {output_path}, "
-                "which is outside the HTML output; use a mount_at without '..' "
-                "and without a leading '/'"
-            )
-        if path.as_posix() != output_path:
-            raise ValueError(
-                f"score_mounts: asset {source} has the output path {output_path}, "
-                f"which is not in normal form ({path.as_posix()}); use a mount_at "
-                "without '.' parts and without '//'"
-            )
-        first_part = path.parts[0]
         if (
             output_path in pages
             or output_path in _SPHINX_ROOT_FILES
-            or first_part in _SPHINX_RESERVED_DIRS
+            or PurePosixPath(output_path).parts[0] in _SPHINX_RESERVED_DIRS
         ):
             raise ValueError(
                 f"score_mounts: asset {source} would overwrite Sphinx output "

@@ -58,6 +58,10 @@ def test_invalid_bundle_placements_are_rejected_during_analysis():
             ":bad_asset_in_source_dir",
             "is below the source_dir of this bundle, so Sphinx makes a page of it",
         ),
+        (":bad_asset_mount_at_up", 'mount_at "../x" has an empty'),
+        (":bad_asset_mount_at_absolute", 'mount_at "/x" starts with'),
+        (":bad_asset_mount_at_dot", 'mount_at "x/./y" has an empty'),
+        (":bad_asset_mount_at_empty_part", 'mount_at "x//y" has an empty'),
     ],
 )
 def test_invalid_asset_entries_are_rejected_during_analysis(target: str, message: str):

@@ -189,6 +189,48 @@ docs_bundle(
     tags = ["manual"],
 )
 
+# A mount_at that is not a relative path. The asset would go out of the site
+# or get a second spelling of a page path.
+docs_bundle(
+    name = "bad_asset_mount_at_up",
+    bundles = [{
+        "bundle": ":asset_files",
+        "mount_at": "../x",
+    }],
+    source_dir = "_empty",
+    tags = ["manual"],
+)
+
+docs_bundle(
+    name = "bad_asset_mount_at_absolute",
+    bundles = [{
+        "bundle": ":asset_files",
+        "mount_at": "/x",
+    }],
+    source_dir = "_empty",
+    tags = ["manual"],
+)
+
+docs_bundle(
+    name = "bad_asset_mount_at_dot",
+    bundles = [{
+        "bundle": ":asset_files",
+        "mount_at": "x/./y",
+    }],
+    source_dir = "_empty",
+    tags = ["manual"],
+)
+
+docs_bundle(
+    name = "bad_asset_mount_at_empty_part",
+    bundles = [{
+        "bundle": ":asset_files",
+        "mount_at": "x//y",
+    }],
+    source_dir = "_empty",
+    tags = ["manual"],
+)
+
 # A page of the bundle's own source_dir as an asset: Sphinx would make a
 # page of it, but an asset must never become a page.
 filegroup(
