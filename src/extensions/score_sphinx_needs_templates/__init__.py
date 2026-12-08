@@ -26,7 +26,7 @@ from src.extensions.score_mounts import get_document_bundle
 from src.helper_lib import base_need_id, config_setdefault
 from src.helper_lib.verification_metrics import parse_version
 
-from . import report_charts, verification_overview
+from . import report_charts, report_json, verification_overview
 from .module_report import ModuleReport, ReportComponent
 
 _ARCHITECTURE_TYPES = ("comp_arc_sta", "comp_arc_dyn")
@@ -476,6 +476,24 @@ class _ChartLegend:
 _chart_legend_callable = _ChartLegend()
 
 
+def _exported(path: str, content: list[str]) -> list[str]:
+    """RST lines that export the chart or needtable in ``content`` to ``path``."""
+    return [
+        f".. score-report-data:: {path}",
+        "",
+        *(f"   {line}" if line else "" for line in content),
+    ]
+
+
+def _table_cell(content: list[str]) -> list[str]:
+    """RST lines of a cell in the ``list-table`` of ``workproduct_rows``."""
+    first, *others = content
+    return [
+        f"        - {first}",
+        *(f"          {line}" if line else "" for line in others),
+    ]
+
+
 class _WorkproductRows:
     """Render work-product rows for a six-space indented ``list-table``.
 
@@ -487,10 +505,17 @@ class _WorkproductRows:
     document without that link is matched by ``slug_norm`` in its ID. Links
     with a condition such as ``[version==1]`` match like plain ones; the same
     rule in Python is ``verification_metrics.workproduct_document_matches``.
+
+    With ``export``, every row is exported by ``score-report-data`` to
+    ``<export>/<work product ID>``.
     """
 
     def __call__(
-        self, owner_id: str, slug_norm: str, workproducts: list[list[str]]
+        self,
+        owner_id: str,
+        slug_norm: str,
+        workproducts: list[list[str]],
+        export: str | None = None,
     ) -> str:
         rows: list[str] = []
         for wp_id, kind in workproducts:
@@ -500,19 +525,32 @@ class _WorkproductRows:
                 f' and ("{owner_id}" in [b.split("[")[0] for b in belongs_to]'
                 f' or (not belongs_to and "{slug_norm}" in id.replace("_", "").lower()))'
             )
+            status_table = [
+                ".. needtable::",
+                f"   :filter: {doc_filter}",
+                "   :columns: status",
+                "   :style: table",
+            ]
+            kind_cell = [kind]
+            if export:
+                # A row of a needtable knows its Need, so the table of the
+                # status column is enough to export the documents.
+                status_table = _exported(f"{export}/{wp_id}/documents", status_table)
+                kind_cell += [
+                    "",
+                    f".. score-report-data:: {export}/{wp_id}/kind",
+                    f"   :value: {kind}",
+                ]
             rows.append(
                 "\n".join(
                     [
                         f"      * - :need:`{wp_id}`",
-                        f"        - {kind}",
+                        *_table_cell(kind_cell),
                         "        - .. needtable::",
                         f"             :filter: {doc_filter}",
                         "             :columns: id",
                         "             :style: table",
-                        "        - .. needtable::",
-                        f"             :filter: {doc_filter}",
-                        "             :columns: status",
-                        "             :style: table",
+                        *_table_cell(status_table),
                     ]
                 )
             )
@@ -576,6 +614,9 @@ class _SafetyChartRow:
     ``indent`` nests the output, e.g. into a ``grid-item`` that puts the ASIL
     and QM charts side by side.
 
+    ``export`` names the ``score-report-data`` path the chart's numbers are
+    exported to; without Needs of this safety class the path gets ``null``.
+
     This is a render helper instead of a Jinja macro because the MiniJinja
     environment has no template loader, so macros cannot be shared between
     templates.
@@ -596,6 +637,7 @@ class _SafetyChartRow:
         category: str | None = None,
         version: str | None = None,
         indent: int = 0,
+        export: str | None = None,
     ) -> str:
         scope = f'{base} and safety == "{safety}"'
         # (segment label, status condition) per bar segment; green "done" first.
@@ -617,17 +659,20 @@ class _SafetyChartRow:
         safety_css = safety.lower().replace("_", "-")
         chart_prefix = f"{title} {subject}".strip()
 
-        def rendered() -> str:
-            return "".join(
-                f"{' ' * indent}{line}\n" if line else "\n" for line in lines
-            )
-
-        lines = [
+        heading = [
             "",
             f".. rubric:: {safety_label} — {subject}",
             f"   :class: safety-class-heading safety-{safety_css}",
             "",
         ]
+        lines: list[str] = []
+
+        def rendered() -> str:
+            chart = _exported(export, lines) if export else lines
+            return "".join(
+                f"{' ' * indent}{line}\n" if line else "\n" for line in heading + chart
+            )
+
         if count == 0:
             lines.extend(
                 [
@@ -823,6 +868,7 @@ def setup(app: Sphinx) -> dict[str, object]:
     # The overview reads the coverage summary config, even without data.
     app.setup_extension("score_coverage")
     report_charts.setup(app)
+    report_json.setup(app)
     app.connect("builder-inited", _capture_build_environment)
     # Run after the source-code linker has injected generated testcase Needs and
     # their verification backlinks (priority 525), so report templates can

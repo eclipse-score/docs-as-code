@@ -20,6 +20,10 @@
   post-content is placed after the need at document level, where real headings
   work — and real headings are what give the report its TOC entries and
   per-component navigation.
+
+  ``score-report-data`` exports a chart or table to
+  ``module_verification_reports.json``. The paths are the structure of that
+  file, so changing one changes the format.
 #}
 {# Unset/empty ``applies_to_module_version`` keeps the report unscoped (all
    components and requirements shown), which is what the "_latest" report
@@ -103,21 +107,30 @@
 {# Components                                                             #}
 {# ===================================================================== #}
 
+.. score-report-data:: {{ id }}/module
+   :value: {{ report.module_id }}
+
+.. score-report-data:: {{ id }}/applies_to_module_version
+   :value: {{ report.version|default("", true) }}
+
 Components
 ----------
 
 Component Overview
 ~~~~~~~~~~~~~~~~~~
 
-.. needtable::
-   :filter: id in [{% for component in report.components %}"{{ component.need["id"] }}"{% if not loop.last %}, {% endif %}{% endfor %}]
-   :columns: id as "Component";safety;security;status
-   :style: table
-   :sort: safety
+.. score-report-data:: {{ id }}/components
+
+   .. needtable::
+      :filter: id in [{% for component in report.components %}"{{ component.need["id"] }}"{% if not loop.last %}, {% endif %}{% endfor %}]
+      :columns: id as "Component";safety;security;status
+      :style: table
+      :sort: safety
 
 {% for component in report.components %}
 {% set component_id = component.need["id"] %}
 {% set component_title = component.need["title"] %}
+{% set export_path = id ~ "/components/" ~ component_id %}
 {# Work-product documents are matched by ``belongs_to``; the title slug only
    matches documents without that link. It also gives the navigation anchor. #}
 {% set component_slug_norm = component_title|replace("_", "")|replace(" ", "")|lower %}
@@ -127,6 +140,9 @@ Component Overview
 
 {{ component_title }}
 {{ "~" * (component_title|length) }}
+
+.. score-report-data:: {{ export_path }}/title
+   :value: {{ component_title }}
 
 .. raw:: html
 
@@ -149,11 +165,15 @@ Statistics
    .. grid-item::
 {{ safety_chart_row(component_title, "Requirements", "", "ASIL_B", "ASIL B",
      component_reqs|selectattr("safety", "eq", "ASIL_B")|list|length,
-     component=component_id, category="requirements", version=report.version, indent=6) }}
+     component=component_id, category="requirements", version=report.version,
+     export=export_path ~ "/requirements/statistics/ASIL_B",
+     indent=6) }}
    .. grid-item::
 {{ safety_chart_row(component_title, "Requirements", "", "QM", "QM",
      component_reqs|selectattr("safety", "eq", "QM")|list|length,
-     component=component_id, category="requirements", version=report.version, indent=6) }}
+     component=component_id, category="requirements", version=report.version,
+     export=export_path ~ "/requirements/statistics/QM",
+     indent=6) }}
 
 Traceability
 """"""""""""
@@ -161,15 +181,18 @@ Traceability
 The following table lists all requirements of this component together with their
 verification status and the tests that (fully or partially) verify them:
 
-.. dropdown:: Show requirements table
-   :animate: fade-in
+.. score-report-data:: {{ export_path }}/requirements/items
+   :lists: testlink
 
-   .. needtable::
-      :filter: type == "comp_req" and "{{ component_id }}" in satisfied_by and {{ component_req_filter }}
-      :style: table
-      :columns: id;title;safety;status;testlink
-      :colwidths: 13,22,8,10,47
-      :sort: safety
+   .. dropdown:: Show requirements table
+      :animate: fade-in
+
+      .. needtable::
+         :filter: type == "comp_req" and "{{ component_id }}" in satisfied_by and {{ component_req_filter }}
+         :style: table
+         :columns: id;title;safety;status;testlink
+         :colwidths: 13,22,8,10,47
+         :sort: safety
 
 Component Architecture
 ^^^^^^^^^^^^^^^^^^^^^^
@@ -184,11 +207,15 @@ Statistics
    .. grid-item::
 {{ safety_chart_row(component_title, "Architecture Elements", "", "ASIL_B", "ASIL B",
      component_arcs|selectattr("safety", "eq", "ASIL_B")|list|length,
-     component=component_id, category="architecture", indent=6) }}
+     component=component_id, category="architecture",
+     export=export_path ~ "/architecture/statistics/ASIL_B",
+     indent=6) }}
    .. grid-item::
 {{ safety_chart_row(component_title, "Architecture Elements", "", "QM", "QM",
      component_arcs|selectattr("safety", "eq", "QM")|list|length,
-     component=component_id, category="architecture", indent=6) }}
+     component=component_id, category="architecture",
+     export=export_path ~ "/architecture/statistics/QM",
+     indent=6) }}
 
 Traceability
 """"""""""""
@@ -198,21 +225,26 @@ together with their inspection status. Elements that have been formally
 inspected carry the ``valid_inspected`` status; elements with another
 status have not yet been inspected.
 
-.. dropdown:: Show architectural elements table
-   :animate: fade-in
+.. score-report-data:: {{ export_path }}/architecture/items
+   :lists: tags
 
-   .. needtable::
-      :filter: type in ["comp_arc_sta", "comp_arc_dyn"] and "{{ component_id }}" in belongs_to
-      :style: table
-      :columns: id;title;safety;status;tags
-      :colwidths: 25,30,10,15,20
-      :sort: safety
+   .. dropdown:: Show architectural elements table
+      :animate: fade-in
+
+      .. needtable::
+         :filter: type in ["comp_arc_sta", "comp_arc_dyn"] and "{{ component_id }}" in belongs_to
+         :style: table
+         :columns: id;title;safety;status;tags
+         :colwidths: 25,30,10,15,20
+         :sort: safety
 
 Code Coverage
 ^^^^^^^^^^^^^
 
-.. score-coverage-report:: {{ component_id }}
-   :title: {{ component_title }}
+.. score-report-data:: {{ export_path }}/code_coverage
+
+   .. score-coverage-report:: {{ component_id }}
+      :title: {{ component_title }}
 
 Static Code Analysis
 ^^^^^^^^^^^^^^^^^^^^
@@ -220,8 +252,10 @@ Static Code Analysis
 Open findings of the static analysis tools (SARIF), assigned to this component
 by its source files and classified as critical, high, medium or low.
 
-.. score-static-analysis-report:: {{ component_id }}
-   :title: {{ component_title }}
+.. score-report-data:: {{ export_path }}/static_analysis
+
+   .. score-static-analysis-report:: {{ component_id }}
+      :title: {{ component_title }}
 
 .. dropdown:: Show most critical rules table
 
@@ -246,5 +280,6 @@ this component. A dash (``—``) means the corresponding document is missing.
         - Kind
         - Realized by
         - Status
-{{ workproduct_rows(component_id, component_slug_norm, component_workproducts) }}
+{{ workproduct_rows(component_id, component_slug_norm, component_workproducts,
+     export=export_path ~ "/work_products") }}
 {% endfor %}

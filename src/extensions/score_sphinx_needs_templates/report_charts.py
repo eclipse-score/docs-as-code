@@ -55,6 +55,8 @@ from src.extensions.score_coverage import (
 )
 from src.helper_lib import base_need_id
 
+from .report_json import REPORT_DATA, json_key
+
 _FIGURE_WIDTH = 4.8
 # Inches for the bar names on the left and the totals on the right.
 _LABEL_INCHES, _TOTAL_INCHES = 0.95, 0.45
@@ -260,6 +262,23 @@ def _describe(row: BarRow, unit: str = "") -> str:
     return f"{row.label}: {counts}"
 
 
+def _bars_data(rows: Sequence[BarRow]) -> dict[str, dict[str, float] | None]:
+    """The numbers of one chart for the JSON export, by bar and segment.
+
+    A bar that could not be counted, e.g. because of an invalid filter, is
+    ``None``.
+    """
+    return {
+        json_key(row.label): None
+        if row.note
+        else {
+            json_key(name): int(size) if float(size).is_integer() else size
+            for name, size in zip(row.names, row.sizes, strict=True)
+        }
+        for row in rows
+    }
+
+
 def _call_filter_func(signature: str, need_list: NeedsAndPartsListView) -> list[float]:
     """Call a ``needpie``-style filter function and return its slice sizes."""
     result = check_and_get_external_filter_func(signature)
@@ -354,13 +373,16 @@ def _process_report_bars(app: Sphinx, doctree: nodes.document, docname: str) -> 
         chart_bars: list[nodes.Element] = list(chart.findall(ReportBar))
         rows = [_bar_row(bar, need_list, needs_config) for bar in chart_bars]
         title = " ".join(str(chart.get("title", "")).split())
-        if not any(sum(row.sizes) for row in rows):
+        replacement: nodes.Element
+        if any(sum(row.sizes) for row in rows):
+            replacement = _chart_image(app, docname, title, rows)
+        else:
             details = "; ".join(_describe(row) for row in rows)
             if title:
                 details = f"{title} — {details}"
-            chart.replace_self(nodes.paragraph(text=f"{details} (no Needs found)"))
-            continue
-        chart.replace_self(_chart_image(app, docname, title, rows))
+            replacement = nodes.paragraph(text=f"{details} (no Needs found)")
+        replacement[REPORT_DATA] = _bars_data(rows)
+        chart.replace_self(replacement)
 
 
 class CoverageReport(nodes.General, nodes.Element):
@@ -394,6 +416,7 @@ def _coverage_report(
     if not files["total"]:
         block += nodes.paragraph(text="No source files selected for this component.")
         return block
+    block[REPORT_DATA] = summary
     block += nodes.paragraph(
         text="Green: covered; red: not covered. "
         "Percentages describe the available measurements."
@@ -581,6 +604,7 @@ def _static_analysis_report(
             "can be attributed to it."
         )
         return block
+    block[REPORT_DATA] = summary
     files = summary["files"]
     total = sum(summary["findings"].values())
     tools = sorted(

@@ -121,6 +121,77 @@ The exported file contains a versioned set of fields:
   invalid) and test coverage (fully_covered, partially_covered, not_covered) for
   both requirements and architecture elements, organized by component ID.
 
+Module Verification Reports as JSON
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``bazel run //:docs`` also writes ``_build/module_verification_reports.json``.
+It contains every module verification report of the documentation, i.e. every
+Need with ``:post_template: module_verification_report``, by its Need ID:
+
+.. code-block:: json
+
+   {
+     "schema_version": "1",
+     "generated_by": "sphinx_build",
+     "reports": {
+       "mod_vrep__kvs": {
+         "title": "...", "status": "valid", "docname": "index",
+         "module": "mod__kvs", "applies_to_module_version": "v1.0",
+         "components": {
+           "comp__kvs": {
+             "title": "KVS", "safety": "ASIL_B", "security": "NO", "status": "valid",
+             "requirements": {
+               "statistics": {
+                 "ASIL_B": {
+                   "status": {"valid": 1, "valid_inspected": 1, "invalid": 0},
+                   "test_coverage": {"fully_covered": 1, "partially_covered": 0, "not_covered": 1}
+                 },
+                 "QM": null
+               },
+               "items": {
+                 "comp_req__kvs__store": {
+                   "title": "...", "safety": "ASIL_B", "status": "valid",
+                   "testlink": ["test_store (passed)"]
+                 }
+               }
+             },
+             "architecture": {"...": "same fields, but tags instead of testlink"},
+             "code_coverage": {"...": "entry of coverage_summary.json"},
+             "static_analysis": {"...": "entry of static_analysis_summary.json"},
+             "work_products": {
+               "wp__requirements_inspect": {
+                 "kind": "Requirements Inspection",
+                 "documents": {"doc__kvs_req_inspection": {"status": "valid"}}
+               }
+             }
+           }
+         }
+       }
+     }
+   }
+
+The values are read from the finished report page, so they always are the ones
+the HTML report shows. This also means:
+
+- The file contains only what the report shows. For example, the QM charts show
+  the sum of ``valid`` and ``valid_inspected`` as ``valid``.
+- A safety class for which the report shows no chart is ``null``. So are
+  ``code_coverage`` and ``static_analysis`` if the component has no source files
+  or the build had no such report. Source files without a coverage measurement
+  are listed in ``code_coverage``, with ``null`` as ``percent``.
+- The keys in ``statistics`` are the labels of the charts. Renaming a label in
+  the report changes the key.
+
+It differs from ``verification_metrics`` in ``metrics.json``, which has neither
+a version scope nor a split by safety class.
+
+For example, the ASIL B requirements of each component that no test covers:
+
+.. code-block:: bash
+
+   jq '.reports[].components | map_values(.requirements.statistics.ASIL_B.test_coverage.not_covered)' \
+      _build/module_verification_reports.json
+
 Inputs for Linkage Metrics
 --------------------------
 

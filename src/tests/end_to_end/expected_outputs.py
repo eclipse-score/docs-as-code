@@ -15,8 +15,9 @@
 Expected output names are discovered below the scenario's ``_expected``
 directory. The target catalog below is the only place that maps a short
 expected-output name to the Bazel target and to the output location used by the
-harness. HTML scenarios can provide a checked-in ``coverage.info`` to supply
-deterministic coverage measurements for their golden pages.
+harness. HTML scenarios can provide a checked-in ``coverage.info`` and
+``static_analysis.sarif`` to supply deterministic measurements for their golden
+files.
 """
 
 from __future__ import annotations
@@ -43,6 +44,7 @@ from src.tests.end_to_end.helpers import (
     run_package,
     scenario_package,
     staged_coverage_report,
+    staged_static_analysis_report,
 )
 
 EXPECTED_GITHUB_ACTION_ENV = f"--action_env=GITHUB_REPOSITORY={GITHUB_REPOSITORY}"
@@ -342,14 +344,18 @@ def _run_expected_target(scenario: str, expected: ExpectedOutput) -> None:
             cwd=package.cwd,
         )
     elif expected.target.command == "run":
-        # A checked-in coverage.info supplies deterministic measurements for
-        # the scenario's HTML golden. Other scenarios retain their usual inputs.
+        # Checked-in reports supply deterministic measurements for the scenario's
+        # golden files. Other scenarios retain their usual inputs. ExitStack
+        # removes every report that was staged, also if the build fails.
         coverage = _scenario_dir(scenario) / "coverage.info"
-        with (
-            staged_coverage_report(coverage)
-            if coverage.is_file()
-            else contextlib.nullcontext()
-        ):
+        static_analysis = _scenario_dir(scenario) / "static_analysis.sarif"
+        with contextlib.ExitStack() as staged_reports:
+            if coverage.is_file():
+                staged_reports.enter_context(staged_coverage_report(coverage))
+            if static_analysis.is_file():
+                staged_reports.enter_context(
+                    staged_static_analysis_report(static_analysis)
+                )
             run_package(
                 "run",
                 scenario_package(scenario),
