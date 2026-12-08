@@ -22,9 +22,11 @@ from __future__ import annotations
 
 import json
 import os
+import posixpath
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import cast
+from pathlib import Path, PurePosixPath
+from typing import Protocol, cast
 
 
 @dataclass(frozen=True)
@@ -93,6 +95,26 @@ class BundleMetadata:
                 BazelTarget.from_manifest_entry(target) for target in targets
             ),
         )
+
+
+class ResolvableSpec(Protocol):
+    """The fields that ``resolve_location`` reads.
+
+    Why: ``MountSpec`` and ``AssetSpec`` both have these fields. With this
+    Protocol, one function finds the location of mounts and of assets, so the
+    two cannot use different rules.
+    The fields are read-only properties, so that frozen dataclasses agree
+    with the Protocol.
+    """
+
+    @property
+    def generated(self) -> bool: ...
+    @property
+    def external(self) -> bool: ...
+    @property
+    def src_root(self) -> str: ...
+    @property
+    def runtime_path(self) -> str: ...
 
 
 @dataclass(frozen=True)
@@ -168,6 +190,9 @@ class AssetSpec:
     The location fields are the same as in ``MountSpec``. Why: then the
     rules that find a mount in the Bazel sandbox and under ``bazel run``
     also apply to an asset.
+    ``bundle_label`` is the label of the bundle that mounts the asset itself,
+    for example ``@@//nested_bundles:child``. Only the pages of this bundle
+    can use the asset.
     """
 
     mount_at: str
@@ -176,6 +201,7 @@ class AssetSpec:
     generated: bool
     external: bool
     is_directory: bool
+    bundle_label: str
 
     @classmethod
     def from_manifest_entry(cls, entry: dict[str, object]) -> AssetSpec:
@@ -187,6 +213,9 @@ class AssetSpec:
             external=cast("bool", entry["external"]),
             generated=cast("bool", entry["generated"]),
             is_directory=cast("bool", entry["is_directory"]),
+            bundle_label=cast(
+                "str", cast("dict[str, object]", entry["bundle"])["label"]
+            ),
         )
 
 
@@ -217,13 +246,12 @@ def load_mounts_manifest(manifest_path: str | Path) -> MountsManifest:
     )
 
 
-def resolve_walk_dir(
-    manifest: MountsManifest,
-    spec: MountSpec,
+def resolve_location(
+    spec: ResolvableSpec,
     ws_root: Path | None,
     runfiles_dir: Path | None = None,
 ) -> Path:
-    """Resolve a mount directory for either ``bazel run`` or a sandbox build.
+    """Resolve a mount directory or an asset location for ``bazel run`` or a sandbox build.
 
     Generated source roots are recorded with their execroot-relative bazel-out
     path, while ``bazel run`` exposes the same artifacts below ``bazel-bin`` in
@@ -252,7 +280,7 @@ def resolve_walk_dir(
         return Path.cwd() / spec.src_root
     if spec.external and ws_root is not None:
         if runfiles_dir is None:
-            raise ValueError("external mounts under bazel run require RUNFILES_DIR")
+            raise ValueError("external files under bazel run require RUNFILES_DIR")
         # External short paths begin with ``../<repo>+`` relative to the
         # runfiles ``_main`` directory, not relative to a manifest nested in a
         # Bazel package. Prefixing ``_main`` preserves that Bazel convention.
@@ -262,8 +290,48 @@ def resolve_walk_dir(
     return Path.cwd() / spec.src_root
 
 
+def resolve_asset_paths(
+    assets: list[AssetSpec],
+    ws_root: Path | None,
+    runfiles_dir: Path | None = None,
+) -> dict[str, Path]:
+    """Make a lookup dictionary that gives the location on disk of each asset.
+
+    A key in the table is a mounted path, for example ``api/logo.png``.
+    A page uses this path to refer to the asset.
+    A value in the table is the location of the file on disk.
+    This location is different in a sandbox build and under ``bazel run``.
+    ``resolve_location`` finds the correct location for each type of build.
+    """
+    return {
+        asset.mount_at: resolve_location(asset, ws_root, runfiles_dir)
+        for asset in assets
+    }
+
+
+def find_asset(asset_paths: Mapping[str, Path], mounted_path: str) -> Path | None:
+    """Find the location on disk of a mounted path. Use the table from ``resolve_asset_paths``.
+
+    The mounted path can be an asset, for example ``api/logo.png``.
+    The mounted path can also be in an asset folder,
+    for example ``api/doxygen/files/page.html``.
+    For this path, the function adds ``files/page.html`` to the location of the folder.
+    If no asset agrees with the mounted path, the function gives ``None``.
+    A path that starts with ``/`` never agrees with an asset. Why: this path
+    is correct only at one mount location, and an asset path must work at
+    each mount location.
+    """
+    path = PurePosixPath(posixpath.normpath(mounted_path))
+    # Look for the full path first. Then look for each folder above it,
+    # the deepest folder first.
+    for candidate in (path, *path.parents):
+        location = asset_paths.get(str(candidate))
+        if location is not None:
+            return location / path.relative_to(candidate)
+    return None
+
+
 def resolve_source_files(
-    manifest: MountsManifest,
     spec: MountSpec,
     ws_root: Path | None,
     runfiles_dir: Path | None = None,
@@ -274,7 +342,7 @@ def resolve_source_files(
     mounts. The manifest's relative file names then identify only the Bazel
     artifacts declared by ``docs_bundle(srcs = [...])``.
     """
-    walk_dir = resolve_walk_dir(manifest, spec, ws_root, runfiles_dir)
+    walk_dir = resolve_location(spec, ws_root, runfiles_dir)
     resolved_files: list[Path] = []
     for relative_path in spec.files:
         source_file = walk_dir / relative_path

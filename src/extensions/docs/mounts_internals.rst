@@ -98,8 +98,9 @@ manifest entry into the ``sphinx_mounts`` configuration format.
 Directory resolution
 --------------------
 
-``score_mounts._resolver.resolve_walk_dir`` selects the directory that
-``sphinx_mounts`` walks. The source directory is never copied.
+``score_mounts._resolver.resolve_location`` selects the directory that
+``sphinx_mounts`` walks, and the location of each asset. The source directory
+is never copied.
 
 +------------------------------+-----------------------------------------------+
 | Build context                | Directory used                                |
