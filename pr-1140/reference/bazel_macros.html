@@ -36,13 +36,12 @@
     <link rel="stylesheet" type="text/css" href="../_static/css/score_design.css?v=f381fa98" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-data-viewer/jsonview.bundle.css?v=f6ef2277" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-needs/libs/html/datatables.min.css?v=4b4fd840" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-needs/common_css/needstable.css?v=5e1b6797" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-needs/common_css/needstable.css?v=7b67799e" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-needs/common_css/need_core.css?v=f5b60a78" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-needs/common_css/need_style.css?v=92936fa5" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-needs/common_css/need_toggle.css?v=5c6620df" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-needs/common_css/need_links.css?v=2150a916" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-needs/modern.css?v=803738c0" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-needs/modern.css?v=c1bc121d" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
@@ -58,8 +57,6 @@
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script src="../_static/sphinx-data-viewer/jsonview.bundle.js?v=18cd53c5"></script>
     <script src="../_static/sphinx-data-viewer/jsonview_loader.js?v=f7ff7e7d"></script>
-    <script src="../_static/sphinx-needs/libs/html/datatables.min.js?v=8a4aee21"></script>
-    <script src="../_static/sphinx-needs/libs/html/datatables_loader.js?v=a2cae175"></script>
     <script src="../_static/sphinx-needs/libs/html/sphinx_needs_collapse.js?v=dca66431"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'reference/bazel_macros';</script>
     <script>
@@ -796,10 +793,16 @@ use it with <code class="docutils literal notranslate"><span class="pre">include
 </dd>
 <dt>How a page finds an asset</dt><dd><p>A page uses the mounted path, relative to its own mounted folder. In
 <code class="docutils literal notranslate"><span class="pre">docs/index.rst</span></code> of the example: <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">image::</span> <span class="pre">api/assets/logo.svg</span></code>. A path
-that starts with <code class="docutils literal notranslate"><span class="pre">/</span></code> starts at the root of the site. A file next to the
+that starts with <code class="docutils literal notranslate"><span class="pre">/</span></code> never finds an asset, because this path is correct
+at only one mount location. A file next to the
 page file has priority; when no such file exists, the asset with this
 mounted path is used. <code class="docutils literal notranslate"><span class="pre">image</span></code>, <code class="docutils literal notranslate"><span class="pre">literalinclude</span></code>, <code class="docutils literal notranslate"><span class="pre">include</span></code> and <code class="docutils literal notranslate"><span class="pre">uml</span></code>
 find assets this way.</p>
+</dd>
+<dt>Which pages can use an asset</dt><dd><p>A mounted page can use only the assets of its own bundle. When a parent
+bundle mounts <code class="docutils literal notranslate"><span class="pre">comp_docs</span></code>, only the pages of <code class="docutils literal notranslate"><span class="pre">comp_docs</span></code> can use
+<code class="docutils literal notranslate"><span class="pre">api/assets/logo.svg</span></code>. The sphinx-mounts path check refuses an asset of
+another bundle for a mounted page, also an asset of a child bundle.</p>
 </dd>
 <dt>Output</dt><dd><p>The HTML builds (<code class="docutils literal notranslate"><span class="pre">:docs</span></code>, <code class="docutils literal notranslate"><span class="pre">:live_preview</span></code>) copy each asset to its
 mounted path in the site, so a plain link to an asset works, for example a
