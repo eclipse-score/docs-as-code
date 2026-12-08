@@ -397,10 +397,13 @@ Errors
      in a folder asset gets the same path as another asset;
    * an asset would overwrite a file that the HTML build writes (HTML builds
      only): a page, a file in ``_static/``, ``_images/``, ``_sources/``,
-     ``_downloads/`` or ``_modules/``, or a root file such as
+     ``_downloads/``, ``_modules/`` or ``.doctrees/``, or a root file such as
      ``genindex.html``, ``search.html``, ``py-modindex.html`` or a report of
      the docs-as-code extensions (``metrics.json``,
      ``compatibility-findings.html``, ...);
+   * an asset path is also the folder of another output file, or a folder
+     above an asset is an output file, for example the asset ``guide`` and
+     the page ``guide/index.html`` (HTML builds only);
    * a ``mount_at`` is not a relative path: it starts with ``/``, or has an
      empty, ``.`` or ``..`` part, for example ``../x``, ``x/./y`` or ``x//y``.
      This rule applies to each entry in ``bundles``;

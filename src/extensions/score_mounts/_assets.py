@@ -25,7 +25,16 @@ from pathlib import Path, PurePosixPath
 
 # Folders that the HTML builder fills, relative to the output root.
 # ``_modules`` has the source code pages of sphinx.ext.viewcode.
-_SPHINX_RESERVED_DIRS = ("_static", "_images", "_sources", "_downloads", "_modules")
+# ``.doctrees`` has the environment and doctree cache of Sphinx. Why: an
+# interactive build gives no ``-d`` (docs_cli), so the cache is in the output.
+_SPHINX_RESERVED_DIRS = (
+    "_static",
+    "_images",
+    "_sources",
+    "_downloads",
+    "_modules",
+    ".doctrees",
+)
 # Files that the HTML build writes at the output root, in addition to the
 # pages. ``py-modindex.html`` is the Python module index. The second group
 # comes from the docs-as-code extensions, sphinx-needs and docs_cli. Why: an
@@ -119,28 +128,60 @@ def check_asset_conflicts(
     The check compares the text of the paths. This is correct, because each
     output path is relative and in normal form: Bazel stops a ``mount_at``
     with ``..``, a leading ``/``, an empty part or a ``.`` part.
+
+    The check also stops a path that is a file and a folder at the same time,
+    for example the asset ``guide`` and the page ``guide/index.html``.
+    Why: a file and a folder can not have the same path on disk. The copy
+    would fail, or put the asset at a different path without a warning.
     """
     pages = set(sphinx_pages)
+    output_files = pages | set(copies)
+    # Each folder that contains an output file, for example ``guide`` for
+    # ``guide/index.html``.
+    output_folders = {
+        parent.as_posix()
+        for output_file in output_files
+        for parent in PurePosixPath(output_file).parents
+    }
     for output_path, source in copies.items():
+        path = PurePosixPath(output_path)
         if (
             output_path in pages
             or output_path in _SPHINX_ROOT_FILES
-            or PurePosixPath(output_path).parts[0] in _SPHINX_RESERVED_DIRS
+            or path.parts[0] in _SPHINX_RESERVED_DIRS
         ):
             raise ValueError(
                 f"score_mounts: asset {source} would overwrite Sphinx output "
                 f"{output_path}; mount it at a different place"
             )
+        if output_path in output_folders:
+            raise ValueError(
+                f"score_mounts: asset {source} has the output path {output_path}, "
+                "but other output files are in a folder with this path; mount it "
+                "at a different place"
+            )
+        for parent in path.parents:
+            if parent.as_posix() in output_files:
+                raise ValueError(
+                    f"score_mounts: asset {source} has the output path "
+                    f"{output_path}, but {parent} is an output file, not a "
+                    "folder; mount it at a different place"
+                )
 
 
 def copy_assets(copies: Mapping[str, Path], outdir: Path) -> int:
     """Copy each planned asset below ``outdir``. Give the number of copied files.
 
     If the target has the same size and modification time as its source, the
-    function does not copy it. ``copy2`` keeps the modification time of the
+    function does not copy it. The copy gets the modification time of the
     source, so the next build can skip the file.
     Why: a Doxygen folder can have many files, and live_preview builds again
     after each change.
+
+    The function copies only the content, not the mode. Why: a Bazel output
+    is read-only. A read-only copy would stop the next copy of a changed
+    file with ``PermissionError``. The function first removes an old target,
+    because a copy from an older build can be read-only.
     """
     copied = 0
     for output_path, source in copies.items():
@@ -154,6 +195,8 @@ def copy_assets(copies: Mapping[str, Path], outdir: Path) -> int:
             ):
                 continue
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, target)
+        target.unlink(missing_ok=True)
+        shutil.copyfile(source, target)
+        os.utime(target, ns=(source_stat.st_atime_ns, source_stat.st_mtime_ns))
         copied += 1
     return copied

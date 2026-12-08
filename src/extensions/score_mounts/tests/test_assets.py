@@ -84,6 +84,8 @@ def test_plan_gives_one_entry_per_file(tmp_path: Path) -> None:
         # Reports of the docs-as-code extensions at the output root.
         "metrics.json",
         "compatibility-findings.html",
+        # The Sphinx cache of an interactive build (no ``-d``).
+        ".doctrees/environment.pickle",
     ],
 )
 def test_asset_that_overwrites_sphinx_output_stops_the_build(output_path: str) -> None:
@@ -148,3 +150,54 @@ def test_copy_puts_files_at_their_output_path_and_skips_unchanged_files(
     svg.write_text("<svg>changed</svg>")
     os.utime(svg, ns=(1, 1))
     assert copy_assets(copies, outdir) == 1
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+@pytest.mark.parametrize(
+    ("asset_paths", "pages", "message"),
+    [
+        # An asset file at the path of the folder of a page.
+        (["guide"], ["guide/index.html"], "other output files are in a folder"),
+        # An asset file at the path of the folder of another asset.
+        (["guide", "guide/child.txt"], [], "other output files are in a folder"),
+        # An asset below the output file of a page.
+        (["guide.html/logo.svg"], ["guide.html"], "guide.html is an output file"),
+    ],
+)
+def test_file_and_folder_on_one_path_stop_the_build(
+    asset_paths: list[str], pages: list[str], message: str
+) -> None:
+    """A file and a folder can not have the same path. The check stops the
+    build before the copy fails or puts the asset at a different path."""
+    copies = {path: Path("/ws") / path for path in asset_paths}
+
+    with pytest.raises(ValueError, match=message):
+        check_asset_conflicts(copies, pages)
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_read_only_source_is_copied_again_after_a_change(tmp_path: Path) -> None:
+    """A Bazel output is read-only. Its copy must stay writable, so that the
+    next build can copy the changed file."""
+    source = tmp_path / "bazel-bin" / "manual.pdf"
+    source.parent.mkdir()
+    source.write_text("v1")
+    source.chmod(0o444)
+    outdir = tmp_path / "_build"
+    copies = {"api/manual.pdf": source}
+
+    assert copy_assets(copies, outdir) == 1
+    source.chmod(0o644)
+    source.write_text("v2, longer")
+    source.chmod(0o444)
+
+    assert copy_assets(copies, outdir) == 1
+    assert (outdir / "api" / "manual.pdf").read_text() == "v2, longer"
