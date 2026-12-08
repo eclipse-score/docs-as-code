@@ -51,6 +51,8 @@ from src.extensions.score_coverage import (
     read_coverage_summaries,
 )
 
+from .report_json import REPORT_DATA, Labelled
+
 _FIGURE_WIDTH = 4.8
 # Inches for the bar names on the left and the totals on the right.
 _LABEL_INCHES, _TOTAL_INCHES = 0.95, 0.45
@@ -256,6 +258,30 @@ def _describe(row: BarRow, unit: str = "") -> str:
     return f"{row.label}: {counts}"
 
 
+def _bars_data(rows: Sequence[BarRow]) -> Labelled:
+    """The numbers of one chart for the JSON export of its report.
+
+    A bar that could not be counted, e.g. because of an invalid filter, is
+    ``None``.
+    """
+    return Labelled(
+        tuple(
+            (
+                row.label,
+                None
+                if row.note
+                else Labelled(
+                    tuple(
+                        (name, int(size) if float(size).is_integer() else size)
+                        for name, size in zip(row.names, row.sizes, strict=True)
+                    )
+                ),
+            )
+            for row in rows
+        )
+    )
+
+
 def _call_filter_func(signature: str, need_list: NeedsAndPartsListView) -> list[float]:
     """Call a ``needpie``-style filter function and return its slice sizes."""
     result = check_and_get_external_filter_func(signature)
@@ -350,13 +376,16 @@ def _process_report_bars(app: Sphinx, doctree: nodes.document, docname: str) -> 
         chart_bars: list[nodes.Element] = list(chart.findall(ReportBar))
         rows = [_bar_row(bar, need_list, needs_config) for bar in chart_bars]
         title = " ".join(str(chart.get("title", "")).split())
-        if not any(sum(row.sizes) for row in rows):
+        replacement: nodes.Element
+        if any(sum(row.sizes) for row in rows):
+            replacement = _chart_image(app, docname, title, rows)
+        else:
             details = "; ".join(_describe(row) for row in rows)
             if title:
                 details = f"{title} — {details}"
-            chart.replace_self(nodes.paragraph(text=f"{details} (no Needs found)"))
-            continue
-        chart.replace_self(_chart_image(app, docname, title, rows))
+            replacement = nodes.paragraph(text=f"{details} (no Needs found)")
+        replacement[REPORT_DATA] = _bars_data(rows)
+        chart.replace_self(replacement)
 
 
 class CoverageReport(nodes.General, nodes.Element):
@@ -438,9 +467,10 @@ def _process_coverage_reports(
     summaries = read_coverage_summaries(app)
     for report in reports:
         need_id = str(report["need_id"]).split("[", 1)[0]
-        report.replace_self(
-            _coverage_report(app, report, summaries.get(need_id), docname)
-        )
+        summary = summaries.get(need_id)
+        block = _coverage_report(app, report, summary, docname)
+        block[REPORT_DATA] = summary
+        report.replace_self(block)
 
 
 def setup(app: Sphinx) -> None:

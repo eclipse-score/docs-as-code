@@ -19,6 +19,7 @@ filegroup(
     srcs = [
         "__init__.py",
         "report_charts.py",
+        "report_json.py",
     ],
     visibility = ["//visibility:public"],
 )
@@ -43,6 +44,7 @@ score_pytest(
     srcs = [
         "tests/test_needs_templates.py",
         "tests/test_report_charts.py",
+        "tests/test_report_json.py",
     ],
     pytest_config = "//:pyproject.toml",
     deps = [
