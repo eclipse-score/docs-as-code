@@ -23,6 +23,8 @@
 # *******************************************************************************
 """Invalid docs_bundle() placement scenario."""
 
+import shutil
+
 import pytest
 
 from src.tests.end_to_end.helpers import TEST_ROOT, run_scenario, scenario_package
@@ -77,13 +79,20 @@ def test_invalid_asset_entries_are_rejected_during_analysis(target: str, message
 def test_asset_that_overwrites_a_page_stops_the_html_build():
     """The asset ``assets/index.html`` mounted at ``x`` has the output path of
     the page ``x/assets/index``. It would overwrite the page, so the HTML
-    build stops before it copies the asset."""
+    build stops before Sphinx writes the pages."""
+    build_dir = TEST_ROOT / scenario_package("invalid_bundle_placements") / "_build"
+    # Remove the output of an earlier run, so that only this run can write
+    # the page.
+    shutil.rmtree(build_dir, ignore_errors=True)
+
     result = run_scenario(
         "run", "invalid_bundle_placements", ":docs", expect_error=True
     )
+
     assert "would overwrite Sphinx output x/assets/index.html" in (
         result.stdout + result.stderr
     )
+    assert not (build_dir / "x" / "assets" / "index.html").exists()
 
 
 @pytest.mark.bazel_slow

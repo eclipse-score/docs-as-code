@@ -27,7 +27,7 @@ from pathlib import Path, PurePosixPath
 # ``_modules`` has the source code pages of sphinx.ext.viewcode.
 # ``.doctrees`` has the environment and doctree cache of Sphinx. Why: an
 # interactive build gives no ``-d`` (docs_cli), so the cache is in the output.
-_SPHINX_RESERVED_DIRS = (
+_RESERVED_DIRS = (
     "_static",
     "_images",
     "_sources",
@@ -40,7 +40,7 @@ _SPHINX_RESERVED_DIRS = (
 # comes from the docs-as-code extensions, sphinx-needs and docs_cli. Why: an
 # asset with one of these names would replace a report, or a report written
 # after the copy (for example ``metrics.json``) would replace the asset.
-_SPHINX_ROOT_FILES = frozenset(
+_RESERVED_ROOT_FILES = frozenset(
     {
         "genindex.html",
         "search.html",
@@ -136,7 +136,7 @@ def check_asset_conflicts(
     would fail, or put the asset at a different path without a warning.
     """
     pages = set(sphinx_pages)
-    output_files = pages | _SPHINX_ROOT_FILES | set(copies)
+    output_files = pages | _RESERVED_ROOT_FILES | set(copies)
     # Each folder that contains an output file, for example ``guide`` for
     # ``guide/index.html``.
     output_folders = {
@@ -148,8 +148,8 @@ def check_asset_conflicts(
         path = PurePosixPath(output_path)
         if (
             output_path in pages
-            or output_path in _SPHINX_ROOT_FILES
-            or path.parts[0] in _SPHINX_RESERVED_DIRS
+            or output_path in _RESERVED_ROOT_FILES
+            or path.parts[0] in _RESERVED_DIRS
         ):
             raise ValueError(
                 f"score_mounts: asset {source} would overwrite Sphinx output "
