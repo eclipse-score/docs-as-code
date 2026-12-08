@@ -454,14 +454,23 @@ _FINDING_CLASSES = (
 )
 # Mirrors the classification order in src/docs_cli/sarif_summary.py.
 _FINDING_CLASS_EXPLANATIONS = {
-    "critical": "CodeQL security-severity of 9.0 or more",
-    "high": "MISRA mandatory, SARIF level error, security-severity 7.0 to 8.9, "
-    "or clang-tidy bugprone-, cert-, clang-analyzer-, concurrency- checks",
-    "medium": "MISRA required, SARIF level warning, security-severity 4.0 to 6.9, "
-    "clang-tidy cppcoreguidelines-, misc-, performance-, hicpp-, clang-diagnostic- "
-    "checks, or no classification available",
-    "low": "MISRA advisory, SARIF level note, security-severity below 4.0, "
-    "or clang-tidy modernize-, readability-, google-, portability- checks",
+    "critical": "security-severity of 9.0 or more (e.g. CodeQL security queries)",
+    "high": (
+        "MISRA mandatory, SARIF level error, security-severity 7.0 to 8.9, "
+        "clang-tidy bugprone-, cert-, clang-analyzer-, concurrency- checks, "
+        "or ruff S, B rules"
+    ),
+    "medium": (
+        "MISRA required, SARIF level warning, security-severity 4.0 to 6.9, "
+        "clang-tidy cppcoreguidelines-, misc-, performance-, hicpp-, "
+        "clang-diagnostic- checks, ruff F, PL and other rules, "
+        "or no classification available"
+    ),
+    "low": (
+        "MISRA advisory, SARIF level note, security-severity below 4.0, "
+        "clang-tidy modernize-, readability-, google-, portability- checks, "
+        "or ruff E, W, I, N, D, UP, SIM, RUF rules"
+    ),
 }
 
 
@@ -621,13 +630,24 @@ def _has_rules(report: StaticAnalysisReport, data: dict[str, Any] | None) -> boo
 
 
 def _enclosing_dropdown(node: nodes.Node) -> nodes.Node:
-    # sphinx-design has already turned ``.. dropdown::`` into its HTML node here.
+    # HTML builds already have sphinx-design's HTML node, other builders its container.
     parent = node.parent
     while parent is not None:
-        if type(parent).__name__ == "dropdown_main":
+        if type(parent).__name__ == "dropdown_main" or (
+            isinstance(parent, nodes.Element)
+            and parent.get("design_component") == "dropdown"
+        ):
             return parent
         parent = parent.parent
     return node
+
+
+def _remove_rules_report(report: StaticAnalysisReport) -> None:
+    dropdown = _enclosing_dropdown(report)
+    parent = dropdown.parent
+    # Several reports can share one dropdown; docutils keeps .parent after removal.
+    if parent is not None and any(child is dropdown for child in parent.children):
+        parent.remove(dropdown)
 
 
 def _process_static_analysis_reports(
@@ -638,13 +658,15 @@ def _process_static_analysis_reports(
         return
     if app.builder.format != "html":
         for report in reports:
-            report.replace_self([])
+            if report["rules"]:
+                _remove_rules_report(report)
+            else:
+                report.replace_self([])
         return
     data = _read_static_analysis(app)
     for report in reports:
         if report["rules"] and not _has_rules(report, data):
-            dropdown = _enclosing_dropdown(report)
-            dropdown.parent.remove(dropdown)
+            _remove_rules_report(report)
             continue
         report.replace_self(_static_analysis_report(app, report, data, docname))
 

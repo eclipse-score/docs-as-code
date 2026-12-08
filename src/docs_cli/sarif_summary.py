@@ -24,6 +24,7 @@ reports of rules_lint), so tools need not merge their output first.
 """
 
 import json
+import logging
 import re
 from collections import Counter
 from collections.abc import Iterator
@@ -38,6 +39,8 @@ from src.docs_cli.lcov_summary import (
     load_code_file_lists,
     write_summary,
 )
+
+logger = logging.getLogger(__name__)
 
 CLASSES = ("critical", "high", "medium", "low")
 TOP_RULES = 10
@@ -83,7 +86,13 @@ _CLANG_TIDY_CHECK = re.compile(r"\[([\w.-]+)(?:,[\w.,-]*)?\]\s*$")
 _RUFF_CODE = re.compile(r"^([A-Z]+\d+)\b")
 
 
-def _security_class(score: float) -> str:
+def _security_class(value: object) -> str | None:
+    """Class of a ``security-severity``: a CVSS-like score or a class name, else None."""
+    try:
+        score = float(str(value))
+    except ValueError:
+        name = str(value).strip().lower()
+        return name if name in CLASSES else None
     if score >= 9.0:
         return "critical"
     if score >= 7.0:
@@ -108,8 +117,9 @@ def _longest_prefix(value: str, mapping: dict[str, str], separator: str) -> str 
 def classify(result: dict[str, Any], rule: dict[str, Any], tool_name: str = "") -> str:
     """Map a SARIF result to critical/high/medium/low, most specific source first."""
     properties = rule.get("properties", {})
-    if "security-severity" in properties:
-        return _security_class(float(properties["security-severity"]))
+    security = _security_class(properties.get("security-severity"))
+    if security:
+        return security
     for tag in properties.get("tags", []):
         if tag.startswith("external/misra/obligation/"):
             obligation = tag.rsplit("/", 1)[-1]
@@ -122,10 +132,11 @@ def classify(result: dict[str, Any], rule: dict[str, Any], tool_name: str = "") 
         if family:
             return family
     elif kind == "ruff":
-        letters = re.match(r"[A-Z]*", rule_id)
-        return (
-            _longest_prefix(letters.group() if letters else "", _RUFF_PREFIXES, "")
-            or "medium"
+        match = re.match(r"[A-Z]*", rule_id)
+        letters = match.group() if match else ""
+        # Only the pylint codes (PLC, PLE, PLR, PLW) share a prefix; SLF is not S.
+        return _RUFF_PREFIXES.get(
+            "PL" if letters.startswith("PL") else letters, "medium"
         )
     level = result.get("level") or rule.get("defaultConfiguration", {}).get("level")
     if level in _LEVELS:
@@ -163,14 +174,25 @@ def _rule_id(result: dict[str, Any], rule: dict[str, Any], tool_name: str = "") 
 
 
 def _resolve_uri(
-    uri: str, base_id: str | None, bases: dict[str, Any], depth: int = 0
+    uri: str,
+    base_id: str | None,
+    bases: dict[str, Any],
+    depth: int = 0,
+    *,
+    relative_only: bool = False,
 ) -> str:
-    """Apply the `uriBaseId` chain of `run.originalUriBaseIds`; unknown bases keep the URI."""
+    """Apply the `uriBaseId` chain of `run.originalUriBaseIds`; unknown bases keep the URI.
+
+    With `relative_only`, the chain stops at the first absolute base.
+    """
     if not base_id or base_id not in bases or depth > len(bases):
         return uri
     base: dict[str, Any] = bases[base_id]
+    base_uri = str(base.get("uri", ""))
+    if relative_only and base_uri.startswith(("file:", "/")):
+        return uri
     prefix = _resolve_uri(
-        str(base.get("uri", "")), base.get("uriBaseId"), bases, depth + 1
+        base_uri, base.get("uriBaseId"), bases, depth + 1, relative_only=relative_only
     )
     if not prefix:
         return uri
@@ -201,16 +223,15 @@ def _location(
     index = artifact.get("index")
     if "uri" not in artifact and isinstance(index, int) and 0 <= index < len(artifacts):
         artifact = artifacts[index].get("location", {})
-    uri = _resolve_uri(
-        str(artifact.get("uri", "")),
-        artifact.get("uriBaseId"),
-        run.get("originalUriBaseIds", {}),
-    )
+    bases: dict[str, Any] = run.get("originalUriBaseIds", {})
+    raw = str(artifact.get("uri", ""))
+    uri = _resolve_uri(raw, artifact.get("uriBaseId"), bases)
     path = _source_path(uri, source_root) if uri else ""
-    raw = unquote(str(artifact.get("uri", "")))
     if Path(path).is_absolute() and raw and not raw.startswith(("file:", "/")):
         # The base points to another machine, e.g. the workspace of the job that wrote the SARIF.
-        path = raw
+        path = unquote(
+            _resolve_uri(raw, artifact.get("uriBaseId"), bases, relative_only=True)
+        )
     region: dict[str, Any] = physical.get("region", {})
     return path, region.get("startLine"), region.get("startColumn")
 
@@ -243,7 +264,8 @@ def _file(
     try:
         file = file_identity(_virtual_include_source(path, known))
     except CoverageError:
-        return None, False
+        # E.g. a system header: not part of an analysed repository.
+        return None, repository is not None
     return file, repository is not None and file.repository != repository
 
 
@@ -265,51 +287,74 @@ def _load(report: Path) -> dict[str, Any] | None:
     return cast(dict[str, Any], document) if isinstance(document, dict) else None
 
 
+_Tool = tuple[str, str | None]
+# (tool, result, rule, rule id, file, suppressed)
+_Entry = tuple[str, dict[str, Any], dict[str, Any], str, FileIdentity | None, bool]
+_Finding = tuple[tuple[object, ...], _Tool, _Entry]
+
+
+def _report_findings(
+    report: Path,
+    repository: str | None,
+    known: set[FileIdentity],
+    source_root: Path | None,
+) -> tuple[list[_Tool], list[_Finding]]:
+    """The tools and the (key, tool, finding) entries of one report."""
+    tools: list[_Tool] = []
+    findings: list[_Finding] = []
+    sarif = _load(report)
+    runs: list[dict[str, Any]] = (sarif or {}).get("runs") or []
+    for run in runs:
+        driver = run.get("tool", {}).get("driver", {})
+        tool_name = str(driver.get("name", "unknown"))
+        tool = (tool_name, driver.get("semanticVersion") or driver.get("version"))
+        tools.append(tool)
+        results: list[dict[str, Any]] = run.get("results") or []
+        for result in results:
+            # pass, notApplicable, informational, review and open are no defects.
+            if result.get("kind", "fail") != "fail":
+                continue
+            path, line, column = _location(run, result, source_root)
+            file, outside = _file(path, repository, known)
+            if outside:
+                continue
+            rule = _rule(run, result)
+            rule_id = _rule_id(result, rule, tool_name)
+            message = result.get("message", {}).get("text")
+            key = (tool_name, rule_id, file or path, line, column, message)
+            entry = (tool_name, result, rule, rule_id, file, _suppressed(result))
+            findings.append((key, tool, entry))
+    return tools, findings
+
+
 def _unique_results(
     reports: list[tuple[Path, str | None]],
     tools: Counter[tuple[str, str | None]],
     known: set[FileIdentity],
     source_root: Path | None = None,
-) -> Iterator[
-    tuple[str, dict[str, Any], dict[str, Any], str, FileIdentity | None, bool]
-]:
+) -> Iterator[_Entry]:
     """Yield (tool, result, rule, rule id, file, suppressed) once per distinct finding."""
-    findings: dict[tuple[object, ...], list[Any]] = {}
+    findings: dict[tuple[object, ...], _Entry] = {}
     for report, repository in reports:
-        sarif = _load(report)
-        for run in (sarif or {}).get("runs", []):
-            driver = run.get("tool", {}).get("driver", {})
-            tool_name = str(driver.get("name", "unknown"))
-            tool = (tool_name, driver.get("semanticVersion") or driver.get("version"))
+        try:
+            report_tools, report_findings = _report_findings(
+                report, repository, known, source_root
+            )
+        except (AttributeError, IndexError, KeyError, TypeError, ValueError) as error:
+            logger.warning("Skipping malformed SARIF report %s: %r", report, error)
+            continue
+        for tool in report_tools:
             tools.setdefault(tool, 0)
-            for result in run.get("results", []):
-                # Successful or inapplicable checks are not findings.
-                if result.get("kind", "fail") in ("pass", "notApplicable"):
-                    continue
-                path, line, column = _location(run, result, source_root)
-                file, outside = _file(path, repository, known)
-                if outside:
-                    continue
-                rule = _rule(run, result)
-                rule_id = _rule_id(result, rule, tool_name)
-                message = result.get("message", {}).get("text")
-                key = (tool_name, rule_id, file or path, line, column, message)
-                # Linters run per target, e.g. report a header once per including target;
-                # such a finding stays open if any of its copies is open.
-                if key in findings:
-                    findings[key][5] = findings[key][5] and _suppressed(result)
-                    continue
-                tools[tool] += 1
-                findings[key] = [
-                    tool_name,
-                    result,
-                    rule,
-                    rule_id,
-                    file,
-                    _suppressed(result),
-                ]
-    for tool_name, result, rule, rule_id, file, suppressed in findings.values():
-        yield tool_name, result, rule, rule_id, file, suppressed
+        for key, tool, entry in report_findings:
+            # Linters run per target, e.g. report a header once per including target;
+            # such a finding stays open if any of its copies is open.
+            if key in findings:
+                known_entry = findings[key]
+                findings[key] = (*known_entry[:5], known_entry[5] and entry[5])
+                continue
+            tools[tool] += 1
+            findings[key] = entry
+    yield from findings.values()
 
 
 def summarize(
