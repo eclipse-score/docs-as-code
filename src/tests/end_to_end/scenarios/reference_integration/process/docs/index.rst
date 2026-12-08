@@ -59,6 +59,11 @@ score_process_description module.
    :status: valid
    :version: 1
 
+.. workproduct:: Platform verification report
+   :id: wp__verification_platform_ver_report
+   :status: valid
+   :version: 1
+
 .. workflow:: Create a tool verification report
    :id: wf__process_tool_report
    :status: valid

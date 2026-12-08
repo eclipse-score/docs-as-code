@@ -50,6 +50,7 @@ from src.extensions.score_coverage import (
     note_coverage_dependency,
     read_coverage_summaries,
 )
+from src.helper_lib import base_need_id
 
 _FIGURE_WIDTH = 4.8
 # Inches for the bar names on the left and the totals on the right.
@@ -436,7 +437,7 @@ def _process_coverage_reports(
         return
     summaries = read_coverage_summaries(app)
     for report in reports:
-        need_id = str(report["need_id"]).split("[", 1)[0]
+        need_id = base_need_id(str(report["need_id"]))
         report.replace_self(
             _coverage_report(app, report, summaries.get(need_id), docname)
         )

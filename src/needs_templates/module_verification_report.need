@@ -45,16 +45,9 @@
 {% endfor %}
 {% set components_in_mod = ns_components.list %}
 
-{% set component_workproducts = [
-     ["wp__requirements_inspect", "Requirements Inspection"],
-     ["wp__sw_arch_verification", "Architecture Inspection"],
-     ["wp__sw_implementation_inspection", "Implementation Inspection"],
-     ["wp__sw_component_dfa", "DFA"],
-     ["wp__sw_component_fmea", "FMEA"],
-   ] %}
-
-{#- ``workproduct_rows``, ``id_filter_list`` and ``safety_chart_row`` are render
-    helpers shared with the platform report. -#}
+{#- ``workproduct_rows``, ``id_filter_list``, ``safety_chart_row`` and the
+    ``component_workproducts`` list are render helpers shared with the
+    platform report and the verification overview. -#}
 
 .. raw:: html
 

@@ -8,8 +8,32 @@
         "program": "sphinx_needs",
         "version": "9.3.0"
       },
-      "needs": {},
-      "needs_amount": 0,
+      "needs": {
+        "doc__scenario_verification_overview": {
+          "bazel_module": "score_scenarios",
+          "docname": "verification_overview",
+          "external_css": "external_link",
+          "id": "doc__scenario_verification_overview",
+          "lineno": 23,
+          "post_content": "\n\n.. raw:: html\n\n   <style>\n   table.score-verification-overview { font-size: 0.85em; }\n   table.score-verification-overview td { vertical-align: middle; min-width: 5em; }\n   /* The last row is the total over all Features. */\n   table.score-verification-overview tbody tr:last-child {\n       border-top: 2px solid var(--pst-color-border);\n   }\n   .score-vo-bar {\n       display: flex; width: 100%; min-width: 7em; height: 0.8em;\n       border-radius: 3px; overflow: hidden; background: #e0e0e0;\n   }\n   .score-vo-caption { font-size: 0.85em; white-space: nowrap; }\n   .score-vo-dot {\n       display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.35em;\n       border-radius: 50%; vertical-align: -0.05em;\n   }\n   </style>\n\n\n.. list-table::\n   :header-rows: 1\n   :class: score-verification-overview\n\n   * - Feature\n     - Involved modules (maturity)\n     - Components\n     - Feature requirement status\n     - Feature requirement test coverage\n     - Component requirement status\n     - Component requirement test coverage\n     - Line coverage\n     - Branch coverage\n     - Work products\n   * - Platform feature\n     - —\n     - 0\n     - .. raw:: html\n\n          <div class=\"score-vo-bar\"><span style=\"width:100.00%;background:#37a12d\" title=\"valid: 1\"></span></div><div class=\"score-vo-caption\">100% valid</div>\n     - .. raw:: html\n\n          <div class=\"score-vo-bar\"><span style=\"width:100.00%;background:#ca2828\" title=\"not covered: 1\"></span></div><div class=\"score-vo-caption\">0% fully, 0% partly</div>\n     - —\n     - —\n     - —\n     - —\n     - —\n   * - **All features**\n     -\n     - 0\n     - .. raw:: html\n\n          <div class=\"score-vo-bar\"><span style=\"width:100.00%;background:#37a12d\" title=\"valid: 1\"></span></div><div class=\"score-vo-caption\">100% valid</div>\n     - .. raw:: html\n\n          <div class=\"score-vo-bar\"><span style=\"width:100.00%;background:#ca2828\" title=\"not covered: 1\"></span></div><div class=\"score-vo-caption\">0% fully, 0% partly</div>\n     - —\n     - —\n     - —\n     - —\n     - —\n",
+          "post_template": "verification_overview",
+          "realizes": [
+            "wp__verification_platform_ver_report"
+          ],
+          "safety": "QM",
+          "section_name": "Verification Overview",
+          "sections": [
+            "Verification Overview"
+          ],
+          "security": "NO",
+          "status": "valid",
+          "title": "Verification Overview",
+          "type": "document",
+          "type_name": "Generic Document",
+          "version": 1
+        }
+      },
+      "needs_amount": 1,
       "needs_defaults_removed": true,
       "needs_schema": {
         "$schema": "http://json-schema.org/draft-07/schema#",

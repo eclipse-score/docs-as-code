@@ -38,7 +38,7 @@ py_library(
     srcs = ["score_coverage.py"],
     imports = ["."],
     visibility = ["//visibility:public"],
-    deps = all_requirements,
+    deps = all_requirements + ["@score_docs_as_code//src/helper_lib"],
 )
 
 score_pytest(

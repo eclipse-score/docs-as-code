@@ -1,0 +1,34 @@
+{#
+  score: render-after-needs-collection
+
+  Post-template for a ``document`` need: one summary row per Feature, condensed
+  from the platform and module verification reports. ``report_version`` scopes
+  the requirements and selects the reports that Feature and module names link
+  to; unset, every requirement counts.
+
+  The table is computed by the ``verification_overview_table`` render helper,
+  because loops over the Need graph are slow in MiniJinja. It checks the same
+  ``component_workproducts`` as module_verification_report.need.
+#}
+
+.. raw:: html
+
+   <style>
+   table.score-verification-overview { font-size: 0.85em; }
+   table.score-verification-overview td { vertical-align: middle; min-width: 5em; }
+   /* The last row is the total over all Features. */
+   table.score-verification-overview tbody tr:last-child {
+       border-top: 2px solid var(--pst-color-border);
+   }
+   .score-vo-bar {
+       display: flex; width: 100%; min-width: 7em; height: 0.8em;
+       border-radius: 3px; overflow: hidden; background: #e0e0e0;
+   }
+   .score-vo-caption { font-size: 0.85em; white-space: nowrap; }
+   .score-vo-dot {
+       display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.35em;
+       border-radius: 50%; vertical-align: -0.05em;
+   }
+   </style>
+
+{{ verification_overview_table(report_version|default(None, true), docname) }}
