@@ -10,7 +10,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
-load("@score_docs_as_code//:docs.bzl", "docs_bundle")
+load("@score_docs_as_code//:docs.bzl", "docs", "docs_bundle")
 
 docs_bundle(
     name = "child",
@@ -189,6 +189,59 @@ docs_bundle(
     tags = ["manual"],
 )
 
+# A mount_at that is not a relative path. The asset would go out of the site
+# or get a second spelling of a page path.
+docs_bundle(
+    name = "bad_asset_mount_at_up",
+    bundles = [{
+        "bundle": ":asset_files",
+        "mount_at": "../x",
+    }],
+    source_dir = "_empty",
+    tags = ["manual"],
+)
+
+docs_bundle(
+    name = "bad_asset_mount_at_absolute",
+    bundles = [{
+        "bundle": ":asset_files",
+        "mount_at": "/x",
+    }],
+    source_dir = "_empty",
+    tags = ["manual"],
+)
+
+# Only "/": the leading "/" rule applies also when nothing follows it.
+docs_bundle(
+    name = "bad_asset_mount_at_slash",
+    bundles = [{
+        "bundle": ":asset_files",
+        "mount_at": "/",
+    }],
+    source_dir = "_empty",
+    tags = ["manual"],
+)
+
+docs_bundle(
+    name = "bad_asset_mount_at_dot",
+    bundles = [{
+        "bundle": ":asset_files",
+        "mount_at": "x/./y",
+    }],
+    source_dir = "_empty",
+    tags = ["manual"],
+)
+
+docs_bundle(
+    name = "bad_asset_mount_at_empty_part",
+    bundles = [{
+        "bundle": ":asset_files",
+        "mount_at": "x//y",
+    }],
+    source_dir = "_empty",
+    tags = ["manual"],
+)
+
 # A page of the bundle's own source_dir as an asset: Sphinx would make a
 # page of it, but an asset must never become a page.
 filegroup(
@@ -204,4 +257,21 @@ docs_bundle(
     }],
     source_dir = "child",
     tags = ["manual"],
+)
+
+# An asset that overwrites a page. Only the HTML build (`bazel run :docs`) copies
+# assets, so `bazel build //...` stays green and the test runs :docs.
+filegroup(
+    name = "page_conflict_files",
+    srcs = ["assets/index.html"],
+)
+
+docs(
+    bundles = [{
+        "bundle": ":page_conflict_files",
+        "mount_at": "x",
+    }],
+    project = "Asset overwrites a page",
+    project_url = "https://github.com/eclipse-score/docs-as-code",
+    source_dir = "conflict_docs",
 )

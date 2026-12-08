@@ -27,6 +27,7 @@ generated ``ubproject.toml``;
   page finds an asset through its mounted path;
 * adds the asset locations of a page's own bundle to the sphinx-mounts path
   check of that page.
+* copies the assets into the HTML output.
 
 For directory mounts, the source-ownership invariant is that every document is
 discovered exactly once: the primary Sphinx source tree owns files outside mounted
@@ -49,11 +50,17 @@ from pathlib import Path
 from typing import Protocol, cast
 
 from sphinx.application import Sphinx
+from sphinx.builders.html import StandaloneHTMLBuilder
 from sphinx.config import Config
 from sphinx.environment import BuildEnvironment
 from sphinx.util import logging
 from sphinx_mounts.mounter import DocRoot
 
+from src.extensions.score_mounts._assets import (
+    check_asset_conflicts,
+    copy_assets,
+    plan_asset_copies,
+)
 from src.extensions.score_mounts._resolver import (
     AssetSpec,
     BundleMetadata,
@@ -700,6 +707,45 @@ def _asset_roots_by_bundle(
     return {label: tuple(locations) for label, locations in roots.items()}
 
 
+def _prepare_asset_copies(app: Sphinx, env: BuildEnvironment) -> None:
+    """Plan the copy of each asset into the HTML output and check it.
+
+    Runs on ``env-updated``. Then Sphinx knows all pages, but has not written
+    them. So a conflict stops the build before the long write phase.
+    Builders that make no HTML site (for example the Needs build) get an
+    empty plan.
+    """
+    _set_runtime_attribute(app, "_score_asset_copies", {})
+    builder = app.builder
+    asset_paths: dict[str, Path] = getattr(app, "_score_asset_paths", {})
+    if not isinstance(builder, StandaloneHTMLBuilder) or not asset_paths:
+        return
+    copies = plan_asset_copies(asset_paths)
+    outdir = Path(app.outdir)
+    sphinx_pages = [
+        Path(builder.get_outfilename(docname)).relative_to(outdir).as_posix()
+        for docname in env.found_docs
+    ]
+    check_asset_conflicts(copies, sphinx_pages)
+    _set_runtime_attribute(app, "_score_asset_copies", copies)
+
+
+def _copy_assets_to_html_output(app: Sphinx, exception: Exception | None) -> None:
+    """Copy each planned asset to its mounted path in the HTML output.
+
+    Why: Sphinx copies only the files that ``image`` or ``download`` use. A
+    plain link to an asset (for example a Doxygen folder or a PDF) needs the
+    file at its mounted path in the site.
+    Runs on ``build-finished``, after Sphinx wrote the pages. The plan comes
+    from _prepare_asset_copies. A failed build gets no copy.
+    """
+    copies: dict[str, Path] = getattr(app, "_score_asset_copies", {})
+    if exception is not None or not copies:
+        return
+    copied = copy_assets(copies, Path(app.outdir))
+    logger.info("score_mounts: copied %d of %d asset file(s)", copied, len(copies))
+
+
 def _allow_asset_roots(app: Sphinx, env: BuildEnvironment) -> None:
     """Let the sphinx-mounts path check accept the assets of a page's own bundle.
 
@@ -760,6 +806,8 @@ def setup(app: Sphinx) -> dict[str, object]:
     # The document-to-bundle mapping is calculated after Sphinx has completed
     # discovery so it contains only documents that really entered the environment.
     app.connect("env-updated", _set_document_bundles, priority=500)
+    app.connect("env-updated", _prepare_asset_copies)
+    app.connect("build-finished", _copy_assets_to_html_output)
     return {
         "version": "0.1",
         "parallel_read_safe": True,

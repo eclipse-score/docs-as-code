@@ -30,7 +30,11 @@ from sphinx_autobuild.__main__ import (
 )
 
 from src.docs_cli.lcov_summary import generate_summary
-from src.extensions.score_mounts._resolver import load_mounts_manifest, resolve_location
+from src.extensions.score_mounts._resolver import (
+    AssetSpec,
+    load_mounts_manifest,
+    resolve_location,
+)
 from src.helper_lib import Environment, get_runfiles_dir, ws_root_in_git_root
 from src.helper_lib.config import DocsCliConfig
 
@@ -160,7 +164,30 @@ def mounted_watch_dirs(
                 walk_file = Path.cwd() / data_file
             add_watch_dir(walk_file.parent)
 
+    # Why no root_bundle skip: an asset of the host can be outside its source folder.
+    for asset in manifest.assets:
+        add_watch_dir(_asset_watch_path(asset, ws_root, runfiles_dir))
     return watch_dirs
+
+
+def _asset_watch_path(
+    asset: AssetSpec, ws_root: Path | None, runfiles_dir: Path | None
+) -> Path:
+    """Give the path that live preview watches for one asset.
+
+    The path is at the location that the build reads: the asset table uses
+    the same resolve_location. A folder asset is watched as a folder.
+    For a file asset, the function gives its folder, as for the data files.
+    Why: an editor saves a file through a new file and a rename. A watch on
+    the file itself then misses a save.
+    Exception: a file asset directly in the workspace root is watched as a
+    file. Why: a watch is recursive and follows the bazel-* symlinks, so a
+    watch on the workspace root also watches the full Bazel output tree.
+    """
+    location = resolve_location(asset, ws_root, runfiles_dir)
+    if asset.is_directory or location.parent == ws_root:
+        return location
+    return location.parent
 
 
 def _resolve_runfiles_relative_path(config: DocsCliConfig, value: Path) -> Path:

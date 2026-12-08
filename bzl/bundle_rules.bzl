@@ -263,6 +263,32 @@ def _first_duplicate(items, key_of):
         seen[key] = item
     return None
 
+def _mount_at_problem(mount_at):
+    """Give the reason why ``mount_at`` is not a relative path, or None.
+
+    The rules are the rules of sphinx-mounts for the ``mount_at`` of a page:
+    no leading ``/``, no empty, ``.`` or ``..`` part, and no blanks around a
+    part. ``""`` and ``"."`` are the root of the bundle, and a trailing ``/``
+    is allowed, because join_path removes them. So for a page entry, the
+    check stops only a value that sphinx-mounts also stops after the join.
+    The one exception is a bare ``/``: join_path removes it, but a value with
+    a leading ``/`` is never a relative path.
+    Why in Bazel: an asset does not go through sphinx-mounts. Without this
+    check, an asset could go out of the site or overwrite a page through a
+    path such as ``x/./index.html``. The check runs one time for each entry,
+    in each build.
+    """
+    if mount_at.startswith("/"):
+        return "starts with '/'"
+    if mount_at.rstrip("/") in ("", "."):
+        return None
+    for part in mount_at.rstrip("/").split("/"):
+        if part in ("", ".", ".."):
+            return "has an empty, '.' or '..' part"
+        if part != part.strip():
+            return "has blanks around a part"
+    return None
+
 def _ensure_unique_entries(entries):
     """Reject a source directory reached through more than one bundle path."""
     duplicate = _first_duplicate(entries, lambda entry: entry.runtime_path)
@@ -623,6 +649,9 @@ def _docs_bundle_impl(ctx):
         # An entry in ``bundles`` is a docs_bundle or a plain file target
         # (filegroup, genrule, ...). The files of a file target become assets.
         # Why: users use one attribute for both, and need no new macro.
+        problem = _mount_at_problem(ctx.attr.bundle_mount_ats[index])
+        if problem:
+            fail("%s: mount_at %r %s; use a relative path such as 'api' or 'api/v1'" % (child.label, ctx.attr.bundle_mount_ats[index], problem))
         executable = child[DefaultInfo].files_to_run.executable
         if DocsBundleInfo in child:
             entries.extend([
