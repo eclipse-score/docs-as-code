@@ -211,6 +211,17 @@ docs_bundle(
     tags = ["manual"],
 )
 
+# Only "/": the leading "/" rule applies also when nothing follows it.
+docs_bundle(
+    name = "bad_asset_mount_at_slash",
+    bundles = [{
+        "bundle": ":asset_files",
+        "mount_at": "/",
+    }],
+    source_dir = "_empty",
+    tags = ["manual"],
+)
+
 docs_bundle(
     name = "bad_asset_mount_at_dot",
     bundles = [{

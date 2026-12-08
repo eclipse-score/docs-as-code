@@ -271,15 +271,17 @@ def _mount_at_problem(mount_at):
     part. ``""`` and ``"."`` are the root of the bundle, and a trailing ``/``
     is allowed, because join_path removes them. So for a page entry, the
     check stops only a value that sphinx-mounts also stops after the join.
+    The one exception is a bare ``/``: join_path removes it, but a value with
+    a leading ``/`` is never a relative path.
     Why in Bazel: an asset does not go through sphinx-mounts. Without this
     check, an asset could go out of the site or overwrite a page through a
     path such as ``x/./index.html``. The check runs one time for each entry,
     in each build.
     """
-    if mount_at.rstrip("/") in ("", "."):
-        return None
     if mount_at.startswith("/"):
         return "starts with '/'"
+    if mount_at.rstrip("/") in ("", "."):
+        return None
     for part in mount_at.rstrip("/").split("/"):
         if part in ("", ".", ".."):
             return "has an empty, '.' or '..' part"
