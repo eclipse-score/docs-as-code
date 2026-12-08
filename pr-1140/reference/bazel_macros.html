@@ -824,10 +824,13 @@ The consumer mounts those itself.</p>
 in a folder asset gets the same path as another asset;</p></li>
 <li><p>an asset would overwrite a file that the HTML build writes (HTML builds
 only): a page, a file in <code class="docutils literal notranslate"><span class="pre">_static/</span></code>, <code class="docutils literal notranslate"><span class="pre">_images/</span></code>, <code class="docutils literal notranslate"><span class="pre">_sources/</span></code>,
-<code class="docutils literal notranslate"><span class="pre">_downloads/</span></code> or <code class="docutils literal notranslate"><span class="pre">_modules/</span></code>, or a root file such as
+<code class="docutils literal notranslate"><span class="pre">_downloads/</span></code>, <code class="docutils literal notranslate"><span class="pre">_modules/</span></code> or <code class="docutils literal notranslate"><span class="pre">.doctrees/</span></code>, or a root file such as
 <code class="docutils literal notranslate"><span class="pre">genindex.html</span></code>, <code class="docutils literal notranslate"><span class="pre">search.html</span></code>, <code class="docutils literal notranslate"><span class="pre">py-modindex.html</span></code> or a report of
 the docs-as-code extensions (<code class="docutils literal notranslate"><span class="pre">metrics.json</span></code>,
 <code class="docutils literal notranslate"><span class="pre">compatibility-findings.html</span></code>, …);</p></li>
+<li><p>an asset path is also the folder of another output file, or a folder
+above an asset is an output file, for example the asset <code class="docutils literal notranslate"><span class="pre">guide</span></code> and
+the page <code class="docutils literal notranslate"><span class="pre">guide/index.html</span></code> (HTML builds only);</p></li>
 <li><p>a <code class="docutils literal notranslate"><span class="pre">mount_at</span></code> is not a relative path: it starts with <code class="docutils literal notranslate"><span class="pre">/</span></code>, or has an
 empty, <code class="docutils literal notranslate"><span class="pre">.</span></code> or <code class="docutils literal notranslate"><span class="pre">..</span></code> part, for example <code class="docutils literal notranslate"><span class="pre">../x</span></code>, <code class="docutils literal notranslate"><span class="pre">x/./y</span></code> or <code class="docutils literal notranslate"><span class="pre">x//y</span></code>.
 This rule applies to each entry in <code class="docutils literal notranslate"><span class="pre">bundles</span></code>;</p></li>
