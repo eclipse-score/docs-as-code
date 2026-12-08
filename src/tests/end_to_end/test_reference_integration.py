@@ -55,6 +55,16 @@ def test_nested_component_package_is_mounted_by_its_module():
     assert 'aria-label="On this page"' in generated_html
     assert "Edit on GitHub" not in generated_html
 
+    # The module verification report on the module's index page is exported
+    # as JSON next to the HTML, keyed by the module's component IDs.
+    report = json.loads(
+        (
+            result.build_dir / "_reports" / "mod_vrep__scenarios__modern_module.json"
+        ).read_text(encoding="utf-8")
+    )
+    component = report["components"]["comp__modern_component"]
+    assert component["title"] == "Modern linked component"
+
 
 @pytest.mark.bazel_slow
 def test_linked_component_requires_parent_context():

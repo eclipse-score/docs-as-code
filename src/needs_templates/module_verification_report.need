@@ -22,6 +22,11 @@
   post-content is placed after the need at document level, where real headings
   work — and real headings are what give the report its TOC entries and
   per-component navigation.
+
+  ``score-report-json`` exports the report to ``_reports/<report id>.json``.
+  The paths of the ``score-report-data`` directives are that file's schema,
+  keyed by Need IDs; keys below a path come from chart labels and table
+  columns.
 #}
 {# A ``document`` may also belong to a Component or Feature, so only a
    ``mod`` target names the module. #}
@@ -129,17 +134,27 @@
 {# Components                                                             #}
 {# ===================================================================== #}
 
+.. score-report-json:: {{ id }}
+
+{% if linked_modules %}
+.. score-report-data:: module
+   :value: {{ module_id }}
+{% endif %}
+
 Components
 ----------
 
 Component Overview
 ~~~~~~~~~~~~~~~~~~
 
-.. needtable::
-   :filter: id in [{% for component in components_in_mod %}"{{ component["id"] }}"{% if not loop.last %}, {% endif %}{% endfor %}]
-   :columns: id as "Component";safety;security;status
-   :style: table
-   :sort: safety
+.. score-report-data:: components
+   :key: component
+
+   .. needtable::
+      :filter: id in [{% for component in components_in_mod %}"{{ component["id"] }}"{% if not loop.last %}, {% endif %}{% endfor %}]
+      :columns: id as "Component";safety;security;status
+      :style: table
+      :sort: safety
 
 {% for component in components_in_mod %}
 {% set component_id = component["id"] %}
@@ -153,6 +168,9 @@ Component Overview
 
 {{ component_title }}
 {{ "~" * (component_title|length) }}
+
+.. score-report-data:: components/{{ component_id }}/title
+   :value: {{ component_title }}
 
 .. raw:: html
 
@@ -188,11 +206,15 @@ Statistics
    .. grid-item::
 {{ safety_chart_row(component_title, "Requirements", "", "ASIL_B", "ASIL B",
      component_reqs|selectattr("safety", "eq", "ASIL_B")|list|length,
-     component=component_id, category="requirements", version=module_version, indent=6) }}
+     component=component_id, category="requirements", version=module_version,
+     export="components/" ~ component_id ~ "/requirements/statistics/ASIL_B",
+     indent=6) }}
    .. grid-item::
 {{ safety_chart_row(component_title, "Requirements", "", "QM", "QM",
      component_reqs|selectattr("safety", "eq", "QM")|list|length,
-     component=component_id, category="requirements", version=module_version, indent=6) }}
+     component=component_id, category="requirements", version=module_version,
+     export="components/" ~ component_id ~ "/requirements/statistics/QM",
+     indent=6) }}
 
 Traceability
 """"""""""""
@@ -200,15 +222,19 @@ Traceability
 The following table lists all requirements of this component together with their
 verification status and the tests that (fully or partially) verify them:
 
-.. dropdown:: Show requirements table
-   :animate: fade-in
+.. score-report-data:: components/{{ component_id }}/requirements/items
+   :key: id
+   :lists: testlink
 
-   .. needtable::
-      :filter: type == "comp_req" and "{{ component_id }}" in satisfied_by and {{ component_req_filter }}
-      :style: table
-      :columns: id;title;safety;status;testlink
-      :colwidths: 13,22,8,10,47
-      :sort: safety
+   .. dropdown:: Show requirements table
+      :animate: fade-in
+
+      .. needtable::
+         :filter: type == "comp_req" and "{{ component_id }}" in satisfied_by and {{ component_req_filter }}
+         :style: table
+         :columns: id;title;safety;status;testlink
+         :colwidths: 13,22,8,10,47
+         :sort: safety
 
 Component Architecture
 ^^^^^^^^^^^^^^^^^^^^^^
@@ -223,11 +249,15 @@ Statistics
    .. grid-item::
 {{ safety_chart_row(component_title, "Architecture Elements", "", "ASIL_B", "ASIL B",
      component_arcs|selectattr("safety", "eq", "ASIL_B")|list|length,
-     component=component_id, category="architecture", indent=6) }}
+     component=component_id, category="architecture",
+     export="components/" ~ component_id ~ "/architecture/statistics/ASIL_B",
+     indent=6) }}
    .. grid-item::
 {{ safety_chart_row(component_title, "Architecture Elements", "", "QM", "QM",
      component_arcs|selectattr("safety", "eq", "QM")|list|length,
-     component=component_id, category="architecture", indent=6) }}
+     component=component_id, category="architecture",
+     export="components/" ~ component_id ~ "/architecture/statistics/QM",
+     indent=6) }}
 
 Traceability
 """"""""""""
@@ -237,21 +267,27 @@ together with their inspection status. Elements that have been formally
 inspected carry the ``valid_inspected`` status; elements with another
 status have not yet been inspected.
 
-.. dropdown:: Show architectural elements table
-   :animate: fade-in
+.. score-report-data:: components/{{ component_id }}/architecture/items
+   :key: id
+   :lists: tags
 
-   .. needtable::
-      :filter: type in ["comp_arc_sta", "comp_arc_dyn"] and "{{ component_id }}" in belongs_to
-      :style: table
-      :columns: id;title;safety;status;tags
-      :colwidths: 25,30,10,15,20
-      :sort: safety
+   .. dropdown:: Show architectural elements table
+      :animate: fade-in
+
+      .. needtable::
+         :filter: type in ["comp_arc_sta", "comp_arc_dyn"] and "{{ component_id }}" in belongs_to
+         :style: table
+         :columns: id;title;safety;status;tags
+         :colwidths: 25,30,10,15,20
+         :sort: safety
 
 Code Coverage
 ^^^^^^^^^^^^^
 
-.. score-coverage-report:: {{ component_id }}
-   :title: {{ component_title }}
+.. score-report-data:: components/{{ component_id }}/code_coverage
+
+   .. score-coverage-report:: {{ component_id }}
+      :title: {{ component_title }}
 
 Verification & Safety Analysis Documents
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -271,5 +307,6 @@ this component. A dash (``—``) means the corresponding document is missing.
         - Kind
         - Realized by
         - Status
-{{ workproduct_rows(component_id, component_slug_norm, component_workproducts) }}
+{{ workproduct_rows(component_id, component_slug_norm, component_workproducts,
+     export="components/" ~ component_id ~ "/work_products") }}
 {% endfor %}

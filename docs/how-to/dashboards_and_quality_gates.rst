@@ -121,6 +121,69 @@ The exported file contains a versioned set of fields:
   invalid) and test coverage (fully_covered, partially_covered, not_covered) for
   both requirements and architecture elements, organized by component ID.
 
+Module Verification Report as JSON
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The HTML build additionally writes every module verification report to
+``_build/_reports/<report need id>.json``. The values are read from the rendered
+report, so they always match the HTML, including its
+``applies_to_module_version`` scope and the split by safety class:
+
+.. code-block:: json
+
+   {
+     "id": "mod_vrep__kvs", "type": "mod_ver_report", "title": "...",
+     "template": "module_verification_report", "docname": "index",
+     "module": "mod__kvs",
+     "components": {
+       "comp__kvs": {
+         "title": "KVS", "safety": "ASIL_B", "security": "NO", "status": "valid",
+         "requirements": {
+           "statistics": {
+             "ASIL_B": {
+               "status": {"valid_inspected": 1, "valid": 1, "invalid": 0},
+               "test_coverage": {"fully_covered": 0, "partially_covered": 0, "not_covered": 2}
+             },
+             "QM": null
+           },
+           "items": {
+             "comp_req__kvs__store": {"title": "...", "safety": "ASIL_B", "status": "valid", "testlink": []}
+           }
+         },
+         "architecture": {
+           "statistics": {
+             "ASIL_B": null,
+             "QM": {
+               "status": {"valid": 1, "invalid": 0},
+               "test_coverage": {"fully_covered": 0, "partially_covered": 0, "not_covered": 1}
+             }
+           },
+           "items": {
+             "comp_arc_sta__kvs__static": {"title": "...", "safety": "QM", "status": "valid", "tags": []}
+           }
+         },
+         "code_coverage": {
+           "primary_need_id": "comp__kvs",
+           "files": {"total": 2, "measured": 2},
+           "lines": {"total": 10, "percent": 80},
+           "branches": {"total": null, "percent": null}
+         },
+         "work_products": {
+           "wp__requirements_inspect": {
+             "kind": "Requirements Inspection",
+             "realized_by": ["doc__kvs_requirements_inspection"],
+             "status": ["valid"]
+           }
+         }
+       }
+     }
+   }
+
+A safety class without Needs is ``null``, as is code coverage without data.
+``module`` is only present if the report links its module with ``belongs_to``.
+The keys below ``statistics`` and of the table rows are the chart labels and
+table columns of the report, so renaming those in the template changes them.
+
 Inputs for Linkage Metrics
 --------------------------
 
