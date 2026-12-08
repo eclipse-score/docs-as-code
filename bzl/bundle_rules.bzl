@@ -44,7 +44,9 @@ DocsBundleInfo = provider(
         # ``own`` is True for an asset that this bundle mounts itself, and
         # False for an asset of a child bundle. The own-only views (needs_local
         # build, local Mounts manifest) keep only the own assets.
-        "assets": "Files that go with the docs but never become pages (pictures, code, Doxygen HTML): struct(file, path below this bundle, repository, own).",
+        # ``bundle_label`` is the label of the bundle that mounts the asset
+        # itself. It does not change when the asset goes to a parent bundle.
+        "assets": "Files that go with the docs but never become pages (pictures, code, Doxygen HTML): struct(file, path below this bundle, repository, own, bundle_label).",
         "own_source_files": "This bundle's direct source files, excluding nested bundles.",
         "source_dir_execroot_path": "Execution-root-relative path of this bundle's direct source root.",
         "sourcelinks": "Source-code-link JSON files together with their owning repository.",
@@ -637,8 +639,10 @@ def _docs_bundle_impl(ctx):
 
             # own = False: the asset comes from a child, so the own-only views
             # of this bundle must not include it.
+            # bundle_label stays the label of the child. Why: only the pages
+            # of the child may use the asset (the sphinx-mounts path check).
             for asset in visible_through(ctx.label.workspace_name, child.label.workspace_name, child[DocsBundleInfo].assets):
-                assets.append(struct(file = asset.file, path = join_path(ctx.attr.bundle_mount_ats[index], asset.path), repository = asset.repository, own = False))
+                assets.append(struct(file = asset.file, path = join_path(ctx.attr.bundle_mount_ats[index], asset.path), repository = asset.repository, own = False, bundle_label = asset.bundle_label))
             sourcelinks.extend(_sourcelinks_visible_through(ctx, child))
         elif executable != None and not executable.is_source:
             # Why: a runnable target (for example a py_binary) in ``bundles``
@@ -663,7 +667,7 @@ def _docs_bundle_impl(ctx):
                 source_dir_prefix = source_dir_execroot_path + "/" if source_dir_execroot_path else ""
                 if ctx.files.source_dir_globbed and file.extension in ("rst", "md") and file.path.startswith(source_dir_prefix):
                     fail("%s: %s is below the source_dir of this bundle, so Sphinx makes a page of it; pages can use it without an asset entry" % (child.label, file.short_path))
-                assets.append(struct(file = file, path = join_path(ctx.attr.bundle_mount_ats[index], path), repository = ctx.label.workspace_name, own = True))
+                assets.append(struct(file = file, path = join_path(ctx.attr.bundle_mount_ats[index], path), repository = ctx.label.workspace_name, own = True, bundle_label = own_bundle_label))
 
                 # Why: `bazel run` reads files from the source tree of the
                 # workspace. Generated and external files are not there, so
