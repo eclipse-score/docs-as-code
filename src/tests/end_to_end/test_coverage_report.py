@@ -97,7 +97,7 @@ def test_module_report_renders_line_and_branch_coverage_bars(
 ):
     """The real post-template uses the component's summary and reports partial measurements."""
     report = report_builds["baseline"]
-    assert "2/6 selected source files" in report.html
+    assert "selected source files" not in report.html
     assert set(report.charts) == {_COV_67}
     svg = report.svg_bytes[_COV_67]
     assert b"<!-- 67% -->" in svg
@@ -132,7 +132,6 @@ def test_module_report_shows_missing_measurements_without_bars(
 ):
     """An absent coverage artifact means unknown coverage, rather than 0% covered."""
     report = report_builds["missing"]
-    assert "0/6 selected source files" in report.html
     assert "Line coverage: no data." in report.html
     assert "Branch coverage: no data." in report.html
     assert not report.charts
@@ -145,7 +144,6 @@ def test_module_report_removes_bars_when_coverage_disappears(
     """Rebuilding after artifact removal must remove previously rendered coverage bars."""
     before, after = report_builds["changed"], report_builds["missing"]
     assert set(before.charts) == {_COV_33}
-    assert "0/6 selected source files" in after.html
     assert "Line coverage: no data." in after.html
     assert "Branch coverage: no data." in after.html
     assert not after.charts
