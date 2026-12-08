@@ -14,10 +14,18 @@ import json
 from pathlib import Path
 from typing import Any
 
-from src.docs_cli.sarif_summary import generate_summary
+from score_pytest.attribute_plugin import add_test_properties
+
+from src.docs_cli.sarif_summary import classify, generate_summary
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_findings_are_assigned_and_classified(tmp_path: Path) -> None:
+    """Findings are assigned through the code-file lists and classified per source."""
     lists = tmp_path / "lists.json"
     lists.write_text(
         json.dumps(
@@ -91,7 +99,32 @@ def test_findings_are_assigned_and_classified(tmp_path: Path) -> None:
     assert summary["files"] == {"total": 2, "with_findings": 2}
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="boundary-values",
+)
+def test_security_severity_scores_and_class_names() -> None:
+    """Numeric and named security-severity values classify, other values fall through."""
+
+    def rule(value: object) -> dict[str, Any]:
+        return {"properties": {"security-severity": value}}
+
+    assert classify({}, rule("9.0")) == "critical"
+    assert classify({}, rule(8.9)) == "high"
+    assert classify({}, rule("4.0")) == "medium"
+    assert classify({}, rule("3.9")) == "low"
+    assert classify({}, rule("High")) == "high"
+    assert classify({"level": "note"}, rule("severe")) == "low"
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_indexed_artifacts_rules_and_result_kinds(tmp_path: Path) -> None:
+    """Indexed artifacts and rules resolve; pending suppressions and passes are handled."""
     lists = tmp_path / "lists.json"
     lists.write_text(
         json.dumps(
@@ -160,6 +193,11 @@ def test_indexed_artifacts_rules_and_result_kinds(tmp_path: Path) -> None:
     ]
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_rules_lint_reports(tmp_path: Path) -> None:
     """rules_lint writes one SARIF run per target, without rule ids for clang-tidy and ruff."""
     lists = tmp_path / "lists.json"
@@ -238,9 +276,15 @@ def _lists(tmp_path: Path, *paths: str, repository: str = "_main") -> Path:
     return lists
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_uri_base_ids_and_absolute_paths_resolve_to_the_workspace(
     tmp_path: Path,
 ) -> None:
+    """uriBaseId chains and absolute paths below the source root become workspace paths."""
     lists = _lists(tmp_path, "src/a.cc", "src/b.cc")
     reports = tmp_path / "static-analysis-report"
     reports.mkdir()
@@ -279,7 +323,13 @@ def test_uri_base_ids_and_absolute_paths_resolve_to_the_workspace(
     assert sum(summary["findings"].values()) == 4
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
 def test_duplicate_stays_open_if_any_copy_is_open(tmp_path: Path) -> None:
+    """A duplicated finding counts once and stays open unless every copy is suppressed."""
     lists = _lists(tmp_path, "src/a.h")
     location = {"physicalLocation": {"artifactLocation": {"uri": "src/a.h"}}}
     open_copy: dict[str, Any] = {"ruleId": "r", "locations": [location]}
@@ -326,9 +376,15 @@ def test_duplicate_stays_open_if_any_copy_is_open(tmp_path: Path) -> None:
     assert summary["suppressed"] == 1
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_repository_directories_hold_bazel_paths_of_that_repository(
     tmp_path: Path,
 ) -> None:
+    """Reports in a repository directory map Bazel paths into that repository."""
     lists = _lists(
         tmp_path, "score/a.cc", "score/b.h", "score/lib/c.h", repository="score_mod+"
     )
@@ -360,6 +416,7 @@ def test_repository_directories_hold_bazel_paths_of_that_repository(
         "bazel-out/k8-fastbuild/bin/score/lib/_virtual_includes/lib/score/mw/lib/c.h",
         "../score_dep+/score/x.h",
         "external/toolchains_llvm++llvm+llvm/include/vector",
+        "/usr/include/stdio.h",
     )
     (lint / "a.AspectRulesLintClangTidy.report").write_text(
         json.dumps({"runs": [per_target]})
@@ -384,3 +441,107 @@ def test_repository_directories_hold_bazel_paths_of_that_repository(
     ]
     (summary,) = data["static_analysis_summaries"]
     assert summary["files"] == {"total": 3, "with_findings": 3}
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
+def test_ruff_codes_match_their_whole_letter_group() -> None:
+    """SLF is not S and ERA is not E; only the pylint codes share the PL prefix."""
+
+    def ruff(code: str) -> str:
+        return classify({"ruleId": code}, {}, "Ruff")
+
+    assert [ruff(code) for code in ("S603", "B006", "E501", "UP006")] == [
+        "high",
+        "high",
+        "low",
+        "low",
+    ]
+    assert {ruff(code) for code in ("SLF001", "BLE001", "ERA001", "DTZ005")} == {
+        "medium"
+    }
+    assert ruff("PLR0913") == ruff("PLW0603") == "medium"
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
+def test_malformed_reports_and_non_failure_kinds_are_skipped(tmp_path: Path) -> None:
+    """A broken report does not stop the summary; only kind fail is a finding."""
+    lists = _lists(tmp_path, "src/a.cc")
+    reports = tmp_path / "static-analysis-report"
+    reports.mkdir()
+    location = {"physicalLocation": {"artifactLocation": {"uri": "src/a.cc"}}}
+    results: list[dict[str, Any]] = [
+        {"ruleId": f"r{line}", "kind": kind, "locations": [location]}
+        for line, kind in enumerate(
+            ("fail", "informational", "review", "open", "pass", "notApplicable")
+        )
+    ]
+    good: dict[str, Any] = {"tool": {"driver": {"name": "CodeQL"}}, "results": results}
+    (reports / "a_good.sarif").write_text(json.dumps({"runs": [good]}))
+    (reports / "b_null_runs.sarif").write_text(json.dumps({"runs": None}))
+    missing_extension: dict[str, Any] = {
+        "tool": {"driver": {"name": "Other"}},
+        "results": [{"rule": {"toolComponent": {"index": 0}}, "locations": [location]}],
+    }
+    (reports / "c_bad_index.sarif").write_text(
+        json.dumps({"runs": [missing_extension]})
+    )
+
+    data = json.loads(
+        generate_summary(lists, reports, tmp_path / "summary.json").read_text()
+    )
+
+    assert data["tools"] == [{"name": "CodeQL", "version": None, "results": 1}]
+    (summary,) = data["static_analysis_summaries"]
+    assert sum(summary["findings"].values()) == 1
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
+def test_nested_base_of_another_machine_keeps_its_relative_prefix(
+    tmp_path: Path,
+) -> None:
+    """``a.cc`` in ``src/`` below a foreign absolute root is ``src/a.cc``."""
+    lists = _lists(tmp_path, "src/a.cc")
+    reports = tmp_path / "static-analysis-report"
+    reports.mkdir()
+    run: dict[str, Any] = {
+        "tool": {"driver": {"name": "CodeQL"}},
+        "originalUriBaseIds": {
+            "%SRCROOT%": {"uri": "file:///home/runner/work/project/"},
+            "SRC": {"uri": "src/", "uriBaseId": "%SRCROOT%"},
+        },
+        "results": [
+            {
+                "ruleId": "r",
+                "locations": [
+                    {
+                        "physicalLocation": {
+                            "artifactLocation": {"uri": "a.cc", "uriBaseId": "SRC"}
+                        }
+                    }
+                ],
+            }
+        ],
+    }
+    (reports / "codeql.sarif").write_text(json.dumps({"runs": [run]}))
+
+    data = json.loads(
+        generate_summary(
+            lists, reports, tmp_path / "summary.json", source_root=Path("/work")
+        ).read_text()
+    )
+
+    assert data["unassigned"] == 0
+    (summary,) = data["static_analysis_summaries"]
+    assert summary["files"] == {"total": 1, "with_findings": 1}
