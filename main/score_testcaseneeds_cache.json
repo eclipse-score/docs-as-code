@@ -4494,7 +4494,7 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_report_charts__test_coverage_report_preserves_availability_and_independent_dimensions[summary4-Coverage measurements available for 2/6 selected source files.-Line Coverage: covered 0%, not covered 100%; Branch Coverage: covered 100%, not covered 0%]",
+    "name": "test_report_charts__test_coverage_report_preserves_availability_and_independent_dimensions[summary4-Green: covered; red: not covered.-Line Coverage: covered 0%, not covered 100%; Branch Coverage: covered 100%, not covered 0%]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
     "line": "317",
     "result": "passed",
