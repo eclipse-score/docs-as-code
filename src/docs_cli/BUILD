@@ -31,16 +31,23 @@ filegroup(
 )
 
 # Documentation binaries are declared in consumer packages. The library is a
-# runtime dependency of their CLI and contains the LCOV aggregation and writer.
+# runtime dependency of their CLI and contains the LCOV and SARIF aggregation
+# and writer.
 py_library(
     name = "lcov_summary_lib",
-    srcs = ["lcov_summary.py"],
+    srcs = [
+        "lcov_summary.py",
+        "sarif_summary.py",
+    ],
     visibility = ["//visibility:public"],
 )
 
 score_pytest(
     name = "lcov_summary_test",
-    srcs = ["lcov_summary_test.py"],
+    srcs = [
+        "lcov_summary_test.py",
+        "sarif_summary_test.py",
+    ],
     data = glob(["fixtures/*.info"]),
     pytest_config = "//:pyproject.toml",
     deps = [":lcov_summary_lib"],
