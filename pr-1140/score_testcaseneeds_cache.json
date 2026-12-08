@@ -8066,7 +8066,7 @@
   {
     "name": "dirty_build_test__test_coverage_summary_is_a_sentinel_preserved_during_output_cleanup",
     "file": "src/docs_cli/dirty_build_test.py",
-    "line": "396",
+    "line": "408",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -8080,7 +8080,7 @@
   {
     "name": "dirty_build_test__test_cleanup_preserves_generated_sentinels_and_removes_stale_outputs",
     "file": "src/docs_cli/dirty_build_test.py",
-    "line": "472",
+    "line": "484",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -8094,7 +8094,7 @@
   {
     "name": "dirty_build_test__test_checks_ignore_coverage_even_with_a_configured_file_list[check]",
     "file": "src/docs_cli/dirty_build_test.py",
-    "line": "499",
+    "line": "511",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -8108,7 +8108,7 @@
   {
     "name": "dirty_build_test__test_checks_ignore_coverage_even_with_a_configured_file_list[linkcheck]",
     "file": "src/docs_cli/dirty_build_test.py",
-    "line": "499",
+    "line": "511",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
