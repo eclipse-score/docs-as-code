@@ -25,7 +25,7 @@ from src.tests.end_to_end.helpers import (
 )
 
 SCENARIO = "external_bundle"
-MOUNT = "mounted"
+MOUNT = "external"
 
 
 @pytest.fixture(scope="module")
