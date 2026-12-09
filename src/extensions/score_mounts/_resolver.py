@@ -100,13 +100,13 @@ class BundleMetadata:
 class ResolvableSpec(Protocol):
     """The fields that ``resolve_location`` reads.
 
-    Why: ``MountSpec`` and ``AssetSpec`` both have these fields. With this
-    Protocol, one function finds the location of mounts and of assets, so the
-    two cannot use different rules.
+    ``MountSpec`` and ``AssetSpec`` both have these fields.
     The fields are read-only properties, so that frozen dataclasses agree
     with the Protocol.
     """
 
+    # Why: with this Protocol, one function finds the location of mounts and
+    # of assets, so the two cannot use different rules.
     @property
     def generated(self) -> bool: ...
     @property
@@ -187,15 +187,15 @@ class AssetSpec:
     An asset is a file or folder that a bundle gives to the site, but that
     never becomes a page (picture, code, Doxygen HTML). ``mount_at`` is its
     mounted path: the path that a page uses to refer to it.
-    The location fields are the same as in ``MountSpec``. Why: then the
-    rules that find a mount in the Bazel sandbox and under ``bazel run``
-    also apply to an asset.
+    The location fields are the same as in ``MountSpec``.
     ``bundle_label`` is the label of the bundle that mounts the asset itself,
     for example ``@@//nested_bundles:child``. Only the pages of this bundle
     can use the asset.
     """
 
     mount_at: str
+    # Why the same location fields as ``MountSpec``: then the rules that find a
+    # mount in the Bazel sandbox and under ``bazel run`` also apply to an asset.
     src_root: str
     runtime_path: str
     generated: bool
@@ -317,10 +317,11 @@ def find_asset(asset_paths: Mapping[str, Path], mounted_path: str) -> Path | Non
     for example ``api/doxygen/files/page.html``.
     For this path, the function adds ``files/page.html`` to the location of the folder.
     If no asset agrees with the mounted path, the function gives ``None``.
-    A path that starts with ``/`` never agrees with an asset. Why: this path
-    is correct only at one mount location, and an asset path must work at
-    each mount location.
+    A path that starts with ``/`` never agrees with an asset.
     """
+    # Why no asset for a path with a leading ``/``: this path is correct only
+    # at one mount location, and an asset path must work at each mount
+    # location. The asset table has only relative keys, so no key agrees.
     path = PurePosixPath(posixpath.normpath(mounted_path))
     # Look for the full path first. Then look for each folder above it,
     # the deepest folder first.

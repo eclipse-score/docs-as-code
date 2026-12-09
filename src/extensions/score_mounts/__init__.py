@@ -621,8 +621,6 @@ def _make_asset_lookup(original: _Relfn2path, table: Mapping[str, Path]) -> _Rel
     If that file exists, the wrapper gives it: a file next to the page wins.
     Else the wrapper looks for the mounted path in ``table``.
 
-    Why: an asset is not next to the page on disk. Only its mounted path is
-    next to the mounted path of the page.
     The wrapper gives the same two values as Sphinx: the path relative to
     ``srcdir`` and the absolute path. The attribute ``_WRAPPED_RELFN2PATH``
     keeps ``original``, so that _remove_asset_lookup can put it back.
@@ -635,6 +633,8 @@ def _make_asset_lookup(original: _Relfn2path, table: Mapping[str, Path]) -> _Rel
         rel_path, abs_path = original(self, filename, docname)
         if Path(abs_path).exists():
             return rel_path, abs_path
+        # Why the mounted path: an asset is not next to the page on disk. Only
+        # its mounted path is next to the mounted path of the page.
         mounted_path = posixpath.join(
             posixpath.dirname(docname or self.docname), filename
         )
@@ -668,17 +668,16 @@ def _install_asset_lookup(
     each build, before it reads a page. A build without assets does not get
     the wrapper. The handler first removes a wrapper that is still on the
     class, so the class never has two wrappers and never an old table.
-
-    Why on the class and not on ``env``: with parallel read, Sphinx pickles
-    the env in each worker. A function on the env object breaks this pickle.
-    The workers are forks, so they get the class with the wrapper.
-    sphinx-mounts uses the same pattern for its log filter: on at
-    ``env-before-read-docs``, off at ``build-finished``.
     """
     _remove_asset_lookup(app, None)
     table: Mapping[str, Path] = getattr(app, "_score_asset_paths", {})
     if not table:
         return
+    # Why on the class and not on ``env``: with parallel read, Sphinx pickles
+    # the env in each worker. A function on the env object breaks this pickle.
+    # The workers are forks, so they get the class with the wrapper.
+    # sphinx-mounts uses the same pattern for its log filter: on at
+    # ``env-before-read-docs``, off at ``build-finished``.
     _set_runtime_attribute(
         BuildEnvironment,
         "relfn2path",
@@ -693,15 +692,14 @@ def _asset_roots_by_bundle(
 
     A key is a bundle label, for example ``@@//nested_bundles:child``.
     A value has the locations of the assets that this bundle mounts itself.
-
-    Why resolve: in the sandbox, an asset is a symlink into the workspace,
-    and the path check resolves each file before it compares.
-    A folder asset is a real folder in the sandbox, and only its files are
-    symlinks. So resolve it through one of its files (see _canonical_dir).
     """
     roots: dict[str, list[Path]] = {}
     for asset in assets:
         location = table[asset.mount_at]
+        # Why resolve: in the sandbox, an asset is a symlink into the workspace,
+        # and the path check resolves each file before it compares.
+        # A folder asset is a real folder in the sandbox, and only its files are
+        # symlinks. So resolve it through one of its files (see _canonical_dir).
         root = _canonical_dir(location) if asset.is_directory else location.resolve()
         roots.setdefault(asset.bundle_label, []).append(root)
     return {label: tuple(locations) for label, locations in roots.items()}
@@ -733,12 +731,12 @@ def _prepare_asset_copies(app: Sphinx, env: BuildEnvironment) -> None:
 def _copy_assets_to_html_output(app: Sphinx, exception: Exception | None) -> None:
     """Copy each planned asset to its mounted path in the HTML output.
 
-    Why: Sphinx copies only the files that ``image`` or ``download`` use. A
-    plain link to an asset (for example a Doxygen folder or a PDF) needs the
-    file at its mounted path in the site.
     Runs on ``build-finished``, after Sphinx wrote the pages. The plan comes
     from _prepare_asset_copies. A failed build gets no copy.
     """
+    # Why: Sphinx copies only the files that ``image`` or ``download`` use. A
+    # plain link to an asset (for example a Doxygen folder or a PDF) needs the
+    # file at its mounted path in the site.
     copies: dict[str, Path] = getattr(app, "_score_asset_copies", {})
     if exception is not None or not copies:
         return

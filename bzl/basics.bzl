@@ -55,14 +55,14 @@ def visible_through(parent_repo, child_repo, items):
 
     A child from the same repo gives all its items. A child from another repo
     gives only the items of that repo.
-
-    Why: a consumer mounts each external module itself
-    (docs/concepts/mounts/index.rst). So the items that a module mounted from
-    a third module do not go to the parent. Entries, source links and assets
-    use this same rule.
+    Entries, source links and assets use this same rule.
     """
     if parent_repo == child_repo:
         return items
+
+    # Why: a consumer mounts each external module itself
+    # (docs/concepts/mounts/index.rst). So the items that a module mounted from
+    # a third module do not go to the parent.
     return [item for item in items if item.repository == child_repo]
 
 def get_relative_path(target_repo, target_package, short_path):
@@ -70,16 +70,16 @@ def get_relative_path(target_repo, target_package, short_path):
 
     Returns ``(path, None)``, or ``(None, reason)`` when the file is not below
     the package folder.
-
-    Why: an asset goes to ``mount_at`` + this path. So the source tree shows
-    the mounted path of each asset, and the assets of two packages cannot
-    have the same path. A file outside the package folder has no such path:
-    put the target of its own package in ``bundles``.
     The check uses folders, not packages. A file of a subpackage is accepted,
-    because its path is also unique (decided 2026-12-03).
+    because its path is also unique.
     The function gives the reason and does not fail, so that the caller can
     show the label in the error.
     """
+
+    # Why: an asset goes to ``mount_at`` + this path. So the source tree shows
+    # the mounted path of each asset, and the assets of two packages cannot
+    # have the same path. A file outside the package folder has no such path:
+    # put the target of its own package in ``bundles``.
     target_repo_pre = "../" + target_repo + "/" if target_repo != "" else ""
     target_package_pre = target_package + "/" if target_package != "" else ""
     prefix = target_repo_pre + target_package_pre
