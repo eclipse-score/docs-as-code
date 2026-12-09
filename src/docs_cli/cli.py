@@ -149,21 +149,7 @@ def mounted_watch_dirs(
             add_watch_dir(resolve_location(spec, ws_root, runfiles_dir))
 
         for data_file in spec.data:
-            if ws_root is not None and runfiles_dir is not None:
-                runfiles_str = str(runfiles_dir)
-                if "/bazel-out/" in runfiles_str:
-                    # The runfiles path points into the execroot's output
-                    # tree. Use the execroot prefix just like score_mounts.
-                    walk_file = Path(runfiles_str.split("/bazel-out/")[0]) / data_file
-                else:
-                    walk_file = (
-                        ws_root
-                        / "bazel-bin"
-                        / data_file.removeprefix("bazel-out/k8-fastbuild/bin/")
-                    )
-            else:
-                walk_file = Path.cwd() / data_file
-            add_watch_dir(walk_file.parent)
+            add_watch_dir(resolve_location(data_file, ws_root, runfiles_dir).parent)
 
     # Why no root_bundle skip: an asset of the host can be outside its source folder.
     for asset in manifest.assets:
