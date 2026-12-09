@@ -78,6 +78,14 @@ class BundleMetadata:
     # that receives metadata belonging to the bundle itself.
     primary_need_id: str = ""
 
+    @property
+    def package(self) -> str:
+        """Bazel package of the declaring bundle, for example ``score/components/memory``.
+
+        The root package is the empty string.
+        """
+        return self.label.split("//", 1)[-1].split(":", 1)[0]
+
     @classmethod
     def from_manifest_entry(cls, entry: dict[str, object]) -> BundleMetadata:
         """Create bundle metadata from one producer-owned manifest entry."""

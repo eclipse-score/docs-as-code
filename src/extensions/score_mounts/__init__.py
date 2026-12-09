@@ -46,7 +46,7 @@ import functools
 import os
 import posixpath
 from collections.abc import Callable, Collection, Mapping, Sequence
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Protocol, cast
 
 from sphinx.application import Sphinx
@@ -372,7 +372,7 @@ def _docnames_by_mount_index(
 
     The returned dictionary uses the mount's index in ``config.mounts`` as its
     key and contains the docnames that ``sphinx-mounts`` actually discovered
-    for that mount. ``_set_document_bundles`` combines those indexes with the
+    for that mount. ``_set_document_mounts`` combines those indexes with the
     corresponding ``MountSpec`` objects to associate each mounted document
     with a bundle.
 
@@ -392,13 +392,13 @@ def _docnames_by_mount_index(
     return {index: tuple(docnames) for index, docnames in raw_docnames.items()}
 
 
-def _set_document_bundles(app: Sphinx, env: object) -> None:
-    """Record the bundle associated with each document in the current build."""
+def _set_document_mounts(app: Sphinx, env: object) -> None:
+    """Record the mount that supplied each document."""
     # ``config-inited`` stores the manifest on the application because the
     # later ``env-updated`` event receives the environment, not the config.
     manifest: MountsManifest | None = getattr(app, "_score_mounts_manifest", None)
     if manifest is None:
-        _set_runtime_attribute(env, "_score_document_bundles", {})
+        _set_runtime_attribute(env, "_score_document_mounts", {})
         return
 
     # Keep the manifest order next to the mount indexes reported by
@@ -409,7 +409,7 @@ def _set_document_bundles(app: Sphinx, env: object) -> None:
     )
     project = getattr(env, "project", None)
     docnames_by_mount = _docnames_by_mount_index(project, runtime_specs)
-    document_bundles: dict[str, BundleMetadata] = {}
+    document_mounts: dict[str, MountSpec] = {}
     mounted_docnames: set[str] = set()
     for index, docnames in docnames_by_mount.items():
         spec = runtime_specs[index]
@@ -419,37 +419,41 @@ def _set_document_bundles(app: Sphinx, env: object) -> None:
         # A mounted document is associated with the bundle that supplied its
         # mount, not with the primary source tree where its file is staged.
         for docname in docnames:
-            document_bundles[docname] = spec.bundle
+            document_mounts[docname] = spec
 
     # Bazel emits one root source entry for a composition. Taking that entry
     # directly keeps this consumer aligned with the producer-owned contract.
-    primary_bundle = next(
+    primary_spec = next(
         (
-            spec.bundle
+            spec
             for spec in manifest.mounts
             if spec.root_bundle and spec.bundle.label and spec.src_root
         ),
         None,
     )
-    if primary_bundle is not None:
+    if primary_spec is not None:
         found_docs = cast("set[str]", getattr(env, "found_docs", set()))
         for docname in found_docs:
             # Sphinx's discovery set is the authoritative list for the primary
             # tree. Do not overwrite a bundle association already assigned to a
             # mounted bundle, including entries skipped during its walk.
             if docname not in mounted_docnames:
-                document_bundles.setdefault(docname, primary_bundle)
+                document_mounts.setdefault(docname, primary_spec)
 
-    # Store only the final docname-to-bundle mapping on the environment so the
+    # Store only the final docname-to-mount mapping on the environment so the
     # later matcher can consume it without re-reading paths or mounts.
-    _set_runtime_attribute(env, "_score_document_bundles", document_bundles)
+    _set_runtime_attribute(env, "_score_document_mounts", document_mounts)
+
+
+def _document_mounts(app: Sphinx) -> dict[str, MountSpec]:
+    return getattr(app.env, "_score_document_mounts", {})
 
 
 def get_document_bundles(app: Sphinx) -> dict[str, BundleMetadata]:
     """Return the bundle associated with each document in the active build."""
     # Return a copy because consumers should not be able to mutate Sphinx's
     # environment state while they inspect the document-to-bundle mapping.
-    return dict(getattr(app.env, "_score_document_bundles", {}))
+    return {docname: spec.bundle for docname, spec in _document_mounts(app).items()}
 
 
 def get_document_bundle(app: Sphinx, docname: str) -> BundleMetadata | None:
@@ -458,7 +462,25 @@ def get_document_bundle(app: Sphinx, docname: str) -> BundleMetadata | None:
     Unlike :func:`get_document_bundles`, this does not copy the mapping, so it
     is cheap enough to call once per Need.
     """
-    return getattr(app.env, "_score_document_bundles", {}).get(docname)
+    spec = _document_mounts(app).get(docname)
+    return spec.bundle if spec else None
+
+
+def get_document_source_path(app: Sphinx, docname: str) -> PurePosixPath | None:
+    """Return its bundle's Bazel package followed by *docname*'s path in the bundle.
+
+    For example, a document ``requirements/index`` of a bundle declared in
+    package ``docs/features/memory`` returns
+    ``docs/features/memory/requirements/index`` whether that bundle is built by
+    itself or mounted elsewhere. Return ``None`` if the document has no bundle
+    or does not lie below its mount, e.g. because an outdated ``ubproject.toml``
+    placed it elsewhere.
+    """
+    spec = _document_mounts(app).get(docname)
+    if spec is None or not PurePosixPath(docname).is_relative_to(spec.mount_at):
+        return None
+    within_bundle = PurePosixPath(docname).relative_to(spec.mount_at)
+    return PurePosixPath(spec.bundle.package) / within_bundle
 
 
 def get_root_bazel_module(app: Sphinx) -> str:
@@ -755,7 +777,7 @@ def _allow_asset_roots(app: Sphinx, env: BuildEnvironment) -> None:
     bundle. Only the asset is added, not its folder, so a page still cannot
     use other files next to the asset.
 
-    The bundle of each page comes from ``_set_document_bundles``. It runs on
+    The bundle of each page comes from ``_set_document_mounts``. It runs on
     ``env-updated``, and Sphinx sends ``env-updated`` before
     ``env-check-consistency``.
 
@@ -803,7 +825,7 @@ def setup(app: Sphinx) -> dict[str, object]:
     app.connect("build-finished", _remove_asset_lookup)
     # The document-to-bundle mapping is calculated after Sphinx has completed
     # discovery so it contains only documents that really entered the environment.
-    app.connect("env-updated", _set_document_bundles, priority=500)
+    app.connect("env-updated", _set_document_mounts, priority=500)
     app.connect("env-updated", _prepare_asset_copies)
     app.connect("build-finished", _copy_assets_to_html_output)
     return {
