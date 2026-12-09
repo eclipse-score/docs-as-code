@@ -179,15 +179,17 @@ def _asset_watch_path(
     The path is at the location that the build reads: the asset table uses
     the same resolve_location. A folder asset is watched as a folder.
     For a file asset, the function gives its folder, as for the data files.
-    Why: an editor saves a file through a new file and a rename. A watch on
-    the file itself then misses a save.
     Exception: a file asset directly in the workspace root is watched as a
-    file. Why: a watch is recursive and follows the bazel-* symlinks, so a
-    watch on the workspace root also watches the full Bazel output tree.
+    file.
     """
     location = resolve_location(asset, ws_root, runfiles_dir)
+    # Why the workspace root exception: a watch is recursive and follows the
+    # bazel-* symlinks, so a watch on the workspace root also watches the full
+    # Bazel output tree.
     if asset.is_directory or location.parent == ws_root:
         return location
+    # Why the folder of a file asset: an editor saves a file through a new file
+    # and a rename. A watch on the file itself then misses a save.
     return location.parent
 
 
