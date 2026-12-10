@@ -35,7 +35,7 @@ def test_materialize_mounts_serializes_structured_entries():
 
     assert fragment is not None
     assert fragment.read_text(encoding="utf-8") == (
-        "[[mounts]]\n"
+        "[[source.mounts]]\n"
         'dir = "docs/with \\"quotes\\""\n'
         'mount_at = "guide"\n'
         'attach_to = "index"\n'
@@ -57,7 +57,7 @@ def test_materialize_mounts_omits_default_fields():
     assert fragment is not None
     assert (
         fragment.read_text(encoding="utf-8")
-        == '[[mounts]]\ndir = "docs"\nmount_at = "guide"\n'
+        == '[[source.mounts]]\ndir = "docs"\nmount_at = "guide"\n'
     )
 
 
@@ -87,7 +87,7 @@ def test_materialize_mounts_maps_external_runfiles_path_to_bazel_bin(
 
     assert fragment is not None
     assert fragment.read_text(encoding="utf-8") == (
-        '[[mounts]]\ndir = "bazel-bin/external/score_process_description+/process"\nmount_at = "process"\n'
+        '[[source.mounts]]\ndir = "bazel-bin/external/score_process_description+/process"\nmount_at = "process"\n'
     )
 
 
@@ -118,7 +118,7 @@ def test_materialize_mounts_preserves_explicit_source_files(
 
     assert fragment is not None
     assert fragment.read_text(encoding="utf-8") == (
-        "[[mounts]]\n"
+        "[[source.mounts]]\n"
         'files = ["generated/index.rst", "generated/guide.rst"]\n'
         'mount_at = "generated"\n'
     )
