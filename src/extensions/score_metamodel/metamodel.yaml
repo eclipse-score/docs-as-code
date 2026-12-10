@@ -58,10 +58,7 @@ prohibited_words_checks:
 needs_types:
   # See metamodel.md for how to define a new need type
 
-  ##############################################################################
   # Process Metamodel
-  ##############################################################################
-  # TSF
   tsf:
     title: TSF
     color: "#E1D5E7"
@@ -1240,6 +1237,7 @@ graph_checks:
     check_all:
       derived_from: safety == QM
     explanation: QM requirements cannot be derived from ASIL requirements.
+    error_actually: true
 
   # req-Id: tool_req__docs_arch_link_qm_to_safety_req
   tool_req__docs_arch_link_qm_to_safety_req:
@@ -1307,6 +1305,7 @@ graph_checks:
     check_all:
       implements: security == YES # Which attribute???
     explanation: An security architecture element can only link other security architecture elements.
+    error_actually: true
 
   # Workproducts may only link to ASPICE 40 IIC stakeholder requirements
   workproduct_aspice_40:
@@ -1319,6 +1318,7 @@ graph_checks:
           - id contains aspice_40__iic
           - id contains std_wp
     explanation: Workproducts may only link to ASPICE 40 IIC stakeholder requirements. Please ensure that the linked requirement is an ASPICE 40 IIC stakeholder requirement.
+    error_actually: true
 
   # req-Id: tool_req__docs_saf_attrs_sufficient_check
   # req-Id: tool_req__docs_saf_attrs_mitigated_by
