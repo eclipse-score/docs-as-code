@@ -26,8 +26,6 @@ needs_types_base_options:
     # req-Id: tool_req__docs_common_attr_version
     version: ^[0-9]+$
 
-    # Custom semantic validation rules
-
 # Prohibited Word Option Checks
 # Follow this schema to write new checks
 # check_name:
@@ -1229,6 +1227,8 @@ needs_extra_links:
 #     - `self.<attribute>` refers to an attribute of the need the check is applied to,
 #       e.g. `safety == self.safety` compares the linked need with its origin
 # - info_only [OPTIONAL]: if `true`, violations are reported as info instead of warning
+# - error_actually [OPTIONAL]: if `true`, violations are reported as error instead of warning;
+#                              they fail the build even without `-W`
 ##############################################################
 
 graph_checks:

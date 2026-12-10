@@ -77,7 +77,7 @@ You need one target per check category:
    bazel test //src/extensions/score_metamodel:file_based_tests_<category>
 
 The categories are ``architecture``, ``attributes``, ``graph``,
-``id_contains_feature``, ``options``, ``safety``, and ``security``.
+``options``, ``safety``, and ``security``.
 
 Use this layer whenever you change the metamodel (``metamodel.yaml``)
 or one of its checks.
