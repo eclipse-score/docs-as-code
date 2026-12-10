@@ -243,7 +243,14 @@ def test_mounted_watch_dirs_match_sphinx_mount_paths(tmp_path: Path) -> None:
                         "external": False,
                         "repository": "",
                         "generated": False,
-                        "data": ["bazel-out/k8-fastbuild/bin/primary/generated.rst"],
+                        "data": [
+                            {
+                                "src_root": "bazel-out/k8-fastbuild/bin/primary/generated.rst",
+                                "runtime_path": "primary/generated.rst",
+                                "generated": True,
+                                "external": False,
+                            }
+                        ],
                         "root_bundle": True,
                         "bundle": {
                             "label": "@@//:root_bundle",
@@ -323,7 +330,14 @@ def test_mounted_watch_dirs_use_data_directories_for_pure_data_bundles(
                         "external": False,
                         "repository": "",
                         "generated": False,
-                        "data": ["bazel-out/k8-fastbuild/bin/pkg/generated/index.rst"],
+                        "data": [
+                            {
+                                "src_root": "bazel-out/k8-fastbuild/bin/pkg/generated/index.rst",
+                                "runtime_path": "pkg/generated/index.rst",
+                                "generated": True,
+                                "external": False,
+                            }
+                        ],
                         "root_bundle": False,
                         "bundle": {
                             "label": "@@//:data_bundle",
@@ -341,6 +355,63 @@ def test_mounted_watch_dirs_use_data_directories_for_pure_data_bundles(
 
     assert mounted_watch_dirs(manifest_path, workspace, runfiles_dir) == [
         str(workspace / "bazel-bin/pkg/generated")
+    ]
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_mounted_watch_dirs_find_external_data_in_runfiles(tmp_path: Path) -> None:
+    """Find an external data file through the runfiles, not the execroot.
+
+    The runfiles folder is below ``bazel-out`` in the execroot, as under
+    ``bazel run``. The execroot has no ``external/vendor+`` link. The watch
+    folder must be the data folder in the runfiles.
+    """
+    manifest_path = tmp_path / "_mounts_manifest.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "assets": [],
+                "mounts": [
+                    {
+                        "src_root": "",
+                        "runtime_path": "__data__/vendor/data_bundle",
+                        "mount_at": "vendor",
+                        "attach_to": "",
+                        "entry_doc": "index",
+                        "external": False,
+                        "repository": "",
+                        "generated": False,
+                        "data": [
+                            {
+                                "src_root": "external/vendor+/_assets/diagram.svg",
+                                "runtime_path": "../vendor+/_assets/diagram.svg",
+                                "generated": False,
+                                "external": True,
+                            }
+                        ],
+                        "root_bundle": False,
+                        "bundle": {
+                            "label": "@@vendor+//:data_bundle",
+                            "name": "data_bundle",
+                            "code_targets": [],
+                        },
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    workspace = tmp_path / "workspace"
+    runfiles_dir = (
+        tmp_path / "execroot/_main/bazel-out/k8-fastbuild/bin/docs_live.runfiles"
+    )
+
+    assert mounted_watch_dirs(manifest_path, workspace, runfiles_dir) == [
+        str(runfiles_dir / "vendor+/_assets")
     ]
 
 

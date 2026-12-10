@@ -118,6 +118,33 @@ class ResolvableSpec(Protocol):
 
 
 @dataclass(frozen=True)
+class DataFileSpec:
+    """One data file of a mount entry in the Mounts manifest.
+
+    A bundle gives a data file to the build, but the file never becomes a page.
+    The location fields are the same as in ``MountSpec`` and ``AssetSpec``.
+    Why: then ``resolve_location`` finds the file with the same rules. For
+    example, an external data file resolves through the runfiles under
+    ``bazel run``, not through the execroot.
+    """
+
+    src_root: str
+    runtime_path: str
+    generated: bool
+    external: bool
+
+    @classmethod
+    def from_manifest_entry(cls, entry: dict[str, object]) -> DataFileSpec:
+        """Make one data file spec from one ``data`` item of a mount entry."""
+        return cls(
+            src_root=cast("str", entry["src_root"]),
+            runtime_path=cast("str", entry["runtime_path"]),
+            generated=cast("bool", entry["generated"]),
+            external=cast("bool", entry["external"]),
+        )
+
+
+@dataclass(frozen=True)
 class MountSpec:
     """Describe one physical mount and its associated logical bundle.
 
@@ -143,7 +170,7 @@ class MountSpec:
     # Explicit source bundles provide paths relative to ``runtime_path`` so
     # the mount can use the original files without recursively walking peers.
     files: list[str] = field(default_factory=list)
-    data: list[str] = field(default_factory=list)
+    data: list[DataFileSpec] = field(default_factory=list)
     # Whether this physical entry belongs to the composition's root bundle.
     # Rebasing a nested bundle changes this to false while preserving the
     # logical bundle metadata below.
@@ -174,7 +201,10 @@ class MountSpec:
             repository=cast("str", entry["repository"]),
             generated=cast("bool", entry["generated"]),
             files=cast("list[str]", entry.get("files", [])),
-            data=cast("list[str]", entry["data"]),
+            data=[
+                DataFileSpec.from_manifest_entry(data_file)
+                for data_file in cast("list[dict[str, object]]", entry["data"])
+            ],
             root_bundle=cast("bool", entry["root_bundle"]),
             bundle=BundleMetadata.from_manifest_entry(entry),
         )
