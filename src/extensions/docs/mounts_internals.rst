@@ -90,7 +90,8 @@ conflicting, or data-only mounts. The bundle metadata pass in
 configuration.
 
 For the same docnames, ``get_document_source_path(app, docname)`` returns the
-bundle's Bazel package followed by the document's path within the bundle. This
+bundle's Bazel package followed by the document's path within the bundle.
+Bazel writes the package into the manifest's bundle metadata. This
 path is the same whether the bundle is built by itself or mounted,
 so the ``id_contains_feature`` check uses it. The check still accepts the
 docname's directory as a marked legacy fallback.

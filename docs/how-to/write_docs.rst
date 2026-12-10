@@ -100,7 +100,8 @@ This path does not depend on where a documentation build mounts the bundle.
    that the process requirements do not cover:
    the document's directory in the documentation build, which depends on where the bundle is mounted,
    and the name of a top-level document.
-   They will be removed in a future major release.
+   They will be removed in a future major release
+   (`#1166 <https://github.com/eclipse-score/docs-as-code/issues/1166>`__).
 
 **Examples** — given a requirement in ``internals/safety/fmea/requirements.rst``:
 

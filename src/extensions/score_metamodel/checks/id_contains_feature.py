@@ -28,7 +28,7 @@ def _legacy_path(docname: str) -> str:
     """LEGACY COMPATIBILITY: the path this check used before bundle paths.
 
     Not backed by tool_req__docs_common_attr_id_scheme. Accepted only so that
-    existing IDs keep passing; remove it with the next major release.
+    existing IDs keep passing; remove it with the next major release (#1166).
 
     - The docname's directory depends on where a composition mounts a bundle,
       so the same ID can pass mounted and fail in the bundle's own build.
@@ -62,10 +62,10 @@ def id_contains_feature(app: Sphinx, need: NeedItem, log: CheckLogger):
         return
     featureparts = re.split(r"[_-]", feature)
 
-    # A bundle's docnames depend on where a composition mounts it, which the
-    # bundle does not know when it is built by itself. The bundle's Bazel
-    # package followed by the document's path within the bundle is the same in
-    # both cases.
+    # Look for the feature in the bundle's Bazel package followed by the
+    # document's path within the bundle. Unlike the docname, which depends on
+    # where the bundle is mounted, this path is the same whether the bundle is
+    # built by itself or mounted elsewhere.
     docname = str(need.get("docname") or "")
     source = get_document_source_path(app, docname) or PurePosixPath(docname)
     # A top-level document has no directory.
