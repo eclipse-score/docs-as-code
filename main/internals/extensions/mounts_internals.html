@@ -600,7 +600,13 @@ IDE tooling can discover one configuration while walking up from either source
 tree.</p>
 <p>The ordering is significant: <code class="docutils literal notranslate"><span class="pre">score_mounts</span></code> runs before <code class="docutils literal notranslate"><span class="pre">sphinx_mounts</span></code> so
 the manifest is authoritative at build time, and <code class="docutils literal notranslate"><span class="pre">score_sync_toml</span></code> runs after
-it so the TOML writer sees the resolved structured entries.</p>
+it so the TOML writer sees the resolved structured entries.
+Whenever a manifest exists, <code class="docutils literal notranslate"><span class="pre">score_mounts</span></code> turns off the <code class="docutils literal notranslate"><span class="pre">ubproject.toml</span></code>
+reading of <code class="docutils literal notranslate"><span class="pre">sphinx_mounts</span></code>, so a file left over from an earlier build cannot
+change the mounts. This also turns off variant rules
+(<code class="docutils literal notranslate"><span class="pre">[[source.variant_sources]]</span></code>) in that file, which docs-as-code does not use.
+Builds without a manifest, such as Esbonio and direct Sphinx runs, still read
+their mounts from <code class="docutils literal notranslate"><span class="pre">ubproject.toml</span></code>.</p>
 </section>
 <section id="why-bundles-are-not-materialized">
 <h2>Why bundles are not materialized<a class="headerlink" href="#why-bundles-are-not-materialized" title="Link to this heading">#</a></h2>
