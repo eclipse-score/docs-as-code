@@ -245,10 +245,18 @@ def get_check(
     Return the check type (`check_one` / `check_all`) and the checks to perform.
 
     Exactly one of `check_one` / `check_all` must be defined.
+    `info_only` and `error_actually` are mutually exclusive.
     """
+    if check_config.get("info_only") is True and (
+        check_config.get("error_actually") is True
+    ):
+        raise ValueError(
+            f"Graph check `{check_name}` sets both `info_only` and "
+            "`error_actually`, but they are mutually exclusive. Delete one."
+        )
     if "check_one" in check_config and "check_all" in check_config:
         raise ValueError(
-            f"Both `check_one` and `check_all` are present in graph_check: {check_name}. Please delete one"
+            f"Both `check_one` and `check_all` are present in graph_check: {check_name}. Delete one."
         )
     if "check_one" not in check_config and "check_all" not in check_config:
         raise ValueError(
@@ -269,6 +277,7 @@ def check_parent_relation(
     all_needs: NeedsView,
     log: CheckLogger,
     info_only: bool,
+    error_actually: bool,
 ) -> None:
     """Check the needs linked via `parent_relation` and warn about violations."""
     if parent_relation not in need:
@@ -295,7 +304,7 @@ def check_parent_relation(
             )
         else:
             msg = f"No linked need in `{parent_relation}`. Explanation: {explanation}"
-        log.warning_for_need(need, msg, is_new_check=info_only)
+        log.warning_for_need(need, msg, is_new_check=info_only, is_error=error_actually)
     else:
         for need_id in failed_needs:
             msg = (
@@ -303,7 +312,9 @@ def check_parent_relation(
                 f"condition `{condition}`."
                 f" Explanation: {explanation}"
             )
-            log.warning_for_need(need, msg, is_new_check=info_only)
+            log.warning_for_need(
+                need, msg, is_new_check=info_only, is_error=error_actually
+            )
 
 
 @graph_check
@@ -321,6 +332,7 @@ def check_metamodel_graph(
         check_type, check_to_perform = get_check(check_name, check_config)
         explanation = check_config.get("explanation", "")
         info_only = check_config.get("info_only", False) is True
+        error_actually = check_config.get("error_actually", False) is True
         assert explanation != "", (
             f"Explanation for graph check {check_name} is missing. "
             "Explanations are mandatory for graph checks."
@@ -347,6 +359,7 @@ def check_metamodel_graph(
                     all_needs,
                     log,
                     info_only,
+                    error_actually,
                 )
 
 

@@ -21,7 +21,7 @@ from score_metamodel import (
 from sphinx.application import Sphinx
 from sphinx_needs.need_item import NeedItem
 
-from src.extensions.score_mounts import get_document_source_path
+from src.extensions.score_mounts import get_document_bundle, get_document_source_path
 
 
 def _legacy_path(docname: str) -> str:
@@ -79,11 +79,14 @@ def id_contains_feature(app: Sphinx, need: NeedItem, log: CheckLogger):
         for featurepart in featureparts
         if featurepart
     )
-    allowed_parts_from_config = app.config.required_in_id
-    found_part_from_config = any(
-        part_from_config.lower() in feature.lower()
-        for part_from_config in allowed_parts_from_config
-        if allowed_parts_from_config
+    allowed_parts = list(app.config.required_in_id)
+    # docs() allows X in score_X's own build. Keep allowing it wherever another
+    # module mounts score_X's bundle.
+    bundle = get_document_bundle(app, docname)
+    if bundle and bundle.bazel_module:
+        allowed_parts.append(bundle.bazel_module.split("_", 1)[-1])
+    found_allowed_part = any(
+        part.lower() in feature.lower() for part in allowed_parts if part
     )
 
     # allow abbreviation of the feature
@@ -91,13 +94,9 @@ def id_contains_feature(app: Sphinx, need: NeedItem, log: CheckLogger):
         "".join(fp[0].lower() for fp in featureparts) if len(featureparts) > 1 else ""
     )
     foundinitials = bool(initials) and any(initials in p for p in paths)
-    if not (foundfeatpart or foundinitials or found_part_from_config):
+    if not (foundfeatpart or foundinitials or found_allowed_part):
         parts_display = ", ".join(f"'{p}'" for p in featureparts)
-        config_display = (
-            ", ".join(f"'{p}'" for p in allowed_parts_from_config)
-            if allowed_parts_from_config
-            else "[]"
-        )
+        config_display = ", ".join(f"'{p}'" for p in app.config.required_in_id) or "[]"
 
         shown_path = path or _legacy_path(docname)
         fix_options = [f"rename the feature part to match a segment of '{shown_path}'"]

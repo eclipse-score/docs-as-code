@@ -86,6 +86,8 @@ The feature part is validated by checking that at least one of the following is 
 * A segment of the feature part (split on ``_`` and ``-``) appears in the document's directory path
 * The initials of the feature part's segments appear in the document's directory path
 * The feature part contains a string explicitly allowed via ``required_in_id`` in ``conf.py``
+* The feature part contains the name of the Bazel module that declares the document's ``docs_bundle``, without its first prefix.
+  The IDs of a bundle from ``score_baselibs`` may contain ``baselibs`` in any documentation build that mounts it.
 
 For a document of a ``docs_bundle``, the directory path is
 the bundle's Bazel package followed by the document's directory within the bundle,

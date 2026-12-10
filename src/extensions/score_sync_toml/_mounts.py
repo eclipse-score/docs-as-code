@@ -51,11 +51,9 @@ def materialize_mounts(entries: list[dict[str, Any]]) -> Path | None:
     lines: list[str] = []
     for entry in entries:
         source_files = entry.get("files", [])
-        lines.extend(
-            [
-                "[[mounts]]",
-            ]
-        )
+        # sphinx-mounts warns about the deprecated top-level [[mounts]] when it
+        # reads this file, and the docs build treats warnings as errors.
+        lines.append("[[source.mounts]]")
         if source_files:
             # Preserve explicit source mounts as a file allowlist in the
             # generated TOML instead of widening them back to a directory.
