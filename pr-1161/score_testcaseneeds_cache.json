@@ -3642,7 +3642,7 @@
   {
     "name": "test_resolver__test_load_entry_with_toctree_index",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "254",
+    "line": "256",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3656,7 +3656,7 @@
   {
     "name": "test_resolver__test_load_entry_without_toctree_index_defaults_to_zero",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "279",
+    "line": "281",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3670,7 +3670,7 @@
   {
     "name": "test_resolver__test_external_mount_keeps_execroot_and_runfiles_locations",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "303",
+    "line": "305",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3684,7 +3684,7 @@
   {
     "name": "test_resolver__test_external_mount_uses_execroot_path_in_sandbox",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "336",
+    "line": "338",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3698,7 +3698,7 @@
   {
     "name": "test_resolver__test_external_mount_uses_runfiles_root_under_bazel_run",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "365",
+    "line": "367",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3712,7 +3712,7 @@
   {
     "name": "test_resolver__test_generated_source_mount_uses_bazel_bin_under_bazel_run",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "393",
+    "line": "395",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3726,7 +3726,7 @@
   {
     "name": "test_resolver__test_generated_root_source_mount_uses_bazel_bin_under_bazel_run",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "425",
+    "line": "427",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3740,7 +3740,7 @@
   {
     "name": "test_resolver__test_explicit_source_files_resolve_below_original_root",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "455",
+    "line": "457",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3754,7 +3754,7 @@
   {
     "name": "test_resolver__test_generated_source_mount_uses_execroot_in_sandbox",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "487",
+    "line": "489",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3768,7 +3768,7 @@
   {
     "name": "test_resolver__test_asset_paths_map_mounted_paths_to_real_locations",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "517",
+    "line": "519",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3782,7 +3782,7 @@
   {
     "name": "test_resolver__test_find_asset[api/logo.svg-expected0]",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "564",
+    "line": "566",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3796,7 +3796,7 @@
   {
     "name": "test_resolver__test_find_asset[api/doxygen-expected1]",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "564",
+    "line": "566",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3810,7 +3810,7 @@
   {
     "name": "test_resolver__test_find_asset[api/doxygen/files/page.html-expected2]",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "564",
+    "line": "566",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3824,7 +3824,7 @@
   {
     "name": "test_resolver__test_find_asset[/api/logo.svg-None]",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "564",
+    "line": "566",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3838,7 +3838,7 @@
   {
     "name": "test_resolver__test_find_asset[api/x/../logo.svg-expected4]",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "564",
+    "line": "566",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3852,7 +3852,7 @@
   {
     "name": "test_resolver__test_find_asset[api/missing.png-None]",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "564",
+    "line": "566",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3866,7 +3866,7 @@
   {
     "name": "test_resolver__test_find_asset[other/logo.svg-None]",
     "file": "src/extensions/score_mounts/tests/test_resolver.py",
-    "line": "564",
+    "line": "566",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
