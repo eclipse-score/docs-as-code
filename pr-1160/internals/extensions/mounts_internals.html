@@ -601,9 +601,10 @@ tree.</p>
 <p>The ordering is significant: <code class="docutils literal notranslate"><span class="pre">score_mounts</span></code> runs before <code class="docutils literal notranslate"><span class="pre">sphinx_mounts</span></code> so
 the manifest is authoritative at build time, and <code class="docutils literal notranslate"><span class="pre">score_sync_toml</span></code> runs after
 it so the TOML writer sees the resolved structured entries.
-Whenever a manifest exists, <code class="docutils literal notranslate"><span class="pre">score_mounts</span></code> sets the mounts again after
-<code class="docutils literal notranslate"><span class="pre">sphinx_mounts</span></code> has read <code class="docutils literal notranslate"><span class="pre">ubproject.toml</span></code>, so a file left over from an
-earlier build cannot change them.</p>
+Whenever a manifest exists, <code class="docutils literal notranslate"><span class="pre">score_mounts</span></code> keeps the mounts as they are just
+before <code class="docutils literal notranslate"><span class="pre">sphinx_mounts</span></code> reads <code class="docutils literal notranslate"><span class="pre">ubproject.toml</span></code> and puts them back afterwards.
+A file left over from an earlier build cannot change them, and changes that
+<code class="docutils literal notranslate"><span class="pre">conf.py</span></code> makes to them before or after that stay.</p>
 </section>
 <section id="why-bundles-are-not-materialized">
 <h2>Why bundles are not materialized<a class="headerlink" href="#why-bundles-are-not-materialized" title="Link to this heading">#</a></h2>

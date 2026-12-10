@@ -552,6 +552,8 @@ so that IDs stay meaningful and traceable as the project evolves.</p>
 <li><p>A segment of the feature part (split on <code class="docutils literal notranslate"><span class="pre">_</span></code> and <code class="docutils literal notranslate"><span class="pre">-</span></code>) appears in the document’s directory path</p></li>
 <li><p>The initials of the feature part’s segments appear in the document’s directory path</p></li>
 <li><p>The feature part contains a string explicitly allowed via <code class="docutils literal notranslate"><span class="pre">required_in_id</span></code> in <code class="docutils literal notranslate"><span class="pre">conf.py</span></code></p></li>
+<li><p>The feature part contains the name of the Bazel module that declares the document’s <code class="docutils literal notranslate"><span class="pre">docs_bundle</span></code>, without its first prefix.
+The IDs of a bundle from <code class="docutils literal notranslate"><span class="pre">score_baselibs</span></code> may contain <code class="docutils literal notranslate"><span class="pre">baselibs</span></code> in any documentation build that mounts it.</p></li>
 </ul>
 <p><strong>Examples</strong> — given a requirement in <code class="docutils literal notranslate"><span class="pre">internals/safety/fmea/requirements.rst</span></code>:</p>
 <div class="pst-scrollable-table-container"><table class="table">

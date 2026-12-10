@@ -3864,20 +3864,6 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_stale_toml__test_manifest_decides_the_mounts_and_ubproject_toml_the_rest",
-    "file": "src/extensions/score_mounts/tests/test_stale_toml.py",
-    "line": "25",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": "interface-test",
-    "DerivationTechnique": "explorative-testing",
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
     "name": "test_needs_templates__test_backlinks_merge_indexed_and_new_outgoing_links",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
     "line": "75",
