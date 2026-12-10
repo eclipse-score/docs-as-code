@@ -982,7 +982,7 @@
   {
     "name": "test_compatibility__test_reporter_records_external_owner_and_writes_report",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "54",
+    "line": "61",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -996,7 +996,7 @@
   {
     "name": "test_compatibility__test_setup_skips_version_precheck_when_version_compatibility_is_disabled",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "87",
+    "line": "94",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -1010,7 +1010,7 @@
   {
     "name": "test_compatibility__test_setup_registers_version_precheck_when_version_compatibility_is_enabled",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "101",
+    "line": "108",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -1024,7 +1024,7 @@
   {
     "name": "test_compatibility__test_setup_registers_reporting_hooks_for_non_version_compatibility",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "125",
+    "line": "132",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -1038,7 +1038,7 @@
   {
     "name": "test_compatibility__test_reporter_requires_each_category_to_be_enabled",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "149",
+    "line": "156",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -1052,7 +1052,7 @@
   {
     "name": "test_compatibility__test_reporter_recognizes_an_external_bundle_mounted_at_the_root",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "182",
+    "line": "189",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -1066,7 +1066,7 @@
   {
     "name": "test_compatibility__test_cross_module_version_condition_is_reported_and_neutralized",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "215",
+    "line": "222",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -1080,7 +1080,7 @@
   {
     "name": "test_compatibility__test_local_version_condition_remains_strict",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "257",
+    "line": "264",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -1094,7 +1094,7 @@
   {
     "name": "test_compatibility__test_external_version_condition_remains_strict_by_default",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "277",
+    "line": "284",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -2760,7 +2760,7 @@
   {
     "name": "test_mounts__test_materialize_mounts_serializes_structured_entries",
     "file": "src/extensions/score_sync_toml/test_mounts.py",
-    "line": "18",
+    "line": "25",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -2774,7 +2774,7 @@
   {
     "name": "test_mounts__test_materialize_mounts_omits_default_fields",
     "file": "src/extensions/score_sync_toml/test_mounts.py",
-    "line": "46",
+    "line": "53",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -2788,7 +2788,7 @@
   {
     "name": "test_mounts__test_materialize_mounts_maps_external_runfiles_path_to_bazel_bin",
     "file": "src/extensions/score_sync_toml/test_mounts.py",
-    "line": "64",
+    "line": "71",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -2802,7 +2802,7 @@
   {
     "name": "test_mounts__test_materialize_mounts_preserves_explicit_source_files",
     "file": "src/extensions/score_sync_toml/test_mounts.py",
-    "line": "94",
+    "line": "101",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -2816,7 +2816,7 @@
   {
     "name": "test_mounts__test_setup_skips_toml_sync_without_git_worktree",
     "file": "src/extensions/score_sync_toml/test_mounts.py",
-    "line": "127",
+    "line": "134",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
