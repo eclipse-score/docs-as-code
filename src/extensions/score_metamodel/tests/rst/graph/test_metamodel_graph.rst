@@ -46,6 +46,7 @@
    :derived_from: feat_req__parent__QM
    :status: valid
    :expect_not: safety requirement
+   :expect_error_not: does not fulfill condition
 
 
 .. Positive Test: Child requirement ASIL B. Parent requirement has the correct related safety level. Parent requirement is `QM`.
@@ -56,6 +57,7 @@
    :derived_from: feat_req__parent__ASIL_B
    :status: valid
    :expect_not: safety
+   :expect_error_not: does not fulfill condition
 
 
 
@@ -88,7 +90,7 @@
    :security: NO
    :satisfied_by: comp__qm_child_target
    :derived_from: feat_req__parent__ASIL_B
-   :expect: QM requirements cannot be derived from ASIL requirements.
+   :expect_error: QM requirements cannot be derived from ASIL requirements.
 
    This component requirement cannot fulfill the safety level of its parent requirement.
 

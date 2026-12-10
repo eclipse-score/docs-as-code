@@ -135,6 +135,7 @@
    :satisfied_by: comp__options_inv_target
    :derived_from: feat_req__options__asil_parent
    :expect_not: QM requirements cannot be derived from ASIL requirements.
+   :expect_error_not: QM requirements cannot be derived from ASIL requirements.
 
    A QM requirement cannot be derived from an ASIL_B requirement.
 
@@ -148,13 +149,13 @@
    :security: NO
    :satisfied_by: comp__options_inv_target
    :derived_from: feat_req__options__asil_parent_inv
-   :expect: comp_req__options__qm_from_inv_parent: Parent need `feat_req__options__asil_parent_inv` does not fulfill condition `safety == QM`. Explanation: QM requirements cannot be derived from ASIL requirements.
+   :expect_error: comp_req__options__qm_from_inv_parent: Parent need `feat_req__options__asil_parent_inv` does not fulfill condition `safety == QM`. Explanation: QM requirements cannot be derived from ASIL requirements.
 
    The parent is invalid, but still visible to the graph check.
 
 
-.. An invalid need that violates every check above must not produce any warning.
-.. Every metamodel warning starts with the need id, so `expect_not` on the id catches all of them.
+.. An invalid need that violates every check above must not produce any warning or error.
+.. Every metamodel diagnostic starts with the need id, so `expect_not` on the id catches all of them.
 
 .. comp_req:: The component shall do everything wrong
    :id: comp_req__options__all_checks_violated_invalid
@@ -164,3 +165,4 @@
    :satisfied_by: comp__options_inv_target
    :derived_from: comp__options_inv_target, feat_req__options__asil_parent
    :expect_not: comp_req__options__all_checks_violated_invalid
+   :expect_error_not: comp_req__options__all_checks_violated_invalid
