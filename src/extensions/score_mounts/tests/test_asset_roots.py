@@ -33,6 +33,7 @@ from src.extensions.score_mounts._resolver import (
     AssetSpec,
     BundleMetadata,
     MountsManifest,
+    MountSpec,
 )
 
 # Two mounted pages as in the nested_bundles scenario: the child page and
@@ -41,6 +42,16 @@ DOCNAME = "concepts/child/index"
 PARENT_DOCNAME = "concepts/index"
 CHILD = "@@//nested_bundles:child"
 PARENT = "@@//nested_bundles:parent"
+
+
+def _mount_of(bundle_label: str) -> MountSpec:
+    """The mount entry of a bundle; only its bundle matters here."""
+    return MountSpec(
+        src_root="",
+        runtime_path="",
+        mount_at="",
+        bundle=BundleMetadata(label=bundle_label),
+    )
 
 
 def _asset(
@@ -75,9 +86,9 @@ def _run_handler(
     project = SimpleNamespace(_doc_roots=roots)
     env = SimpleNamespace(
         project=project,
-        _score_document_bundles={
-            DOCNAME: BundleMetadata(label=CHILD),
-            PARENT_DOCNAME: BundleMetadata(label=PARENT),
+        _score_document_mounts={
+            DOCNAME: _mount_of(CHILD),
+            PARENT_DOCNAME: _mount_of(PARENT),
         },
     )
     app = SimpleNamespace(
@@ -247,7 +258,7 @@ def test_page_without_a_bundle_keeps_its_doc_root(tmp_path: Path) -> None:
     asset.write_bytes(b"png")
     doc_root = DocRoot(roots=(tmp_path / "data",), path_check="error", label="x")
     project = SimpleNamespace(_doc_roots={"data/page": doc_root})
-    env = SimpleNamespace(project=project, _score_document_bundles={})
+    env = SimpleNamespace(project=project, _score_document_mounts={})
     app = SimpleNamespace(
         _score_mounts_manifest=MountsManifest(mounts=[], assets=[_asset("logo.png")]),
         _score_asset_paths={"logo.png": asset},

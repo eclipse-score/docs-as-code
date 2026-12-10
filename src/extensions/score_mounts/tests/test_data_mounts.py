@@ -27,7 +27,7 @@ from src.extensions.score_mounts import (
     _make_mount_entry,  # pyright: ignore[reportPrivateUsage] - white-box unit test
     _on_config_inited,  # pyright: ignore[reportPrivateUsage] - white-box unit test
     _resolve_source_mounts,  # pyright: ignore[reportPrivateUsage] - white-box unit test
-    _set_document_bundles,  # pyright: ignore[reportPrivateUsage]
+    _set_document_mounts,  # pyright: ignore[reportPrivateUsage]
 )
 from src.extensions.score_mounts._resolver import (
     AssetSpec,
@@ -111,9 +111,9 @@ def test_data_mount_documents_do_not_get_a_bundle() -> None:
         _score_mount_runtime_specs=(),
     )
 
-    _set_document_bundles(cast(Sphinx, app), env)
+    _set_document_mounts(cast(Sphinx, app), env)
 
-    document_bundles = env._score_document_bundles
+    document_bundles = score_mounts.get_document_bundles(cast(Sphinx, app))
     assert document_bundles["index"] == primary
 
 
@@ -154,11 +154,47 @@ def test_mounted_documents_get_their_declaring_bundle() -> None:
         _score_mount_runtime_specs=(manifest.mounts[1],),
     )
 
-    _set_document_bundles(cast(Sphinx, app), env)
+    _set_document_mounts(cast(Sphinx, app), env)
 
-    document_bundles = env._score_document_bundles
+    document_bundles = score_mounts.get_document_bundles(cast(Sphinx, app))
     assert document_bundles["child/page"] == child
     assert document_bundles["index"] == primary
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_document_outside_its_mount_has_no_source_path() -> None:
+    """A document outside its mount in the manifest gets no source path.
+
+    This tests the fallback: the caller then uses the docname instead of
+    failing the build.
+    """
+    child = BundleMetadata(label="//features/thermal:docs", name="docs")
+    mount = MountSpec(
+        src_root="features/thermal",
+        runtime_path="features/thermal",
+        mount_at="parts",
+        bundle=child,
+    )
+    env = SimpleNamespace(
+        project=SimpleNamespace(_mount_entry_docnames={0: ["thermal/index"]}),
+        found_docs={"thermal/index"},
+    )
+    app = SimpleNamespace(
+        env=env,
+        _score_mounts_manifest=MountsManifest(mounts=[mount]),
+        _score_mount_runtime_specs=(mount,),
+    )
+
+    _set_document_mounts(cast(Sphinx, app), env)
+
+    assert (
+        score_mounts.get_document_source_path(cast(Sphinx, app), "thermal/index")
+        is None
+    )
 
 
 @add_test_properties(

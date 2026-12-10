@@ -89,6 +89,13 @@ conflicting, or data-only mounts. The bundle metadata pass in
 ``score_metamodel`` consumes this mapping without inspecting paths or mount
 configuration.
 
+For the same docnames, ``get_document_source_path(app, docname)`` returns the
+bundle's Bazel package followed by the document's path within the bundle.
+Bazel writes the package into the manifest's bundle metadata. This
+path is the same whether the bundle is built by itself or mounted,
+so the ``id_contains_feature`` check uses it. The check still accepts the
+docname's directory as a marked legacy fallback.
+
 The rule rejects conflicting final placements before Sphinx starts. A mount
 without ``attach_to`` is attached to the ``index`` document beside its
 ``mount_at``; ``attach_to`` overrides that target. The Python

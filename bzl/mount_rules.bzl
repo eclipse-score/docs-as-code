@@ -48,6 +48,10 @@ def _composition_manifest_impl(ctx):
             "bundle": {
                 "label": entry.bundle_label,
                 "name": entry.bundle_name,
+                # The declaring Bazel package, e.g. "score/components/memory".
+                # Documents keep their path below it wherever the bundle is
+                # mounted.
+                "package": entry.bundle_package,
                 # The declaring module is independent of the mount path and
                 # uses the same module name in standalone and composed builds.
                 "bazel_module": entry.bazel_module,
