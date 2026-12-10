@@ -616,10 +616,11 @@ def _remember_mounts(app: Sphinx, config: Config) -> None:
 def _keep_manifest_mounts(app: Sphinx, config: Config) -> None:
     """Put back the mounts that ``_remember_mounts`` kept.
 
-    Runs on ``config-inited`` after ``sphinx_mounts`` has loaded the mounts of
-    ``ubproject.toml`` and before it uses them. The manifest decides the mounts,
-    so a ``ubproject.toml`` that an earlier build left behind cannot change
-    them. Everything else ``sphinx_mounts`` reads from that file stays.
+    Runs on ``config-inited`` right after ``sphinx_mounts`` has loaded the
+    mounts of ``ubproject.toml``, so ``conf.py`` can still change them later.
+    The manifest decides the mounts, so a ``ubproject.toml`` that an earlier
+    build left behind cannot change them. Everything else ``sphinx_mounts``
+    reads from that file stays.
     """
     mounts: list[dict[str, object]] | None = getattr(
         app, "_score_manifest_mounts", None
@@ -820,10 +821,9 @@ def setup(app: Sphinx) -> dict[str, object]:
     """
     app.add_config_value("mounts_manifest", default="", rebuild="env", types=(str,))
     app.connect("config-inited", _on_config_inited, priority=300)
-    # Around sphinx_mounts loading ubproject.toml (400), and before it reads
-    # its variant rules (450) and checks the mounts (500).
+    # Right around sphinx_mounts loading ubproject.toml (400).
     app.connect("config-inited", _remember_mounts, priority=399)
-    app.connect("config-inited", _keep_manifest_mounts, priority=420)
+    app.connect("config-inited", _keep_manifest_mounts, priority=401)
     # Priority 400: run before the sphinx-mounts path check (default 500).
     app.connect("env-check-consistency", _allow_asset_roots, priority=400)
     # The asset lookup is on the class only during a build with assets.

@@ -45,12 +45,16 @@ def test_mounts_come_from_build_file():
     # Pages from an earlier run must not count.
     shutil.rmtree(SCENARIOS_ROOT / SCENARIO / "_build", ignore_errors=True)
     stale_file = SCENARIOS_ROOT / SCENARIO / "docs" / "ubproject.toml"
+    saved = stale_file.read_bytes() if stale_file.exists() else None
     stale_file.write_text(STALE_UBPROJECT_TOML, encoding="utf-8")
     try:
         # Fails if the mounts lose the path_check that conf.py turned off.
         result = run_scenario("run", SCENARIO, ":docs")
     finally:
-        stale_file.unlink()
+        if saved is None:
+            stale_file.unlink()
+        else:
+            stale_file.write_bytes(saved)
 
     assert (result.build_dir / "parts" / "index.html").is_file()
     assert not (result.build_dir / "thermal").exists()

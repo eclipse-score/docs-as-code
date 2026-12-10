@@ -139,7 +139,7 @@ it so the TOML writer sees the resolved structured entries.
 Whenever a manifest exists, ``score_mounts`` keeps the mounts as they are just
 before ``sphinx_mounts`` reads ``ubproject.toml`` and puts them back afterwards.
 A file left over from an earlier build cannot change them, and changes that
-``conf.py`` makes between priorities 300 and 400 stay.
+``conf.py`` makes to them before or after that stay.
 
 Why bundles are not materialized
 --------------------------------
