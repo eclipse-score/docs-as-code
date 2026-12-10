@@ -60,15 +60,17 @@ jobs:
           --@rules_python//python/config_settings:python_version=${{ matrix.python-version }}
           //:ide_support
 
+      # The testcase parser reads only files named test.xml. Each suite
+      # writes its report to its own folder.
       - name: Prepare test report directory
-        run: mkdir -p tests-report
+        run: mkdir -p tests-report/end_to_end/${{ matrix.suite }}
 
       - name: Run docs.bzl tests
         run: >-
           .venv_docs/bin/python -m pytest -vv
           -m "${{ matrix.marker }}"
           src/tests/end_to_end
-          --junitxml=tests-report/end_to_end_${{ matrix.python-version }}_${{ matrix.suite }}.xml
+          --junitxml=tests-report/end_to_end/${{ matrix.suite }}/test.xml
 
       - name: Upload docs.bzl test report
         # No need to upload something that doesn't exist.
@@ -115,12 +117,14 @@ jobs:
           name: tests-report-bazel-3.12
           path: tests-report
 
-      # The docs.bzl report filenames include their Python version and suite,
-      # so these artifacts can be merged without overlapping paths.
-      - name: Download docs.bzl test reports
+      # Download the docs.bzl reports of the same Python version as the Bazel
+      # reports. Both versions give the same test case IDs, and the parser
+      # keeps only the first of two equal IDs. Each suite has its own folder,
+      # so the two artifacts do not overlap.
+      - name: Download docs.bzl test reports for documentation
         uses: actions/download-artifact@v8
         with:
-          pattern: tests-report-end-to-end-*
+          pattern: tests-report-end-to-end-3.12-*
           path: tests-report
           merge-multiple: true
 
