@@ -26,9 +26,11 @@ from src.tests.end_to_end.helpers import SCENARIOS_ROOT, run_scenario
 
 SCENARIO = "stale_ubproject_toml"
 
-# Written by an earlier build that mounted the part at "thermal".
+# Written by an earlier build that mounted the part at "thermal", in the
+# [[mounts]] spelling of older docs-as-code versions. sphinx-mounts 0.4 warns
+# about that spelling, which also fails the build.
 STALE_UBPROJECT_TOML = """\
-[[source.mounts]]
+[[mounts]]
 dir = "../part"
 mount_at = "thermal"
 """

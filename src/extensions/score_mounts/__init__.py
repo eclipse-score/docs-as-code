@@ -493,6 +493,14 @@ def _on_config_inited(app: Sphinx, config: Config) -> None:
     _set_runtime_attribute(app, "_score_mounts_manifest", manifest)
     _set_runtime_attribute(app, "_score_mount_runtime_specs", ())
     _set_runtime_attribute(app, "_score_asset_paths", {})
+    if manifest is not None:
+        # The manifest decides the mounts. Keep sphinx_mounts from reading a
+        # ubproject.toml next to conf.py, which may be left over from an
+        # earlier build. This also turns off variant rules
+        # ([[source.variant_sources]]) in that file. sphinx_mounts 0.4 reads
+        # both option names, so set both.
+        config.sources_from_toml = None
+        config.mounts_from_toml = None
     # Find the runfiles only when the manifest has mounts or assets.
     # Why: get_runfiles_dir stops Sphinx when it finds no runfiles folder.
     if manifest is None or not (manifest.mounts or manifest.assets):
@@ -598,35 +606,6 @@ def _on_config_inited(app: Sphinx, config: Config) -> None:
 
     logger.info("score_mounts: registered %d mount(s)", len(runtime_mounts))
     _set_runtime_attribute(app, "_score_mount_runtime_specs", tuple(runtime_specs))
-
-
-def _remember_mounts(app: Sphinx, config: Config) -> None:
-    """Remember ``config.mounts`` just before ``sphinx_mounts`` reads
-    ``ubproject.toml``, if the build has a Bazel manifest.
-
-    These are the manifest's mounts with any changes that ``conf.py`` made
-    after ``_on_config_inited``, e.g. a relaxed ``path_check``.
-    """
-    has_manifest = getattr(app, "_score_mounts_manifest", None) is not None
-    _set_runtime_attribute(
-        app, "_score_manifest_mounts", config.mounts if has_manifest else None
-    )
-
-
-def _keep_manifest_mounts(app: Sphinx, config: Config) -> None:
-    """Put back the mounts that ``_remember_mounts`` kept.
-
-    Runs on ``config-inited`` right after ``sphinx_mounts`` has loaded the
-    mounts of ``ubproject.toml``, so ``conf.py`` can still change them later.
-    The manifest decides the mounts, so a ``ubproject.toml`` that an earlier
-    build left behind cannot change them. Everything else ``sphinx_mounts``
-    reads from that file stays.
-    """
-    mounts: list[dict[str, object]] | None = getattr(
-        app, "_score_manifest_mounts", None
-    )
-    if mounts is not None:
-        config.mounts = mounts
 
 
 # The attribute on our relfn2path wrapper that keeps the function it wraps.
@@ -816,14 +795,11 @@ def setup(app: Sphinx) -> dict[str, object]:
 
     ``mounts_manifest`` carries the Bazel-resolved manifest path. The
     ``config-inited`` handler is connected at priority 300 (< 400) so it runs
-    before ``sphinx_mounts._on_load_toml``. ``conf.py`` can still change the
-    mounts in between, as the reference integration does at priority 350.
+    before ``sphinx_mounts._on_load_toml`` and can turn off reading the mounts
+    from ``ubproject.toml``.
     """
     app.add_config_value("mounts_manifest", default="", rebuild="env", types=(str,))
     app.connect("config-inited", _on_config_inited, priority=300)
-    # Right around sphinx_mounts loading ubproject.toml (400).
-    app.connect("config-inited", _remember_mounts, priority=399)
-    app.connect("config-inited", _keep_manifest_mounts, priority=401)
     # Priority 400: run before the sphinx-mounts path check (default 500).
     app.connect("env-check-consistency", _allow_asset_roots, priority=400)
     # The asset lookup is on the class only during a build with assets.
