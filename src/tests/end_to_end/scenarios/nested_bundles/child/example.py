@@ -11,4 +11,4 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 
-# req-traceability: tool_req__docs_bzl_nested_bundle
+# req-traceability: tool_req__end_to_end_nested_bundle
