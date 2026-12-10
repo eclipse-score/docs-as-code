@@ -576,7 +576,7 @@ needs_types:
     color: "#D5E8D4"
     style: card
     mandatory_options:
-      maturity: ^(preview|experimental|release)$
+      maturity: ^(experimental|preview|release)$
     optional_options:
       # req-Id: tool_req__docs_common_attr_security
       security: ^(YES|NO)$
