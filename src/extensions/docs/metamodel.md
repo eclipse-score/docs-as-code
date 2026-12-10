@@ -113,7 +113,8 @@ These checks follow the same structure:
     condition: <your condition(s) that need to be fulfilled>
   check_all: # or check_one
     <link attribute to check>: <condition to be checked in each need inside the link attribute>
-  info_only: true # OPTIONAL, defaults to false
+  info_only: false # OPTIONAL, defaults to false, must not be combined with error_actually
+  error_actually: false # OPTIONAL, defaults to false, must not be combined with info_only
   explanation: <A short sentence that explains what is required to be adhered to. This will be
               < part of the error message if the check fails>
 ```
@@ -130,6 +131,12 @@ This applies to every link attribute inside `check_all` / `check_one`.
 
 With `info_only: true` violations are reported as info instead of warning, so they do not break the build.
 Use this to introduce a new check before it is enforced.
+
+With `error_actually: true` violations are reported as error instead of warning, so they always break the build.
+Use this for established checks.
+
+`info_only` and `error_actually` are mutually exclusive.
+Setting both to `true` is a configuration error and fails the build.
 
 A condition may reference an attribute of the need the check is applied to via `self.<attribute>`.
 This compares each linked need against the need it is linked from,
