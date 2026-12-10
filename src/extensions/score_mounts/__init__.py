@@ -498,7 +498,8 @@ def _on_config_inited(app: Sphinx, config: Config) -> None:
         # ubproject.toml next to conf.py, which may be left over from an
         # earlier build. This also turns off variant rules
         # ([[source.variant_sources]]) in that file. sphinx_mounts 0.4 reads
-        # both option names, so set both.
+        # both option names, so set both. Without a manifest, as in Esbonio and
+        # direct Sphinx runs, that file is where the mounts come from.
         config.sources_from_toml = None
         config.mounts_from_toml = None
     # Find the runfiles only when the manifest has mounts or assets.
