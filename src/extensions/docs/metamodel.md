@@ -251,15 +251,19 @@ score_metamodel/
 └── tests
     ├── __init__.py
     ├── rst
+    │   ├── architecture
+    │   │   └── ...
     │   ├── attributes
     │   │   └── ...
     │   ├── conf.py
     │   ├── graph
     │   │   └── test_metamodel_graph.rst
-    │   ├── id_contains_feature
-    │   │   └── test_id_contains_feature.rst
-    │   └── options
-    │       └── test_options_options.rst
+    │   ├── options
+    │   │   └── test_options_options.rst
+    │   ├── safety
+    │   │   └── ...
+    │   └── security
+    │       └── ...
     └── ...
 ```
 
