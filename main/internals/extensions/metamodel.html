@@ -601,7 +601,8 @@ These checks follow the same structure:</p>
 <span class="w">    </span><span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;your condition(s) that need to be fulfilled&gt;</span>
 <span class="w">  </span><span class="nt">check_all</span><span class="p">:</span><span class="w"> </span><span class="c1"># or check_one</span>
 <span class="w">    </span><span class="nt">&lt;link attribute to check&gt;</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;condition to be checked in each need inside the link attribute&gt;</span>
-<span class="w">  </span><span class="nt">info_only</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w"> </span><span class="c1"># OPTIONAL, defaults to false</span>
+<span class="w">  </span><span class="nt">info_only</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w"> </span><span class="c1"># OPTIONAL, defaults to false, must not be combined with error_actually</span>
+<span class="w">  </span><span class="nt">error_actually</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w"> </span><span class="c1"># OPTIONAL, defaults to false, must not be combined with info_only</span>
 <span class="w">  </span><span class="nt">explanation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;A short sentence that explains what is required to be adhered to. This will be</span>
 <span class="w">              </span><span class="l l-Scalar l-Scalar-Plain">&lt; part of the error message if the check fails&gt;</span>
 </pre></div>
@@ -618,6 +619,10 @@ Use a mandatory link check if the link itself is required.</p></li>
 <p>This applies to every link attribute inside <code class="docutils literal notranslate"><span class="pre">check_all</span></code> / <code class="docutils literal notranslate"><span class="pre">check_one</span></code>.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">info_only:</span> <span class="pre">true</span></code> violations are reported as info instead of warning, so they do not break the build.
 Use this to introduce a new check before it is enforced.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">error_actually:</span> <span class="pre">true</span></code> violations are reported as error instead of warning, so they always break the build.
+Use this for established checks.</p>
+<p><code class="docutils literal notranslate"><span class="pre">info_only</span></code> and <code class="docutils literal notranslate"><span class="pre">error_actually</span></code> are mutually exclusive.
+Setting both to <code class="docutils literal notranslate"><span class="pre">true</span></code> is a configuration error and fails the build.</p>
 <p>A condition may reference an attribute of the need the check is applied to via <code class="docutils literal notranslate"><span class="pre">self.&lt;attribute&gt;</span></code>.
 This compares each linked need against the need it is linked from,
 e.g. <code class="docutils literal notranslate"><span class="pre">fulfils:</span> <span class="pre">safety</span> <span class="pre">==</span> <span class="pre">self.safety</span></code> requires a linked need with the same <code class="docutils literal notranslate"><span class="pre">safety</span></code> value
