@@ -473,8 +473,8 @@ def get_document_source_path(app: Sphinx, docname: str) -> PurePosixPath | None:
     package ``docs/features/memory`` returns
     ``docs/features/memory/requirements/index`` whether that bundle is built by
     itself or mounted elsewhere. Return ``None`` if the document has no bundle
-    or does not lie below its mount, e.g. because an outdated ``ubproject.toml``
-    placed it elsewhere.
+    or does not lie below its mount in the manifest. Callers then fall back to
+    the docname.
     """
     spec = _document_mounts(app).get(docname)
     if spec is None or not PurePosixPath(docname).is_relative_to(spec.mount_at):

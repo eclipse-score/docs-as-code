@@ -167,10 +167,10 @@ def test_mounted_documents_get_their_declaring_bundle() -> None:
     derivation_technique="explorative-testing",
 )
 def test_document_outside_its_mount_has_no_source_path() -> None:
-    """An outdated ubproject.toml can mount a bundle elsewhere than the manifest.
+    """A document outside its mount in the manifest gets no source path.
 
-    Its documents then lie outside the manifest's mount point. They get no
-    source path instead of failing the build.
+    This tests the fallback: the caller then uses the docname instead of
+    failing the build.
     """
     child = BundleMetadata(label="//features/thermal:docs", name="docs")
     mount = MountSpec(
