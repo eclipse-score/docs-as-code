@@ -23,12 +23,6 @@ def _composition_manifest_impl(ctx):
 
     json_mounts = []
     for entry in entries:
-        # A standalone bundle's Needs action must see only the entries it owns.
-        # Composed documentation still receives every entry through the normal
-        # manifest, so this filter changes only the manifest view requested by
-        # the caller.
-        if ctx.attr.own_only and not entry.root_bundle:
-            continue
         mount = {
             "src_root": entry.src_root,
             "runtime_path": entry.runtime_path,
@@ -80,10 +74,7 @@ def _composition_manifest_impl(ctx):
     # same as for mounts.
     json_assets = []
 
-    assets = ctx.attr.assets_bundle[DocsBundleInfo].assets if ctx.attr.assets_bundle else bundle_info.assets
-    for asset in assets:
-        if ctx.attr.own_only and not asset.own:
-            continue
+    for asset in bundle_info.assets:
         asset_dict = {
             "mount_at": asset.path,
             "src_root": asset.file.path,
@@ -105,25 +96,19 @@ def _composition_manifest_impl(ctx):
 _composition_manifest = rule(
     implementation = _composition_manifest_impl,
     attrs = {
+        # The full bundle, for a composed build. Or the own-only view of a
+        # bundle, for the bundle's own Needs export: then the manifest lists
+        # only the pages and assets of this bundle, without child bundles.
         "bundle": attr.label(providers = [DocsBundleInfo]),
-        # The own-only manifest reads the source-only bundle. That bundle
-        # mounts no children, so it has no assets. This attribute points to
-        # the full bundle, which has them.
-        "assets_bundle": attr.label(providers = [DocsBundleInfo]),
-        # ``own_only`` creates the local view used by a bundle's standalone
-        # Needs export; the default keeps the complete composition unchanged.
-        "own_only": attr.bool(default = False),
     },
     doc = "Writes the bundle composition consumed by runtime documentation tools.",
 )
 
-def create_composition_manifest(name, bundle, assets_bundle = None, own_only = False, visibility = None, tags = None):
+def create_composition_manifest(name, bundle, visibility = None, tags = None):
     """Create a mount manifest for composed builds or local Needs document mapping."""
     _composition_manifest(
         name = name,
         bundle = bundle,
-        assets_bundle = assets_bundle,
-        own_only = own_only,
         visibility = visibility,
         tags = tags,
     )
