@@ -62,8 +62,10 @@ It adds that file to the cache sentinels. When enabled, the `score_coverage`
 extension discovers the summary in the output directory; standalone Sphinx
 builds can configure a different path with `score_coverage_summary`.
 The [coverage documentation](coverage.md) describes the inputs and JSON format.
-The sandboxed Needs action passes its external-needs labels separately through
-the internal `EXTERNAL_NEEDS_LABELS` variable.
+`EXTERNAL_NEEDS_FILES` lists the external Needs inventories, separated by
+whitespace: runfiles paths for `bazel run`, execroot paths in the sandboxed
+Needs action. The CLI resolves them and passes them to Sphinx as
+`external_needs_files`.
 Bazel provides the workspace and runfiles locations. The CLI resolves source
 and output paths relative to the package containing the `docs()` call. A
 checked-in `conf.py` is resolved from the source tree; configuration-free

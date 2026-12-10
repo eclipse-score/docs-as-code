@@ -132,7 +132,7 @@ def _needs_sphinx_docs(
         sphinx_build_deps,
         bundle,
         master_doc = None,
-        external_needs_labels = [],
+        external_needs = [],
         score_bundle_needs_export = None,
         score_sourcelinks_json = None,
         score_source_code_linker_plain_links = None,
@@ -147,9 +147,10 @@ def _needs_sphinx_docs(
     typed until the private rule can declare them as sandbox inputs.
     """
 
-    # These files need both execroot paths and launcher runfiles. External
-    # inventories need only launcher runfiles; declaring them as action inputs
-    # would also build them in the target configuration.
+    # These files need both execroot paths and launcher runfiles.
+    # ``external_needs`` is not among them: the action reads those
+    # inventories at their execroot paths only (see sphinx_docs), so the
+    # launcher does not need them in its runfiles.
     tools = tools + [
         label
         for label in [score_sourcelinks_json, mounts_manifest, score_metamodel_yaml]
@@ -157,7 +158,7 @@ def _needs_sphinx_docs(
     ]
     sphinx_build = _declare_sphinx_build_binary(
         name,
-        sphinx_build_data + [tool for tool in tools if tool not in sphinx_build_data] + external_needs_labels,
+        sphinx_build_data + [tool for tool in tools if tool not in sphinx_build_data],
         sphinx_build_deps,
     )
     sphinx_docs(
@@ -176,7 +177,7 @@ def _needs_sphinx_docs(
         # Keep these as labels rather than path strings in ``extra_opts``. The
         # private rule declares them as action inputs and provides execroot
         # paths directly through the environment.
-        external_needs_labels = json.encode(external_needs_labels),
+        external_needs = external_needs,
         score_sourcelinks_json = score_sourcelinks_json,
         mounts_manifest = mounts_manifest,
         score_metamodel_yaml = score_metamodel_yaml,
@@ -517,7 +518,7 @@ def _declare_bundle_local_needs(
         sphinx_build_deps = sphinx_build_deps,
         sphinx_build_data = data,
         master_doc = entry_doc,
-        external_needs_labels = resolved_external_needs_labels,
+        external_needs = resolved_external_needs_labels,
         score_bundle_needs_export = "1",
         score_sourcelinks_json = sourcelinks_json,
         score_source_code_linker_plain_links = "1",
@@ -861,7 +862,17 @@ def docs(
         "SOURCE_DIRECTORY": source_dir,
         "PACKAGE_DIR": native.package_name(),
         "TEST_SOURCES": str(test_sources),
-        "EXTERNAL_NEEDS_FILES": str(external_needs_labels),
+        # For ``bazel run``: where the external Needs inventories are in the
+        # runfiles. ``$(rlocationpaths <label>)`` gives the runfiles path of
+        # each file of the label, each in shell quotes, separated by spaces.
+        # The labels are in ``docs_data`` above, so the files are in the
+        # runfiles. The docs CLI splits the list and makes each path absolute.
+        # The Needs action (needs_rules.bzl) passes execroot paths in the same
+        # format.
+        "EXTERNAL_NEEDS_FILES": " ".join([
+            "$(rlocationpaths %s)" % label
+            for label in external_needs_labels
+        ]),
         # `bazel run` starts from a runfiles tree, so this logical path is
         # resolved by score_mounts through ``RUNFILES_DIR``.
         "MOUNTS_MANIFEST": "$(rlocationpath :_mounts_manifest)" if mounts_manifest else "",
@@ -942,7 +953,7 @@ def docs(
         config = sphinx_config,
         sphinx_build_deps = deps,
         sphinx_build_data = data + metamodel_label + [":docs_bundle"],
-        external_needs_labels = external_needs_labels,
+        external_needs = external_needs_labels,
         score_sourcelinks_json = ":sourcelinks_json",
         score_source_code_linker_plain_links = "1",
         mounts_manifest = mounts_manifest,

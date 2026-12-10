@@ -25,6 +25,15 @@ load(
     "sphinx_config_options",
 )
 
+def _shell_quote(value):
+    """Put *value* in single quotes, so that ``shlex.split`` in the docs CLI
+    gets it back as one word, even if it contains spaces or quotes.
+
+    A single quote inside *value* becomes ``'\\''``: end the quoted part, add
+    an escaped quote, start a new quoted part.
+    """
+    return "'" + value.replace("'", "'\\''") + "'"
+
 def _sphinx_docs_impl(ctx):
     """Run Sphinx against the Bazel execution-root source tree."""
     output = ctx.actions.declare_directory(ctx.label.name + "/_build/needs")
@@ -77,7 +86,13 @@ def _sphinx_docs_impl(ctx):
         "OUTPUT_DIRECTORY": output.path,
         "SPHINX_CONFIG_FILE": config_file.path if config_file else "",
         "SPHINX_CONFIG_OPTS": json.encode(config_options),
-        "EXTERNAL_NEEDS_LABELS": ctx.attr.external_needs_labels,
+        # The needs.json files of other documentation, whose Needs the pages
+        # of this build can link to. This action runs in the execroot, so
+        # these are execroot paths. The format is the same as the one that
+        # ``$(rlocationpaths)`` gives ``bazel run`` (see docs()): each path in
+        # shell quotes, separated by spaces. The docs CLI reads both the same
+        # way. Why quotes: a Bazel package name may contain spaces.
+        "EXTERNAL_NEEDS_FILES": " ".join([_shell_quote(f.path) for f in ctx.files.external_needs]),
         "SCORE_SOURCELINKS": (
             ctx.file.score_sourcelinks_json.path if ctx.file.score_sourcelinks_json else ""
         ),
@@ -95,9 +110,9 @@ def _sphinx_docs_impl(ctx):
     # can use.
     assets = [asset.file for asset in bundle.assets]
 
-    # Data, mounted sources and assets must be present at their execution-root paths.
-    # The executable separately carries these labels in its Python runfiles
-    # for extensions that locate external inventories through Bazel labels.
+    # Sphinx reads all these files while it builds, so each one must be an
+    # input of the action: only inputs exist in the sandbox, at their
+    # execroot paths. This includes the external Needs inventories.
     ctx.actions.run(
         executable = ctx.executable.sphinx,
         env = env,
@@ -108,7 +123,7 @@ def _sphinx_docs_impl(ctx):
                 ctx.file.score_sourcelinks_json,
                 ctx.file.mounts_manifest,
             ] if file] + assets +
-            ctx.files.data + ctx.files.tools,
+            ctx.files.data + ctx.files.tools + ctx.files.external_needs,
             transitive = [bundle.own_source_files],
         ),
         outputs = [output],
@@ -130,7 +145,11 @@ sphinx_docs = rule(
         "score_sourcelinks_json": attr.label(allow_single_file = True),
         "mounts_manifest": attr.label(allow_single_file = True),
         "score_metamodel_yaml": attr.label(allow_single_file = True),
-        "external_needs_labels": attr.string(default = "[]"),
+        # The Needs inventories of other documentation: needs.json files, or
+        # the output directory of the deprecated ``needs_json`` target. The
+        # pages of this build can link to their Needs, but this build does not
+        # export them in its own needs.json.
+        "external_needs": attr.label_list(allow_files = True),
         "extra_opts": attr.string_list(),
         # The launcher runs on the build host and carries extension runfiles.
         "sphinx": attr.label(cfg = "exec", executable = True, mandatory = True),

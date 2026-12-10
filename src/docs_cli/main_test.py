@@ -33,7 +33,6 @@ def workspace(fs: FFS, monkeypatch: pytest.MonkeyPatch) -> Path:
     # optional values left behind by the test runner before setting the basics.
     ENVIRONMENT_OVERRIDES = (
         "EXTERNAL_NEEDS_FILES",
-        "EXTERNAL_NEEDS_LABELS",
         "TEST_SOURCES",
         "SCORE_CODE_FILE_LISTS",
         "MOUNTS_MANIFEST",
@@ -292,7 +291,11 @@ def test_bazel_configuration_resolves_runfiles_and_preserves_repo_relative_edit_
     monkeypatch.setenv("SPHINX_CONFIG_FILE", "config/conf.py")
     monkeypatch.setenv("SCORE_METAMODEL_YAML", "config/metamodel.yaml")
     monkeypatch.setenv("MOUNTS_MANIFEST", "mounts.json")
-    monkeypatch.setenv("EXTERNAL_NEEDS_FILES", '["@vendor//:needs_json"]')
+    # ``$(rlocationpaths)`` of two targets, one of them with two files.
+    monkeypatch.setenv(
+        "EXTERNAL_NEEDS_FILES",
+        "vendor+/needs.json _main/a/needs.json _main/b/needs.json",
+    )
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
     monkeypatch.setenv("KNOWN_GOOD_JSON", "baseline.json")
     monkeypatch.setenv("ACTION", "incremental")
@@ -301,16 +304,21 @@ def test_bazel_configuration_resolves_runfiles_and_preserves_repo_relative_edit_
     arguments = sphinx_arguments(DocsCliConfig.from_environment())
 
     # Assert
-    external_needs = json.dumps(["@vendor//:needs_json"])
+    external_needs = json.dumps(
+        [
+            f"{workspace}/runfiles/vendor+/needs.json",
+            f"{workspace}/runfiles/_main/a/needs.json",
+            f"{workspace}/runfiles/_main/b/needs.json",
+        ]
+    )
     expected_arguments = {
         # Configuration and metamodel paths use the runfiles tree.
         "-c",
         str(workspace / "runfiles/config"),
         f"--define=score_metamodel_yaml={workspace}/runfiles/config/metamodel.yaml",
         f"--define=mounts_manifest={workspace}/runfiles/mounts.json",
-        f"--define=runfiles_dir={workspace}/runfiles",
         # EXTERNAL_NEEDS_FILES are passed as one Sphinx define.
-        f"--define=external_needs_source={external_needs}",
+        f"--define=external_needs_files={external_needs}",
         # GitHub metadata must keep edit links repository-relative.
         "-A=github_user=owner",
         "-A=github_repo=repo",
@@ -382,23 +390,90 @@ def test_bazel_build_resolves_mount_manifest_from_execroot(
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
-def test_bazel_needs_action_uses_external_needs_labels_channel(
+def test_bazel_needs_action_passes_execroot_external_needs_files(
     workspace: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # Arrange
-    """Test bazel needs action uses external needs labels channel."""
+    """The Needs action passes execroot paths, which resolve from its cwd."""
     monkeypatch.delenv("BUILD_WORKSPACE_DIRECTORY")
     monkeypatch.chdir(workspace)
     monkeypatch.setenv("ACTION", "build_needs_json")
     monkeypatch.setenv("OUTPUT_DIRECTORY", "outputs/needs")
-    monkeypatch.setenv("EXTERNAL_NEEDS_LABELS", '["//:needs_json"]')
+    monkeypatch.setenv("EXTERNAL_NEEDS_FILES", "bazel-out/bin/needs.json")
 
     # Act
     arguments = sphinx_arguments(DocsCliConfig.from_environment())
 
     # Assert
-    assert '--define=external_needs_source=["//:needs_json"]' in arguments
+    expected = json.dumps([f"{workspace}/bazel-out/bin/needs.json"])
+    assert f"--define=external_needs_files={expected}" in arguments
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_external_needs_file_listed_twice_is_passed_once(
+    workspace: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The same needs.json twice would give a duplicate-ID warning per Need."""
+    # Arrange
+    monkeypatch.delenv("BUILD_WORKSPACE_DIRECTORY")
+    monkeypatch.chdir(workspace)
+    monkeypatch.setenv("ACTION", "build_needs_json")
+    monkeypatch.setenv("OUTPUT_DIRECTORY", "outputs/needs")
+    monkeypatch.setenv(
+        "EXTERNAL_NEEDS_FILES",
+        "bazel-out/bin/a.json bazel-out/bin/b.json bazel-out/bin/b.json",
+    )
+
+    # Act
+    arguments = sphinx_arguments(DocsCliConfig.from_environment())
+
+    # Assert
+    expected = json.dumps(
+        [
+            f"{workspace}/bazel-out/bin/a.json",
+            f"{workspace}/bazel-out/bin/b.json",
+        ]
+    )
+    assert f"--define=external_needs_files={expected}" in arguments
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="boundary-values",
+)
+def test_external_needs_file_path_with_a_space_stays_one_path(
+    workspace: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A Bazel package name may contain a space; its path stays one path."""
+    # Arrange
+    monkeypatch.delenv("BUILD_WORKSPACE_DIRECTORY")
+    monkeypatch.chdir(workspace)
+    monkeypatch.setenv("ACTION", "build_needs_json")
+    monkeypatch.setenv("OUTPUT_DIRECTORY", "outputs/needs")
+    monkeypatch.setenv(
+        "EXTERNAL_NEEDS_FILES",
+        "'bazel-out/bin/producer docs/needs.json' 'bazel-out/bin/other.json'",
+    )
+
+    # Act
+    arguments = sphinx_arguments(DocsCliConfig.from_environment())
+
+    # Assert
+    expected = json.dumps(
+        [
+            f"{workspace}/bazel-out/bin/producer docs/needs.json",
+            f"{workspace}/bazel-out/bin/other.json",
+        ]
+    )
+    assert f"--define=external_needs_files={expected}" in arguments
 
 
 @add_test_properties(
