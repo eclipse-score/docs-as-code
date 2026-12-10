@@ -183,9 +183,7 @@ def _run_checks(app: Sphinx) -> None:
         )
 
     if log.errors:
-        logger.error(
-            f"{log.errors} needs have issues reported as errors."
-        )
+        logger.error(f"{log.errors} needs have issues reported as errors.")
         # `logger.error` alone does not fail the build in Sphinx,
         # so mark the build as failed explicitly.
         app.statuscode = 1

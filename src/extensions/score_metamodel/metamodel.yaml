@@ -26,8 +26,6 @@ needs_types_base_options:
     # req-Id: tool_req__docs_common_attr_version
     version: ^[0-9]+$
 
-    # Custom semantic validation rules
-
 # Prohibited Word Option Checks
 # Follow this schema to write new checks
 # check_name:
