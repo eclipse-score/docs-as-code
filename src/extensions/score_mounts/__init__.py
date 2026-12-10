@@ -493,6 +493,15 @@ def _on_config_inited(app: Sphinx, config: Config) -> None:
     _set_runtime_attribute(app, "_score_mounts_manifest", manifest)
     _set_runtime_attribute(app, "_score_mount_runtime_specs", ())
     _set_runtime_attribute(app, "_score_asset_paths", {})
+    if manifest is not None:
+        # The manifest decides the mounts. Keep sphinx_mounts from reading a
+        # ubproject.toml next to conf.py, which may be left over from an
+        # earlier build. This also turns off variant rules
+        # ([[source.variant_sources]]) in that file. sphinx_mounts 0.4 reads
+        # both option names, so set both. Without a manifest, as in Esbonio and
+        # direct Sphinx runs, that file is where the mounts come from.
+        config.sources_from_toml = None
+        config.mounts_from_toml = None
     # Find the runfiles only when the manifest has mounts or assets.
     # Why: get_runfiles_dir stops Sphinx when it finds no runfiles folder.
     if manifest is None or not (manifest.mounts or manifest.assets):
@@ -595,10 +604,6 @@ def _on_config_inited(app: Sphinx, config: Config) -> None:
         runtime_specs.append(spec)
 
     config.mounts = runtime_mounts
-
-    # Prevent sphinx_mounts._on_load_toml from overwriting our config with a
-    # possibly-stale docs/ubproject.toml entry.
-    config.mounts_from_toml = None
 
     logger.info("score_mounts: registered %d mount(s)", len(runtime_mounts))
     _set_runtime_attribute(app, "_score_mount_runtime_specs", tuple(runtime_specs))
@@ -791,8 +796,8 @@ def setup(app: Sphinx) -> dict[str, object]:
 
     ``mounts_manifest`` carries the Bazel-resolved manifest path. The
     ``config-inited`` handler is connected at priority 300 (< 400) so it runs
-    before ``sphinx_mounts._on_load_toml`` and can override the mount config the
-    latter would otherwise load from ``ubproject.toml``.
+    before ``sphinx_mounts._on_load_toml`` and can turn off reading the mounts
+    from ``ubproject.toml``.
     """
     app.add_config_value("mounts_manifest", default="", rebuild="env", types=(str,))
     app.connect("config-inited", _on_config_inited, priority=300)
