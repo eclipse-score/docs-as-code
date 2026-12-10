@@ -136,6 +136,9 @@ tree.
 The ordering is significant: ``score_mounts`` runs before ``sphinx_mounts`` so
 the manifest is authoritative at build time, and ``score_sync_toml`` runs after
 it so the TOML writer sees the resolved structured entries.
+Whenever a manifest exists, ``score_mounts`` sets the mounts again after
+``sphinx_mounts`` has read ``ubproject.toml``, so a file left over from an
+earlier build cannot change them.
 
 Why bundles are not materialized
 --------------------------------

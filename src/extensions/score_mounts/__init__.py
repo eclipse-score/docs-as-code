@@ -482,9 +482,8 @@ def _on_config_inited(app: Sphinx, config: Config) -> None:
     Runs on Sphinx's ``config-inited`` event (before ``sphinx_mounts``, see the
     priority in ``setup``). For each mount it resolves the directory
     ``sphinx_mounts`` should walk, excludes nested mount roots from containing
-    walks, and writes the assembled list to ``config.mounts``. It also keeps
-    the asset table on the app. A missing manifest, or a manifest without
-    mounts, gives no ``config.mounts``.
+    walks, and keeps the assembled list on the app for
+    ``_keep_manifest_mounts``. It also keeps the asset table on the app.
     """
     manifest = _read_manifest(config)
     # Keep the input and the runtime index mapping on the app for
@@ -493,6 +492,10 @@ def _on_config_inited(app: Sphinx, config: Config) -> None:
     _set_runtime_attribute(app, "_score_mounts_manifest", manifest)
     _set_runtime_attribute(app, "_score_mount_runtime_specs", ())
     _set_runtime_attribute(app, "_score_asset_paths", {})
+    # ``_keep_manifest_mounts`` turns this into ``config.mounts``.
+    _set_runtime_attribute(
+        app, "_score_manifest_mounts", None if manifest is None else []
+    )
     # Find the runfiles only when the manifest has mounts or assets.
     # Why: get_runfiles_dir stops Sphinx when it finds no runfiles folder.
     if manifest is None or not (manifest.mounts or manifest.assets):
@@ -594,14 +597,26 @@ def _on_config_inited(app: Sphinx, config: Config) -> None:
         )
         runtime_specs.append(spec)
 
-    config.mounts = runtime_mounts
-
-    # Prevent sphinx_mounts._on_load_toml from overwriting our config with a
-    # possibly-stale docs/ubproject.toml entry.
-    config.mounts_from_toml = None
+    _set_runtime_attribute(app, "_score_manifest_mounts", runtime_mounts)
 
     logger.info("score_mounts: registered %d mount(s)", len(runtime_mounts))
     _set_runtime_attribute(app, "_score_mount_runtime_specs", tuple(runtime_specs))
+
+
+def _keep_manifest_mounts(app: Sphinx, config: Config) -> None:
+    """Set ``config.mounts`` to the mounts of the Bazel manifest.
+
+    Runs on ``config-inited`` after ``sphinx_mounts`` has loaded the mounts of
+    ``ubproject.toml`` and before it uses them. The manifest decides the mounts,
+    so a ``ubproject.toml`` that an earlier build left behind cannot change
+    them. Everything else ``sphinx_mounts`` reads from that file stays.
+    Without a manifest, the mounts are left alone.
+    """
+    mounts: list[dict[str, object]] | None = getattr(
+        app, "_score_manifest_mounts", None
+    )
+    if mounts is not None:
+        config.mounts = list(mounts)
 
 
 # The attribute on our relfn2path wrapper that keeps the function it wraps.
@@ -790,12 +805,16 @@ def setup(app: Sphinx) -> dict[str, object]:
     handlers.
 
     ``mounts_manifest`` carries the Bazel-resolved manifest path. The
-    ``config-inited`` handler is connected at priority 300 (< 400) so it runs
-    before ``sphinx_mounts._on_load_toml`` and can override the mount config the
-    latter would otherwise load from ``ubproject.toml``.
+    ``config-inited`` handlers run around ``sphinx_mounts._on_load_toml``
+    (priority 400): ``_on_config_inited`` resolves the manifest before it, and
+    ``_keep_manifest_mounts`` replaces the mounts it loads from
+    ``ubproject.toml``.
     """
     app.add_config_value("mounts_manifest", default="", rebuild="env", types=(str,))
     app.connect("config-inited", _on_config_inited, priority=300)
+    # After sphinx_mounts loads ubproject.toml (400), before it reads its
+    # variant rules (450) and checks the mounts (500).
+    app.connect("config-inited", _keep_manifest_mounts, priority=420)
     # Priority 400: run before the sphinx-mounts path check (default 500).
     app.connect("env-check-consistency", _allow_asset_roots, priority=400)
     # The asset lookup is on the class only during a build with assets.
