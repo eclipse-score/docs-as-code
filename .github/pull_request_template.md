@@ -1,8 +1,3 @@
-<!--
-Thank you for your contribution!
-Please fill out this template to help us review your PR effectively.
--->
-
 ## 📌 Description
 <!-- What does this PR change? Why is it needed? Which task it's related to? -->
 
