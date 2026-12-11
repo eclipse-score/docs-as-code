@@ -113,7 +113,7 @@ def _needs_sphinx_extra_opts(
         for option in _sphinx_define(name, value)
     ]
 
-def _declare_sphinx_build_binary(name, data, deps, testonly = False):
+def _declare_sphinx_build_binary(name, data, deps, testonly = None):
     """Declare the private Sphinx executable used by one Needs target."""
     sphinx_build_name = _bundle_internal_target(name, "sphinx_build")
     py_binary(
@@ -145,7 +145,7 @@ def _needs_sphinx_docs(
         tools = [],
         sphinx_build_data = [],
         visibility = None,
-        testonly = False):
+        testonly = None):
     """Declare one Bazel action that runs Sphinx's Needs builder.
 
     String settings travel as Sphinx ``--define`` options. Bazel labels stay
@@ -378,7 +378,9 @@ def _declare_docs_bundle(
 
     # The public bundle depends on its own Needs export and through it on the
     # own-only view, so these internal targets are test-only when it is.
-    testonly = kwargs.get("testonly", False)
+    # ``None`` leaves the attribute unset, so a package's
+    # ``default_testonly`` applies as it does to the public bundle.
+    testonly = kwargs.get("testonly")
 
     # The own Needs export of this bundle, declared by
     # _declare_bundle_local_needs. Only a bundle with its own pages has one.
@@ -527,7 +529,7 @@ def _declare_bundle_local_needs(
         data = [],
         visibility = None,
         resolved_external_needs_labels = [],
-        testonly = False):
+        testonly = None):
     """Create the own Needs export of a ``docs_bundle``.
 
     The export uses Sphinx's configuration-free mode with structured baseline
@@ -641,7 +643,7 @@ def docs_bundle(
         resolved_external_needs_labels = _resolve_external_needs_labels(external_needs),
         # The public bundle depends on this export, so a test-only bundle
         # needs a test-only export.
-        testonly = kwargs.get("testonly", False),
+        testonly = kwargs.get("testonly"),
     )
 
 def _missing_requirements(deps):

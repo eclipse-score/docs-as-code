@@ -125,7 +125,15 @@ def test_bundle_whose_srcs_resolve_to_no_files_still_builds():
 
 
 @pytest.mark.bazel_cached
-def test_test_only_bundle_builds_with_its_needs_export():
+@pytest.mark.parametrize(
+    ("scenario", "bundle"),
+    [
+        (BUNDLE_CONSUMER, ":test_only"),
+        (f"{BUNDLE_CONSUMER}/package_testonly", ":docs_bundle"),
+    ],
+    ids=["testonly-attribute", "package-default"],
+)
+def test_test_only_bundle_builds_with_its_needs_export(scenario: str, bundle: str):
     """The bundle depends on its own Needs export, so both are test-only."""
-    run_scenario("build", BUNDLE_CONSUMER, ":test_only")
-    run_scenario("build", BUNDLE_CONSUMER, ":test_only.__internal__.needs_inventory")
+    run_scenario("build", scenario, bundle)
+    run_scenario("build", scenario, f"{bundle}.__internal__.needs_inventory")

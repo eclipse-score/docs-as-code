@@ -104,7 +104,7 @@ _composition_manifest = rule(
     doc = "Writes the bundle composition consumed by runtime documentation tools.",
 )
 
-def create_composition_manifest(name, bundle, visibility = None, tags = None, testonly = False):
+def create_composition_manifest(name, bundle, visibility = None, tags = None, testonly = None):
     """Create a mount manifest for composed builds or local Needs document mapping."""
     _composition_manifest(
         name = name,

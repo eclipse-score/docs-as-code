@@ -144,7 +144,8 @@ Two limits apply for now:
   in its own ``external_needs``.
 - Do not name a project's ``:docs`` when you mount only some of its bundles:
   the mounted Needs then come twice, and the strict build fails. Name the
-  bundles that you need instead.
+  bundles that you need instead. The Needs of that project's own pages are
+  then not available.
 - When one project mounts another, name only the outer project's ``:docs``.
   Both give the Needs of the inner project, so naming both gives them twice.
 

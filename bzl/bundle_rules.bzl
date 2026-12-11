@@ -1115,7 +1115,7 @@ _needs_inventory = rule(
     doc = "The Needs exports that ``external_needs`` gets for a docs_bundle.",
 )
 
-def needs_inventory(name, bundle, visibility = None, testonly = False):
+def needs_inventory(name, bundle, visibility = None, testonly = None):
     """Declare the Needs exports of a bundle, for use in ``external_needs``."""
     _needs_inventory(
         name = name,
