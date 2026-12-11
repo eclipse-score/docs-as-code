@@ -38,6 +38,23 @@ from src.helper_lib.verification_metrics import (
 
 CALCULATED_METRICS: dict[str, Any] = {}
 
+# Test level derived from the types of needs a testcase satisfies.
+# A testcase is counted on every level it satisfies; links to unlisted
+# types and broken references do not contribute a level, so a testcase
+# without satisfiable targets is unit level.
+_TEST_TYPE_TO_LEVEL: dict[str, str] = {
+    "stkh_req": "platform",
+    "feat": "feature",
+    "feat_req": "feature",
+    "feat_arc_sta": "feature",
+    "feat_arc_dyn": "feature",
+    "tool_req": "feature",
+    "logic_arc_int": "feature",
+    "comp": "component",
+    "comp_req": "component",
+    "comp_arc_sta": "component",
+}
+
 
 def get_need_types_by_tags(needs: list[ScoreNeedType], tags: set[str]) -> list[str]:
     """
@@ -103,10 +120,16 @@ def calculate_requirement_metrics(
 def calculate_test_metrics(
     test_needs: list[NeedItem], all_needs: NeedsView
 ) -> dict[str, object]:
-    """Calculate testcase linkage and broken testcase-reference statistics."""
+    """Calculate testcase linkage and broken testcase-reference statistics.
+
+    Classifies each testcase into test levels derived from the needs it
+    satisfies: a testcase is counted on every level of the needs it links to.
+    Testcases without satisfiable targets are unit level.
+    """
     tests_total = len(test_needs)
     tests_linked = 0
     broken_references: list[dict[str, str]] = []
+    by_level = {"unit": 0, "component": 0, "feature": 0, "platform": 0}
 
     for test_need in test_needs:
         test_id = str(test_need.get("id"))
@@ -115,6 +138,19 @@ def calculate_test_metrics(
         refs = set(partially + fully)
         if refs:
             tests_linked += 1
+        level = "unit"
+        levels: set[str] = set()
+        for ref in refs:
+            target = all_needs.get(ref)
+            if target is None:
+                continue
+            ref_level = _TEST_TYPE_TO_LEVEL.get(str(target.get("type")))
+            if ref_level is not None:
+                levels.add(ref_level)
+        if not levels:
+            levels.add("unit")
+        for level in levels:
+            by_level[level] += 1
         for ref in refs:
             if ref not in all_needs:
                 broken_references.append({"testcase": test_id, "missing_need": ref})
@@ -123,6 +159,7 @@ def calculate_test_metrics(
         "total": tests_total,
         "linked_to_requirements": tests_linked,
         "linked_to_requirements_pct": safe_percent(tests_linked, tests_total),
+        "by_level": by_level,
         "broken_references": broken_references,
     }
 
@@ -264,7 +301,7 @@ def calculate_full_need_metrics(app: Sphinx, include_external: bool):
     test_needs = list(all_needs.filter_types(["testcase"]).values())
     test_metrics = calculate_test_metrics(test_needs, all_needs)
 
-    metrics_by_type: dict[str, dict[str, int | float]] = {}
+    metrics_by_type: dict[str, dict[str, int | float | dict[str, int]]] = {}
 
     # Metrics accumulated over all requirements types
     overall_metrics: dict[str, Any] = {
@@ -272,6 +309,12 @@ def calculate_full_need_metrics(app: Sphinx, include_external: bool):
         "with_code_link": 0,
         "with_test_link": 0,
         "fully_linked": 0,
+        "status": {"valid": 0, "valid_inspected": 0, "invalid": 0},
+        "coverage": {
+            "fully_covered": 0,
+            "partially_covered": 0,
+            "not_covered": 0,
+        },
     }
 
     #            ─────[ Calculating Metrics for each requirement_type ]───
@@ -296,7 +339,19 @@ def calculate_full_need_metrics(app: Sphinx, include_external: bool):
         # We do not care if there is no requirements of this type.
         if not selected_requirements:
             continue
-        req_metrics = calculate_requirement_metrics(selected_requirements)
+        base_metrics = calculate_requirement_metrics(selected_requirements)
+        # Aggregate the status distribution and test coverage state per type,
+        # so metrics.json exposes them per requirement type (not only per
+        # component as in verification_metrics).
+        status_coverage = calculate_status_and_coverage_metrics(selected_requirements)
+        req_metrics: dict[str, int | float | dict[str, int]] = {
+            **base_metrics,
+            **status_coverage,
+        }
+        for state, count in status_coverage["status"].items():
+            overall_metrics["status"][state] += count
+        for state, count in status_coverage["coverage"].items():
+            overall_metrics["coverage"][state] += count
         overall_metrics["total"] += req_metrics["total"]
         overall_metrics["with_code_link"] += req_metrics["with_code_link"]
         overall_metrics["with_test_link"] += req_metrics["with_test_link"]
