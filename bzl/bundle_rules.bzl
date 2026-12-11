@@ -41,12 +41,9 @@ DocsBundleInfo = provider(
         # the runtime manifest, plus the identity, primary Need, and
         # direct-target metadata of the bundle that declared it.
         "entries": "Ordered entries with sources, placement, primary Need, direct targets, and bounded implementation files.",
-        # ``own`` is True for an asset that this bundle mounts itself, and
-        # False for an asset of a child bundle. The own-only views (needs_local
-        # build, local Mounts manifest) keep only the own assets.
         # ``bundle_label`` is the label of the bundle that mounts the asset
         # itself. It does not change when the asset goes to a parent bundle.
-        "assets": "Files that go with the docs but never become pages (pictures, code, Doxygen HTML): struct(file, path below this bundle, repository, own, bundle_label).",
+        "assets": "Files that go with the docs but never become pages (pictures, code, Doxygen HTML): struct(file, path below this bundle, repository, bundle_label).",
         "own_source_files": "This bundle's direct source files, excluding nested bundles.",
         "source_dir_execroot_path": "Execution-root-relative path of this bundle's direct source root.",
         "sourcelinks": "Source-code-link JSON files together with their owning repository.",
@@ -503,6 +500,14 @@ def _docs_bundle_impl(ctx):
     own_data = depset(direct = ctx.files.data)
     own_bundle_label = str(ctx.label)
     own_bundle_name = ctx.label.name
+    if ctx.attr.own_only:
+        # The own-only view is an internal sibling target
+        # (``<name>.__internal__.source_bundle``). Its pages and assets carry
+        # the label of the public bundle ``<name>``, as in a composed build, so
+        # the internal target name never shows up as their owner.
+        public_label = ctx.label.same_package_label(ctx.attr.project_name)
+        own_bundle_label = str(public_label)
+        own_bundle_name = public_label.name
     own_primary_need_id = ctx.attr.primary_need_id
 
     # Keep implementation ownership with the declaring documentation entry.
@@ -654,6 +659,11 @@ def _docs_bundle_impl(ctx):
         if problem:
             fail("%s: mount_at %r %s; use a relative path such as 'api' or 'api/v1'" % (child.label, ctx.attr.bundle_mount_ats[index], problem))
         executable = child[DefaultInfo].files_to_run.executable
+        if DocsBundleInfo in child and ctx.attr.own_only:
+            # The own-only view skips a child bundle completely: its pages,
+            # assets and data belong to the child. A file target is an asset
+            # of this bundle, so it goes on below and stays in the view.
+            continue
         if DocsBundleInfo in child:
             entries.extend([
                 _rebase_bundle_entry(
@@ -667,12 +677,10 @@ def _docs_bundle_impl(ctx):
             child_source_files.append(child[DefaultInfo].files)
             child_external_runfiles.append(child[DocsBundleInfo].external_runfiles)
 
-            # own = False: the asset comes from a child, so the own-only views
-            # of this bundle must not include it.
             # bundle_label stays the label of the child. Why: only the pages
             # of the child may use the asset (the sphinx-mounts path check).
             for asset in visible_through(ctx.label.workspace_name, child.label.workspace_name, child[DocsBundleInfo].assets):
-                assets.append(struct(file = asset.file, path = join_path(ctx.attr.bundle_mount_ats[index], asset.path), repository = asset.repository, own = False, bundle_label = asset.bundle_label))
+                assets.append(struct(file = asset.file, path = join_path(ctx.attr.bundle_mount_ats[index], asset.path), repository = asset.repository, bundle_label = asset.bundle_label))
             sourcelinks.extend(_sourcelinks_visible_through(ctx, child))
         elif executable != None and not executable.is_source:
             # Why: a runnable target (for example a py_binary) in ``bundles``
@@ -697,7 +705,7 @@ def _docs_bundle_impl(ctx):
                 source_dir_prefix = source_dir_execroot_path + "/" if source_dir_execroot_path else ""
                 if ctx.files.source_dir_globbed and file.extension in ("rst", "md") and file.path.startswith(source_dir_prefix):
                     fail("%s: %s is below the source_dir of this bundle, so Sphinx makes a page of it; pages can use it without an asset entry" % (child.label, file.short_path))
-                assets.append(struct(file = file, path = join_path(ctx.attr.bundle_mount_ats[index], path), repository = ctx.label.workspace_name, own = True, bundle_label = own_bundle_label))
+                assets.append(struct(file = file, path = join_path(ctx.attr.bundle_mount_ats[index], path), repository = ctx.label.workspace_name, bundle_label = own_bundle_label))
 
                 # Why: `bazel run` reads files from the source tree of the
                 # workspace. Generated and external files are not there, so
@@ -720,11 +728,13 @@ def _docs_bundle_impl(ctx):
         direct = own_external_runfiles,
         transitive = child_external_runfiles,
     )
+
+    # The own-only view keeps only the data of this bundle, like its assets.
     all_data = depset(
         transitive = [own_data] + [
             child[DocsBundleInfo].data
             for child in ctx.attr.bundles
-            if DocsBundleInfo in child
+            if DocsBundleInfo in child and not ctx.attr.own_only
         ],
     )
 
@@ -756,7 +766,7 @@ def _docs_bundle_impl(ctx):
         )
     else:
         # A standalone bundle has no repository-level configuration to inherit.
-        # Use the owner-provided project name when an internal source-only
+        # Use the owner-provided project name when an internal own-only
         # sibling is being constructed; a public bundle defaults to its target
         # name. Its URL and ID namespace stay empty, and its metamodel comes
         # from the internal rule attribute.
@@ -827,6 +837,11 @@ _docs_bundle = rule(
         # the configured canonical root. Standalone docs_bundle targets use
         # their Bazel package as the relative URL suffix.
         "is_root_bundle": attr.bool(default = False),
+        # True for the own-only view of a bundle: its own pages, data and
+        # assets, without child bundles and their files. The bundle's own
+        # Needs build reads this view, so it exports only the bundle's own
+        # Needs.
+        "own_only": attr.bool(default = False),
     },
     doc = "Internal rule that carries bundle files and their documentation-tree locations.",
 )
@@ -846,6 +861,7 @@ def create_bundle(
         root_docs_config = None,
         is_root_bundle = False,
         project_name = None,
+        own_only = False,
         visibility = None,
         **kwargs):
     """Create a bundle from directory-discovered files and source targets.
@@ -888,6 +904,7 @@ def create_bundle(
         code_files = code_files,
         root_docs_config = root_docs_config,
         is_root_bundle = is_root_bundle,
+        own_only = own_only,
         visibility = visibility,
         **kwargs
     )

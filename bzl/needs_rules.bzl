@@ -88,17 +88,14 @@ def _sphinx_docs_impl(ctx):
         "SPHINX_EXTRA_OPTS": json.encode(ctx.attr.extra_opts),
     }
 
-    # The source-only bundle mounts no children, so it has no assets. Get the
-    # assets that this bundle mounts itself from the full bundle.
-    # Why: a page of this bundle can use them (``image``, ``literalinclude``),
-    # so the Needs build must have them as inputs.
-    own_assets = [
-        asset.file
-        for asset in ctx.attr.assets_bundle[DocsBundleInfo].assets
-        if asset.own
-    ] if ctx.attr.assets_bundle else []
+    # Why: a page can use an asset (``image``, ``literalinclude``), so the
+    # Needs build must have the assets as inputs. ``bundle`` is either the
+    # full bundle (``:needs_json``) or the own-only view of a bundle (its own
+    # Needs export). Either way, its assets are exactly those that its pages
+    # can use.
+    assets = [asset.file for asset in bundle.assets]
 
-    # Data, mounted sources and own assets must be present at their execution-root paths.
+    # Data, mounted sources and assets must be present at their execution-root paths.
     # The executable separately carries these labels in its Python runfiles
     # for extensions that locate external inventories through Bazel labels.
     ctx.actions.run(
@@ -110,7 +107,7 @@ def _sphinx_docs_impl(ctx):
                 metamodel_file,
                 ctx.file.score_sourcelinks_json,
                 ctx.file.mounts_manifest,
-            ] if file] + own_assets +
+            ] if file] + assets +
             ctx.files.data + ctx.files.tools,
             transitive = [bundle.own_source_files],
         ),
@@ -125,8 +122,6 @@ sphinx_docs = rule(
     implementation = _sphinx_docs_impl,
     attrs = {
         "bundle": attr.label(providers = [DocsBundleInfo], mandatory = True),
-        # The full bundle. Its own assets become inputs (see own_assets).
-        "assets_bundle": attr.label(providers = [DocsBundleInfo]),
         "config": attr.label(allow_single_file = True),
         "data": attr.label_list(allow_files = True),
         "tools": attr.label_list(allow_files = True),
