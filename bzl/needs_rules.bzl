@@ -44,7 +44,17 @@ def _sphinx_docs_impl(ctx):
     # source root. Nested sources are provided separately for score_mounts, so
     # local exports retain their bundle ownership.
     if not bundle.own_source_files.to_list():
-        fail("Sphinx requires a bundle with direct documentation sources")
+        # Why not fail(): the public bundle depends on its own Needs export
+        # (see ``needs_inventories``). A fail() here would break every build
+        # that only mounts or renders the bundle, for example when ``srcs``
+        # is an empty filegroup. So fail only when the export is built.
+        ctx.actions.run_shell(
+            outputs = [output],
+            command = "echo 'Sphinx requires a bundle with direct documentation sources' >&2; exit 1",
+            mnemonic = "ScoreNeedsBuild",
+            progress_message = "Building Needs inventory for %s" % ctx.label,
+        )
+        return [DefaultInfo(files = depset([output]))]
 
     bundle_config = bundle.config
     config_file = ctx.file.config

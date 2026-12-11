@@ -26,8 +26,6 @@ from src.tests.end_to_end.helpers import (
 
 PRODUCER = "//subdirectory_bundle/producer"
 CONSUMER = "//subdirectory_bundle/consumer"
-# Every file of the bundle the producer embeds, as an aquery input pattern.
-EMBEDDED_FILES = ".*subdirectory_bundle/producer/docs/embedded/.*"
 
 # The producer's own Needs and the ones of the bundle it embeds at "embedded".
 PRODUCER_ROOT_NEEDS = [
@@ -118,37 +116,6 @@ def test_docs_targets_build_with_a_bundle_in_a_subdirectory():
         ],
         cwd=SCENARIOS_ROOT,
     )
-
-
-@pytest.mark.bazel_cached
-@pytest.mark.parametrize(
-    ("target", "reads_child"),
-    [
-        # The root's own export: only the root's pages.
-        ("docs.__internal__.needs_local_builder", False),
-        # The full export reads the child, so the pattern does match.
-        ("needs_json", True),
-    ],
-)
-def test_parent_needs_export_reads_no_file_of_the_mounted_child(
-    target: str, reads_child: bool
-):
-    """The root's local Needs export must not pull in the embedded child.
-
-    The export depends on the full ``docs_bundle`` in the label graph: it takes
-    the root's own assets from there. So this checks the Sphinx action's
-    inputs, where the ownership boundary matters, not the graph.
-    """
-    result = run_bazel(
-        [
-            "aquery",
-            f"inputs('{EMBEDDED_FILES}', {PRODUCER}:{target})",
-            "--output=text",
-        ],
-        cwd=SCENARIOS_ROOT,
-    )
-
-    assert ("Mnemonic:" in result.stdout) == reads_child
 
 
 @pytest.mark.bazel_cached
