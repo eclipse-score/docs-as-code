@@ -18,6 +18,7 @@ import hashlib
 import json
 import logging
 import os
+import shlex
 import shutil
 import sys
 import time
@@ -44,22 +45,6 @@ logger = logging.getLogger(__name__)
 
 _MODULE_HASH_FILE = ".module_bazel_hash"
 env = Environment()
-
-
-def _build_external_needs_source_config() -> str:
-    """Build the JSON label list for Sphinx's ``external_needs_source`` config.
-
-    ``EXTERNAL_NEEDS_FILES`` contains explicitly declared external-needs
-    dependencies, and the sandboxed Needs action uses
-    ``EXTERNAL_NEEDS_LABELS`` for its explicitly declared label list. All
-    variables contain JSON arrays of Bazel labels.
-
-    The metamodel extension resolves supported labels against the runfiles directory supplied as a separate
-    Sphinx configuration value.
-    """
-    external = env.string_list("EXTERNAL_NEEDS_FILES", "[]")
-    labels = env.string_list("EXTERNAL_NEEDS_LABELS", "[]")
-    return json.dumps(external + labels)
 
 
 def _compute_hash(files: list[Path]) -> str:
@@ -208,13 +193,34 @@ def _resolve_runfiles_relative_path(config: DocsCliConfig, value: Path) -> Path:
     return value.absolute()
 
 
+def _external_needs_files(config: DocsCliConfig) -> list[str]:
+    """Return the absolute paths of the declared external Needs inventories.
+
+    Bazel sets ``EXTERNAL_NEEDS_FILES`` in two places, with the same format:
+    each path in shell quotes, separated by spaces (a path may contain
+    spaces).
+
+    - ``bazel run //:docs``: ``$(rlocationpaths)`` gives runfiles paths.
+      They are made absolute against ``RUNFILES_DIR``.
+    - The Needs build action: execroot paths. The action runs in the
+      execroot, so they are made absolute against the current directory.
+
+    Each file is returned once. Why: Sphinx-Needs would load the same file
+    twice, and each of its Needs would then warn as a duplicate ID.
+    """
+    paths = (
+        str(_resolve_runfiles_relative_path(config, Path(path)))
+        for path in shlex.split(env.get("EXTERNAL_NEEDS_FILES", ""))
+    )
+    return list(dict.fromkeys(paths))
+
+
 def sphinx_arguments(
     config: DocsCliConfig,
 ) -> list[str]:
     """Build Sphinx arguments from the resolved launcher configuration."""
     output_dir = config.output_dir
     mounts_manifest = env.optional_path("MOUNTS_MANIFEST")
-    runfiles_dir = env.optional_path("RUNFILES_DIR")
     if mounts_manifest:
         mounts_manifest = _resolve_runfiles_relative_path(config, mounts_manifest)
 
@@ -226,15 +232,12 @@ def sphinx_arguments(
         "-T",  # show details in case of errors in extensions
         "--jobs",
         "auto",
-        # Forward Bazel data dependencies to the score_metamodel extension.
-        f"--define=external_needs_source={_build_external_needs_source_config()}",
+        # Forward the declared external Needs inventories to score_metamodel.
+        f"--define=external_needs_files={json.dumps(_external_needs_files(config))}",
         f"--define=testcase_source_dirs={env.get('TEST_SOURCES', '[]')}",
         # Path to the Bazel-emitted mounts manifest (empty when no mounts are
         # configured); consumed by the score_mounts extension.
         f"--define=mounts_manifest={mounts_manifest or ''}",
-        # The external-needs extension uses this root to resolve label-based
-        # inputs without reading the process environment itself.
-        f"--define=runfiles_dir={runfiles_dir.absolute() if runfiles_dir else ''}",
     ]
 
     if config.is_bazel_build:
