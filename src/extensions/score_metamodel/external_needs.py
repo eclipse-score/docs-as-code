@@ -26,7 +26,6 @@ from typing import cast
 from sphinx.application import Sphinx
 from sphinx.config import Config
 from sphinx.util import logging
-from sphinx_needs.logging import log_warning
 from sphinx_needs.needsfile import NeedsList
 
 logger = logging.getLogger(__name__)
@@ -129,78 +128,8 @@ def _base_url(json_file: Path, needs_json_data: dict[str, object]) -> str:
     project_url = cast(str, needs_json_data.get("project_url", "")).rstrip("/")
     if not project_url and json_file.parent.name.endswith(_BUNDLE_EXPORT_DIR_SUFFIX):
         project_url = _UNPUBLISHED_BASE_URL
-    # Sphinx-Needs also uses this URL to decide whether a newly loaded
-    # external Need replaces an earlier one (see _warn_for_duplicate_need_ids).
     # The version part is always "main" for now.
     return project_url + "/main"
-
-
-def _need_ids(needs_json_data: dict[str, object]) -> list[str]:
-    """Return the IDs of the current-version Needs of an inventory.
-
-    The Sphinx-Needs build creates these inventories, so follow its JSON
-    structure instead of validating the full file.
-    """
-    current_version = cast(str, needs_json_data["current_version"])
-    versions = cast(dict[str, object], needs_json_data["versions"])
-    version = cast(dict[str, object], versions[current_version])
-    needs = cast(dict[str, object], version["needs"])
-    need_ids = [cast(dict[str, object], need)["id"] for need in needs.values()]
-    if not all(isinstance(need_id, str) for need_id in need_ids):
-        raise TypeError("Need ID must be a string")
-    return cast(list[str], need_ids)
-
-
-# Work around https://github.com/useblocks/sphinx-needs/issues/2003: importing
-# separate inventories with the same base URL can silently replace duplicate IDs.
-def _warn_for_duplicate_need_ids(
-    inventories: list[tuple[Path, dict[str, object]]],
-) -> None:
-    """Warn when two inventories with the same base URL have the same Need ID.
-
-    Sphinx-Needs loads the inventories one after the other. For each Need, it
-    looks for an earlier external Need with the same ID. If the URL of that
-    earlier Need contains the base URL of the file being loaded, it treats
-    the new Need as an update and silently replaces the earlier one. Its
-    normal duplicate-ID check only runs after that. So two inventories with
-    the same base URL and the same ID lose one Need without any message.
-    This happens, for example, when two own Needs exports of ``docs_bundle``
-    targets both use ``_UNPUBLISHED_BASE_URL``.
-
-    This check reads all files first and warns for each such pair.
-    """
-    first_file: dict[tuple[str, str], Path] = {}
-    for json_file, needs_json_data in inventories:
-        try:
-            base_url = _base_url(json_file, needs_json_data)
-            need_ids = _need_ids(needs_json_data)
-        except (AttributeError, KeyError, TypeError):
-            log_warning(
-                logger,
-                f"Could not inspect external Needs inventory {json_file} for "
-                "duplicate IDs because its JSON does not match the generated "
-                "needs.json structure. The regular external-Needs loader will "
-                "handle the file.",
-                "load_external_need",
-                location=None,
-            )
-            continue
-        for need_id in need_ids:
-            key = (base_url, need_id)
-            if key not in first_file:
-                first_file[key] = json_file
-                continue
-            log_warning(
-                logger,
-                f"External need ID {need_id!r} is present in both "
-                f"{first_file[key]} and {json_file}. Both inventories use base "
-                f"URL {base_url!r}, so Sphinx-Needs would otherwise replace the "
-                "earlier need without reporting the duplicate. To fix this, "
-                "give one of the Needs a different ID, or declare the Needs "
-                "only once in external_needs.",
-                "load_external_need",
-                location=None,
-            )
 
 
 def _read_inventory(json_file: Path) -> dict[str, object] | None:
@@ -243,10 +172,9 @@ def connect_external_needs(app: Sphinx, config: Config):
         if needs_json_data is not None:
             inventories.append((json_file, needs_json_data))
 
-    # Inspect the files before registering them: Sphinx-Needs may replace
-    # matching Needs as it loads a later source with the same base URL.
-    _warn_for_duplicate_need_ids(inventories)
-
+    # Two inventories with the same Need ID fail the build: Sphinx-Needs
+    # refuses the second Need with a ``needs.load_external_need`` warning,
+    # and the docs CLI runs Sphinx with ``-W``.
     # Also sets the default value, which the needs-config-writer setting
     # 'needscfg_exclude_defaults = True' needs to see the diff.
     config.needs_external_needs = [
