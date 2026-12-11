@@ -83,3 +83,18 @@ docs_bundle(
         "mount_at": "embedded",
     }],
 )
+
+# A test-only bundle with test-only sources. Its internal targets must be
+# test-only too, or the bundle itself does not build.
+filegroup(
+    name = "test_pages",
+    testonly = True,
+    srcs = ["linking/index.rst"],
+)
+
+docs_bundle(
+    name = "test_only",
+    testonly = True,
+    srcs = [":test_pages"],
+    external_needs = [":mounts_embedded"],
+)

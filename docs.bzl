@@ -113,10 +113,11 @@ def _needs_sphinx_extra_opts(
         for option in _sphinx_define(name, value)
     ]
 
-def _declare_sphinx_build_binary(name, data, deps):
+def _declare_sphinx_build_binary(name, data, deps, testonly = False):
     """Declare the private Sphinx executable used by one Needs target."""
     sphinx_build_name = _bundle_internal_target(name, "sphinx_build")
     py_binary(
+        testonly = testonly,
         name = sphinx_build_name,
         srcs = [Label("//src/docs_cli:cli.py")],
         data = data,
@@ -143,7 +144,8 @@ def _needs_sphinx_docs(
         score_metamodel_yaml = None,
         tools = [],
         sphinx_build_data = [],
-        visibility = None):
+        visibility = None,
+        testonly = False):
     """Declare one Bazel action that runs Sphinx's Needs builder.
 
     String settings travel as Sphinx ``--define`` options. Bazel labels stay
@@ -163,6 +165,7 @@ def _needs_sphinx_docs(
         name,
         sphinx_build_data + [tool for tool in tools if tool not in sphinx_build_data],
         sphinx_build_deps,
+        testonly = testonly,
     )
     sphinx_docs(
         name = name,
@@ -188,6 +191,7 @@ def _needs_sphinx_docs(
         tools = tools,
         visibility = visibility,
         tags = ["manual"],
+        testonly = testonly,
     )
 
 def _bundle_internal_target(name, target):
@@ -372,6 +376,10 @@ def _declare_docs_bundle(
     # each kind can retain its own runtime path and staging behavior.
     source_dir_globbed = glob_doc_sources(source_dir) if source_dir != None else []
 
+    # The public bundle depends on its own Needs export and through it on the
+    # own-only view, so these internal targets are test-only when it is.
+    testonly = kwargs.get("testonly", False)
+
     # The own Needs export of this bundle, declared by
     # _declare_bundle_local_needs. Only a bundle with its own pages has one.
     # The bundle of a docs() project has none: its Needs are in the project's
@@ -435,6 +443,7 @@ def _declare_docs_bundle(
             name = _bundle_internal_target(name, "needs_inventory"),
             bundle = ":" + name,
             visibility = visibility,
+            testonly = testonly,
         )
 
     # File identities are intrinsic bundle metadata, independent of whether a
@@ -482,6 +491,7 @@ def _declare_docs_bundle(
         is_root_bundle = is_root_bundle,
         visibility = visibility,
         tags = ["manual"],
+        testonly = testonly,
     )
 
     # The Sphinx action also needs a manifest: it says which bundle owns each
@@ -495,6 +505,7 @@ def _declare_docs_bundle(
         # Manual, like the bundle that it reads. Why: an invalid bundle of a
         # negative test must not stop `bazel build //...`.
         tags = ["manual"],
+        testonly = testonly,
     )
 
     return struct(
@@ -515,7 +526,8 @@ def _declare_bundle_local_needs(
         mounts_manifest,
         data = [],
         visibility = None,
-        resolved_external_needs_labels = []):
+        resolved_external_needs_labels = [],
+        testonly = False):
     """Create the own Needs export of a ``docs_bundle``.
 
     The export uses Sphinx's configuration-free mode with structured baseline
@@ -554,6 +566,7 @@ def _declare_bundle_local_needs(
         # that implementation output private; external consumers need only
         # the extracted needs.json file below.
         visibility = ["//visibility:private"],
+        testonly = testonly,
     )
 
     # A Bazel directory artifact cannot also expose one of its children as a
@@ -568,6 +581,7 @@ def _declare_bundle_local_needs(
         cmd = "cp $(execpath :" + needs_local_builder + ")/needs.json $@",
         visibility = visibility,
         tags = ["manual"],
+        testonly = testonly,
     )
 
 def docs_bundle(
@@ -625,6 +639,9 @@ def docs_bundle(
         data = data,
         visibility = visibility,
         resolved_external_needs_labels = _resolve_external_needs_labels(external_needs),
+        # The public bundle depends on this export, so a test-only bundle
+        # needs a test-only export.
+        testonly = kwargs.get("testonly", False),
     )
 
 def _missing_requirements(deps):

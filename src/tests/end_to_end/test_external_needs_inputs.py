@@ -122,3 +122,10 @@ def test_bundle_whose_srcs_resolve_to_no_files_still_builds():
     """
     run_scenario("build", BUNDLE_CONSUMER, ":empty_srcs")
     run_scenario("build", BUNDLE_CONSUMER, ":empty_srcs.__internal__.needs_inventory")
+
+
+@pytest.mark.bazel_cached
+def test_test_only_bundle_builds_with_its_needs_export():
+    """The bundle depends on its own Needs export, so both are test-only."""
+    run_scenario("build", BUNDLE_CONSUMER, ":test_only")
+    run_scenario("build", BUNDLE_CONSUMER, ":test_only.__internal__.needs_inventory")
