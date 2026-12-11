@@ -305,14 +305,11 @@ def test_child_assets_follow_every_mount_of_the_child(target: str, prefix: str):
 
 
 @pytest.mark.bazel_cached
-@pytest.mark.parametrize(
-    "target",
-    ["parent.__internal__.local_manifest", "docs_bundle.__internal__.local_manifest"],
-)
-def test_own_only_manifests_skip_assets_of_child_bundles(target: str):
-    """Parent and host mount no files themselves, so their own Needs builds
-    list none of the child's assets."""
-    assert _manifest_assets(target) == {}
+def test_own_only_manifest_skips_assets_of_child_bundles():
+    """The parent mounts no files itself, so its own Needs build lists none
+    of the child's assets. The host is a docs() project, which has no own
+    Needs build."""
+    assert _manifest_assets("parent.__internal__.local_manifest") == {}
 
 
 # The child's asset files as an aquery input pattern.

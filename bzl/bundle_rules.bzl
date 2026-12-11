@@ -55,6 +55,11 @@ DocsBundleInfo = provider(
         # export. These are semantic values; the Sphinx ``--define`` list is
         # assembled only at the action boundary.
         "config": "Structured project, URL, ID prefix, and metamodel configuration.",
+        # Each bundle with its own pages has its own Needs export
+        # (``<name>.__internal__.needs_local/needs.json``). A consumer that
+        # names this bundle in ``external_needs`` gets all of them: the export
+        # of this bundle and the exports of every bundle mounted below it.
+        "needs_inventories": "Own Needs exports (needs.json files) of this bundle and of all bundles mounted below it.",
     },
 )
 
@@ -454,6 +459,24 @@ def _rebase_bundle_entry(entry, mount_at, attach_to, toctree_index):
         root_bundle = False,
     )
 
+def _needs_inventories_visible_through(ctx, child):
+    """Keep the Needs exports of an external module, but not of its foreign mounts.
+
+    The same rule as for the pages (see visible_through): a consumer mounts
+    each external module itself, and gets that module's Needs from there.
+    """
+    inventories = child[DocsBundleInfo].needs_inventories
+    if ctx.label.workspace_name == child.label.workspace_name:
+        return inventories
+    return depset([
+        item.file
+        for item in visible_through(
+            ctx.label.workspace_name,
+            child.label.workspace_name,
+            [struct(file = file, repository = file.owner.workspace_name) for file in inventories.to_list()],
+        )
+    ])
+
 def _entries_visible_through(ctx, child):
     """Keep an external module's own docs, but not its foreign mounts."""
     entries = child[DocsBundleInfo].entries
@@ -644,6 +667,7 @@ def _docs_bundle_impl(ctx):
 
     child_source_files = []
     child_external_runfiles = []
+    child_needs_inventories = []
     sourcelinks = []
     assets = []
     if ctx.file.sourcelinks_json:
@@ -665,6 +689,7 @@ def _docs_bundle_impl(ctx):
             # of this bundle, so it goes on below and stays in the view.
             continue
         if DocsBundleInfo in child:
+            child_needs_inventories.append(_needs_inventories_visible_through(ctx, child))
             entries.extend([
                 _rebase_bundle_entry(
                     entry,
@@ -792,6 +817,16 @@ def _docs_bundle_impl(ctx):
             external_runfiles = external_runfiles,
             data = all_data,
             config = bundle_config,
+            # The bundle of a docs() project (``:docs_bundle``) gives none.
+            # Its Needs, also those of the bundles that it mounts, are in the
+            # project's published needs.json, which its ``:docs`` gives.
+            # Passing them on here as well would give each Need twice.
+            needs_inventories = depset() if ctx.attr.is_root_bundle else depset(
+                # Without own pages, the own export fails when it is built
+                # (see sphinx_docs), so it must not reach a consumer.
+                direct = [ctx.file.needs_local] if ctx.file.needs_local and own_source_files else [],
+                transitive = child_needs_inventories,
+            ),
         ),
     ]
 
@@ -842,6 +877,10 @@ _docs_bundle = rule(
         # Needs build reads this view, so it exports only the bundle's own
         # Needs.
         "own_only": attr.bool(default = False),
+        # The own Needs export of this bundle (needs.json), if the bundle has
+        # its own pages. Depending on it creates no cycle: the export reads
+        # the own-only view, and that view does not read this target.
+        "needs_local": attr.label(allow_single_file = True),
     },
     doc = "Internal rule that carries bundle files and their documentation-tree locations.",
 )
@@ -862,6 +901,7 @@ def create_bundle(
         is_root_bundle = False,
         project_name = None,
         own_only = False,
+        needs_local = None,
         visibility = None,
         **kwargs):
     """Create a bundle from directory-discovered files and source targets.
@@ -905,6 +945,7 @@ def create_bundle(
         root_docs_config = root_docs_config,
         is_root_bundle = is_root_bundle,
         own_only = own_only,
+        needs_local = needs_local,
         visibility = visibility,
         **kwargs
     )
@@ -1051,3 +1092,35 @@ def generate_code_target_sourcelinks(name, code_files, visibility = None):
         visibility = visibility,
     )
     return ":" + name
+
+def _needs_inventory_impl(ctx):
+    """Give the Needs exports of a bundle and of all bundles below it."""
+    inventories = ctx.attr.bundle[DocsBundleInfo].needs_inventories
+
+    # Why fail: with no file, the Needs build would silently load nothing,
+    # and ``bazel run`` would fail on ``$(rlocationpaths)`` with an unclear
+    # message.
+    if not inventories.to_list():
+        fail(
+            "%s has no Needs: neither it nor a bundle below it has pages. " % ctx.attr.bundle.label +
+            "A docs() project that it mounts gives its Needs through its :docs target; name that instead.",
+        )
+    return [DefaultInfo(files = inventories)]
+
+_needs_inventory = rule(
+    implementation = _needs_inventory_impl,
+    attrs = {
+        "bundle": attr.label(providers = [DocsBundleInfo], mandatory = True),
+    },
+    doc = "The Needs exports that ``external_needs`` gets for a docs_bundle.",
+)
+
+def needs_inventory(name, bundle, visibility = None, testonly = None):
+    """Declare the Needs exports of a bundle, for use in ``external_needs``."""
+    _needs_inventory(
+        name = name,
+        bundle = bundle,
+        visibility = visibility,
+        tags = ["manual"],
+        testonly = testonly,
+    )

@@ -16,12 +16,14 @@
 The ``docs_bundle`` macro describes which documentation files belong to a
 reusable bundle and how nested bundles are composed. Source-bearing bundles
 also create a ``<name>.__internal__.needs_local`` export containing Needs from
-their own sources. The root bundle created by ``docs()`` follows the same rule;
-its existing project-wide ``needs_json`` export remains available as well.
-The root ``docs()`` build can import another public bundle's local inventory to
-resolve references to Needs owned by that bundle. A bundle can associate itself
-with a repository's root docs configuration without depending on the root
-bundle's composed content.
+their own sources. The root bundle created by ``docs()`` has none: the
+project's Needs are exported as a whole by ``needs_json``.
+Both macros accept ``external_needs``: Needs of other targets that their pages
+can link to. A ``docs()`` label there gives the Needs of that project as it is
+published. A ``docs_bundle`` label gives the Needs of that bundle and of all
+bundles mounted below it. A bundle can associate itself with a
+repository's root docs configuration without depending on the root bundle's
+composed content.
 """
 
 # Multiple approaches are available to build the same documentation output:
@@ -66,6 +68,7 @@ load(
     "external_docs_runfiles",
     "generate_code_target_sourcelinks",
     "merge_bundle_sourcelinks",
+    "needs_inventory",
     "sphinx_config_options",
 )
 load(
@@ -110,10 +113,11 @@ def _needs_sphinx_extra_opts(
         for option in _sphinx_define(name, value)
     ]
 
-def _declare_sphinx_build_binary(name, data, deps):
+def _declare_sphinx_build_binary(name, data, deps, testonly = None):
     """Declare the private Sphinx executable used by one Needs target."""
     sphinx_build_name = _bundle_internal_target(name, "sphinx_build")
     py_binary(
+        testonly = testonly,
         name = sphinx_build_name,
         srcs = [Label("//src/docs_cli:cli.py")],
         data = data,
@@ -140,7 +144,8 @@ def _needs_sphinx_docs(
         score_metamodel_yaml = None,
         tools = [],
         sphinx_build_data = [],
-        visibility = None):
+        visibility = None,
+        testonly = None):
     """Declare one Bazel action that runs Sphinx's Needs builder.
 
     String settings travel as Sphinx ``--define`` options. Bazel labels stay
@@ -160,6 +165,7 @@ def _needs_sphinx_docs(
         name,
         sphinx_build_data + [tool for tool in tools if tool not in sphinx_build_data],
         sphinx_build_deps,
+        testonly = testonly,
     )
     sphinx_docs(
         name = name,
@@ -185,18 +191,20 @@ def _needs_sphinx_docs(
         tools = tools,
         visibility = visibility,
         tags = ["manual"],
+        testonly = testonly,
     )
 
 def _bundle_internal_target(name, target):
     """Return the conventional name for a target internal to a bundle."""
     return name + ".__internal__." + target
 
-def _bundle_needs_local_label(bundle):
-    """Map a public docs or docs_bundle label to its local Needs export.
+def _bundle_needs_inventory_label(bundle):
+    """Map a public docs or docs_bundle label to its Needs inventory target.
 
     The public target identifies the bundle that owns the Needs. Its private
-    sibling export has a predictable name, but callers should not have to use
-    that implementation name directly.
+    sibling ``<name>.__internal__.needs_inventory`` gives the needs.json
+    files, but callers should not have to use that implementation name
+    directly.
     """
     label = str(bundle)
 
@@ -223,13 +231,15 @@ def _bundle_needs_local_label(bundle):
             "external_needs entries must name a docs() or docs_bundle target, got %r" %
             label,
         )
-    return package + ":" + _bundle_internal_target(target, "needs_local")
+    return package + ":" + _bundle_internal_target(target, "needs_inventory")
 
 def _resolve_external_needs_labels(external_needs):
     """Resolve public bundle labels and preserve supported inventory labels.
 
     Public ``docs()`` and ``docs_bundle`` targets are translated to their
-    owner-only Needs exports. ``needs_json_file`` directly identifies an
+    ``needs_inventory`` targets. For a ``docs_bundle``, that is the own Needs
+    export of the bundle and of every bundle mounted below it. For ``docs()``,
+    it is the project's published ``needs_json_file``. ``needs_json_file`` directly identifies an
     inventory file, so keep that supported target unchanged. Also keep
     ``needs_json`` working as a deprecated form without a warning for now.
     """
@@ -243,7 +253,7 @@ def _resolve_external_needs_labels(external_needs):
         if target in ("needs_json", "needs_json_file"):
             inventory_labels.append(label)
         else:
-            inventory_labels.append(_bundle_needs_local_label(label))
+            inventory_labels.append(_bundle_needs_inventory_label(label))
     return inventory_labels
 
 def _package_relative_project_url(base_url, package_path):
@@ -300,8 +310,9 @@ def _declare_docs_bundle(
     """Declare the shared bundle target implementation.
 
     This helper performs the bundle declaration used by both public entry
-    points. It returns the source and sourcelink inputs used by the standalone
-    Needs export created for source-bearing bundles.
+    points. For a ``docs_bundle``, it returns the source and sourcelink inputs
+    used by the bundle's own Needs export. For the bundle of ``docs()``, it
+    returns only ``code_file_lists``.
     Args:
       name: target name.
       source_dir: optional directory holding this bundle's own doc sources. It is
@@ -365,6 +376,20 @@ def _declare_docs_bundle(
     # each kind can retain its own runtime path and staging behavior.
     source_dir_globbed = glob_doc_sources(source_dir) if source_dir != None else []
 
+    # The public bundle depends on its own Needs export and through it on the
+    # own-only view, so these internal targets are test-only when it is.
+    # ``None`` leaves the attribute unset, so a package's
+    # ``default_testonly`` applies as it does to the public bundle.
+    testonly = kwargs.get("testonly")
+
+    # The own Needs export of this bundle, declared by
+    # _declare_bundle_local_needs. Only a bundle with its own pages has one.
+    # The bundle of a docs() project has none: its Needs are in the project's
+    # ``needs_json``.
+    needs_local = None
+    if (source_dir_globbed or srcs) and not is_root_bundle:
+        needs_local = ":" + _bundle_internal_target(name, "needs_local")
+
     # The private file set is the single source of implementation artifacts.
     # Sourcelinks scan these same bounded files; consumers can inspect the
     # internal target without adding a field to the public bundle manifest.
@@ -407,9 +432,21 @@ def _declare_docs_bundle(
         primary_need_id = primary_need_id,
         root_docs_config = root_docs_config,
         is_root_bundle = is_root_bundle,
+        needs_local = needs_local,
         visibility = visibility,
         **kwargs
     )
+
+    # What another target gets with ``external_needs = [<this bundle>]``: the
+    # own Needs exports of this bundle and of every bundle mounted below it.
+    # docs() declares its own, see there.
+    if not is_root_bundle:
+        needs_inventory(
+            name = _bundle_internal_target(name, "needs_inventory"),
+            bundle = ":" + name,
+            visibility = visibility,
+            testonly = testonly,
+        )
 
     # File identities are intrinsic bundle metadata, independent of whether a
     # coverage report is available. Export the composed view under the bundle's
@@ -418,6 +455,11 @@ def _declare_docs_bundle(
         name = _bundle_internal_target(name, "code_file_lists"),
         bundle = ":" + name,
     )
+
+    # The bundle of a docs() project has no own Needs export: its Needs are in
+    # the project's ``needs_json``. So it needs no own-only view either.
+    if is_root_bundle:
+        return struct(code_file_lists = code_file_lists)
 
     # The bundle above is the full documentation tree, with all child bundles,
     # so that a parent can mount and render it.
@@ -451,6 +493,7 @@ def _declare_docs_bundle(
         is_root_bundle = is_root_bundle,
         visibility = visibility,
         tags = ["manual"],
+        testonly = testonly,
     )
 
     # The Sphinx action also needs a manifest: it says which bundle owns each
@@ -464,6 +507,7 @@ def _declare_docs_bundle(
         # Manual, like the bundle that it reads. Why: an invalid bundle of a
         # negative test must not stop `bazel build //...`.
         tags = ["manual"],
+        testonly = testonly,
     )
 
     return struct(
@@ -484,26 +528,23 @@ def _declare_bundle_local_needs(
         mounts_manifest,
         data = [],
         visibility = None,
-        config = None,
-        deps = [],
-        resolved_external_needs_labels = []):
-    """Create a standalone Needs export for a bundle's direct sources.
+        resolved_external_needs_labels = [],
+        testonly = None):
+    """Create the own Needs export of a ``docs_bundle``.
 
-    Standalone ``docs_bundle`` exports use Sphinx's configuration-free mode
-    with structured baseline overrides. The root bundle created by ``docs()``
-    may provide the project's own ``conf.py`` while that compatibility path is
-    being phased out.
+    The export uses Sphinx's configuration-free mode with structured baseline
+    overrides.
 
     The action reads the own-only view of the bundle, not the full bundle.
     So this inventory holds only the Needs from the bundle's own pages; each
-    child bundle has its own export. A root ``docs()`` export may also load
-    already-resolved external inventories while checking links in its sources;
-    those imported Needs are not included in the output inventory.
+    child bundle has its own export. The export may also load the resolved
+    ``external_needs`` inventories, so links in the bundle's pages to those
+    Needs resolve. These Needs are not part of the export.
     """
     if not source_dir_globbed and not srcs:
         return
 
-    sphinx_build_deps = _sphinx_runtime_deps(deps)
+    sphinx_build_deps = _sphinx_runtime_deps([])
 
     needs_local = _bundle_internal_target(name, "needs_local")
     needs_local_builder = _bundle_internal_target(name, "needs_local_builder")
@@ -514,7 +555,7 @@ def _declare_bundle_local_needs(
     _needs_sphinx_docs(
         name = needs_local_builder,
         bundle = source_bundle,
-        config = config,
+        config = None,
         sphinx_build_deps = sphinx_build_deps,
         sphinx_build_data = data,
         master_doc = entry_doc,
@@ -527,6 +568,7 @@ def _declare_bundle_local_needs(
         # that implementation output private; external consumers need only
         # the extracted needs.json file below.
         visibility = ["//visibility:private"],
+        testonly = testonly,
     )
 
     # A Bazel directory artifact cannot also expose one of its children as a
@@ -541,6 +583,7 @@ def _declare_bundle_local_needs(
         cmd = "cp $(execpath :" + needs_local_builder + ")/needs.json $@",
         visibility = visibility,
         tags = ["manual"],
+        testonly = testonly,
     )
 
 def docs_bundle(
@@ -554,6 +597,7 @@ def docs_bundle(
         primary_need_id = None,
         root_docs = None,
         visibility = None,
+        external_needs = [],
         **kwargs):
     """Declare a reusable documentation bundle.
 
@@ -564,6 +608,11 @@ def docs_bundle(
     documentation project's structured configuration, including
     ``required_in_id``, without making it depend on the root bundle's composed
     documentation sources.
+
+    ``external_needs`` works as in ``docs()``: the pages of this bundle can
+    link to these Needs. The bundle's own Needs export loads them for that,
+    but does not contain them, and the bundle does not mount them. A bundle
+    can not name a bundle that mounts it: that is a dependency cycle.
     """
     bundle = _declare_docs_bundle(
         name = name,
@@ -591,6 +640,10 @@ def docs_bundle(
         mounts_manifest = bundle.local_manifest,
         data = data,
         visibility = visibility,
+        resolved_external_needs_labels = _resolve_external_needs_labels(external_needs),
+        # The public bundle depends on this export, so a test-only bundle
+        # needs a test-only export.
+        testonly = kwargs.get("testonly"),
     )
 
 def _missing_requirements(deps):
@@ -692,10 +745,14 @@ def docs(
         it in ``external_needs``.
       deps: Additional dependencies for the documentation build.
       external_needs: Labels of public ``docs()`` or ``docs_bundle`` targets
-                      whose Needs can be referenced by this project. The
-                      ``needs_json`` label remains accepted as a deprecated
-                      form, without a warning for now. ``needs_json_file`` is
-                      also supported for directly naming an inventory file.
+                      whose Needs can be referenced by this project. A
+                      ``docs()`` label (``:docs`` or its ``:docs_bundle``)
+                      gives the Needs of that project as it is published. A
+                      ``docs_bundle`` label gives the Needs of that bundle and
+                      of all bundles mounted below it. ``needs_json_file``
+                      gives the same Needs as ``:docs`` and is still
+                      accepted. The ``needs_json`` label remains accepted as a
+                      deprecated form, without a warning for now.
       code_targets: Implementation targets or filegroups to scan for source code
                     links. Dependencies are scanned within this bundle's repository
                     and BUILD package, including subpackages; filegroups expand
@@ -809,6 +866,20 @@ def docs(
         tags = ["manual"],
     )
 
+    # What another target gets with ``external_needs = ["@x//:docs"]``: the
+    # Needs of the whole project as it is published, including the bundles
+    # that it mounts. Unlike the own Needs exports of the bundles, they carry
+    # the pages where the mounted bundles end up, so links to them go to the
+    # right page. Consumers mount this project as ``:docs_bundle``, so
+    # ``external_needs`` accepts that label as well.
+    for inventory_name in ("docs", "docs_bundle"):
+        native.alias(
+            name = _bundle_internal_target(inventory_name, "needs_inventory"),
+            actual = ":needs_json_file",
+            visibility = ["//visibility:public"],
+            tags = ["manual"],
+        )
+
     # The runtime manifest must be generated from the actual root bundle. The
     # root entry carries the project's direct code_targets and gives Python a
     # complete composition snapshot alongside the nested mounts.
@@ -817,26 +888,6 @@ def docs(
         bundle = ":docs_bundle",
     )
 
-    # As with child docs_bundle targets, export Needs from the root's direct
-    # source provider. Nested bundles are rendered by docs_bundle but keep
-    # separate ownership and separate local Needs inventories.
-    _declare_bundle_local_needs(
-        # The public producer target is named ``docs``. Its local Needs export
-        # uses the same name so another project's ``external_needs = [":docs"]``
-        # resolves to the inventory this macro actually creates.
-        name = "docs",
-        source_bundle = root_bundle.source_bundle,
-        source_dir_globbed = root_bundle.source_dir_globbed,
-        srcs = [],
-        entry_doc = "index",
-        sourcelinks_json = root_bundle.sourcelinks_json,
-        mounts_manifest = root_bundle.local_manifest,
-        data = data,
-        visibility = ["//visibility:public"],
-        config = sphinx_config,
-        deps = deps,
-        resolved_external_needs_labels = external_needs_labels,
-    )
     merge_bundle_sourcelinks(
         name = "sourcelinks_json",
         bundle = ":docs_bundle",

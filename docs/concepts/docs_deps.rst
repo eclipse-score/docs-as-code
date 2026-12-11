@@ -27,9 +27,10 @@ When running ``bazel run :docs``, the documentation build system orchestrates mu
      * Optionally, merge source links using the ``merge_sourcelinks`` rule.
 
    * Imported Needs are gathered from public ``docs()`` or ``docs_bundle``
-     targets specified in ``external_needs``. The ``needs_json`` label remains
-     accepted as a deprecated form without a warning for now; ``needs_json_file``
-     remains supported for directly naming an inventory file. A Needs
+     targets specified in ``external_needs``. Such a target also gives the
+     Needs of all bundles that it mounts. ``needs_json_file`` gives the same
+     Needs as ``docs`` and is still accepted; the ``needs_json`` label remains
+     accepted as a deprecated form without a warning for now. A Needs
      inventory in ``data`` is rejected; declare it through ``external_needs``.
 
 2. Documentation sources are read from the specified source directory (default: ``docs/``).
