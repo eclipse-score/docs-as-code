@@ -18,5 +18,8 @@ load("@score_docs_as_code//:docs.bzl", "docs_bundle")
 docs_bundle(
     name = "docs_bundle",
     source_dir = "content",
+    external_needs = [
+        "//reference_integration/score_platform:docs",
+    ],
     visibility = ["//visibility:public"],
 )

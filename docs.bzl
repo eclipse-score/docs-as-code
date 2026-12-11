@@ -557,6 +557,7 @@ def docs_bundle(
         data = [],
         entry_doc = "index",
         bundles = [],
+        external_needs = [],
         code_targets = [],
         primary_need_id = None,
         root_docs = None,
@@ -572,6 +573,8 @@ def docs_bundle(
     ``required_in_id``, without making it depend on the root bundle's composed
     documentation sources.
     """
+    resolved_external_needs_labels = _resolve_external_needs_labels(external_needs)
+
     bundle = _declare_docs_bundle(
         name = name,
         source_dir = source_dir,
@@ -598,6 +601,7 @@ def docs_bundle(
         entry_doc = entry_doc,
         sourcelinks_json = bundle.sourcelinks_json,
         mounts_manifest = bundle.local_manifest,
+        resolved_external_needs_labels = resolved_external_needs_labels,
         data = data,
         visibility = visibility,
     )
