@@ -4860,7 +4860,7 @@
   {
     "name": "test_external_needs__test_extend_needs_json_exporter_uses_configured_value",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "48",
+    "line": "36",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4874,7 +4874,7 @@
   {
     "name": "test_external_needs__test_extend_needs_json_exporter_can_override_export_metadata",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "71",
+    "line": "59",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4886,9 +4886,9 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_external_needs__test_external_needs_runfiles_path_is_environment_independent[source0-suffix0-expected0]",
+    "name": "test_external_needs__test_parse_external_needs_files[-expected0]",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "99",
+    "line": "87",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4900,23 +4900,9 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_external_needs__test_parse_bazel_external_need_marks_same_repository_labels_local",
+    "name": "test_external_needs__test_parse_external_needs_files[[]-expected1]",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "125",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": "interface-test",
-    "DerivationTechnique": "explorative-testing",
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
-    "name": "test_external_needs__test_parse_external_needs_labels_filters_ordinary_data_labels",
-    "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "140",
+    "line": "87",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4928,9 +4914,9 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_external_needs__test_external_needs_source_path_selects_target_layout[source0-expected0]",
+    "name": "test_external_needs__test_parse_external_needs_files[[\"/a/needs.json\", \"/b/needs_json/_build/needs\"]-expected2]",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "159",
+    "line": "87",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4942,51 +4928,9 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_external_needs__test_external_needs_source_path_selects_target_layout[source1-expected1]",
+    "name": "test_external_needs__test_parse_external_needs_files_rejects_other_values[not json]",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "159",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": "interface-test",
-    "DerivationTechnique": "equivalence-classes",
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
-    "name": "test_external_needs__test_configured_runfiles_dir_is_used_for_external_sources",
-    "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "192",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": "interface-test",
-    "DerivationTechnique": "explorative-testing",
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
-    "name": "test_external_needs__test_external_needs_source_config_parses_labels",
-    "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "214",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": "interface-test",
-    "DerivationTechnique": "equivalence-classes",
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
-    "name": "test_external_needs__test_external_needs_source_rejects_descriptors",
-    "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "239",
+    "line": "108",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4998,51 +4942,9 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_external_needs__test_add_external_needs_json_appends_entry",
+    "name": "test_external_needs__test_parse_external_needs_files_rejects_other_values[{\"a\": 1}]",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "260",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": "interface-test",
-    "DerivationTechnique": "explorative-testing",
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
-    "name": "test_external_needs__test_add_external_needs_json_appends_entry_local",
-    "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "293",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": "interface-test",
-    "DerivationTechnique": "explorative-testing",
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
-    "name": "test_external_needs__test_add_needs_json_file_appends_entry",
-    "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "330",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": "interface-test",
-    "DerivationTechnique": "explorative-testing",
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
-    "name": "test_external_needs__test_add_external_needs_json_missing_file_keeps_list_empty",
-    "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "368",
+    "line": "108",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5054,9 +4956,23 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_external_needs__test_duplicate_external_need_ids_with_same_base_url_are_reported",
+    "name": "test_external_needs__test_parse_external_needs_files_rejects_other_values[[1]]",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "423",
+    "line": "108",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": "interface-test",
+    "DerivationTechnique": "error-guessing",
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
+    "name": "test_external_needs__test_inventory_files_and_directories_are_registered",
+    "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
+    "line": "151",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5068,9 +4984,9 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_external_needs__test_duplicate_external_need_ids_with_different_base_urls_do_not_warn",
+    "name": "test_external_needs__test_unpublished_bundle_export_gets_the_reserved_host",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "484",
+    "line": "177",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5082,15 +4998,15 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_external_needs__test_same_base_url_without_duplicate_ids_does_not_warn",
+    "name": "test_external_needs__test_missing_inventory_is_an_error_and_not_registered",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "519",
+    "line": "197",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
     "url": "",
     "TestType": "interface-test",
-    "DerivationTechnique": "equivalence-classes",
+    "DerivationTechnique": "error-guessing",
     "result_text": "",
     "PartiallyVerifies": null,
     "FullyVerifies": null
@@ -7730,7 +7646,7 @@
   {
     "name": "main_test__test_build_action_selects_sphinx_builder[incremental-html]",
     "file": "src/docs_cli/main_test.py",
-    "line": "65",
+    "line": "64",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7744,7 +7660,7 @@
   {
     "name": "main_test__test_build_action_selects_sphinx_builder[check-needs]",
     "file": "src/docs_cli/main_test.py",
-    "line": "65",
+    "line": "64",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7758,7 +7674,7 @@
   {
     "name": "main_test__test_build_action_selects_sphinx_builder[linkcheck-linkcheck]",
     "file": "src/docs_cli/main_test.py",
-    "line": "65",
+    "line": "64",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7772,7 +7688,7 @@
   {
     "name": "main_test__test_build_action_selects_sphinx_builder[build_needs_json-needs]",
     "file": "src/docs_cli/main_test.py",
-    "line": "65",
+    "line": "64",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7786,7 +7702,7 @@
   {
     "name": "main_test__test_docs_build_dir_overrides_interactive_output_dir[None-/workspace/component/_build]",
     "file": "src/docs_cli/main_test.py",
-    "line": "121",
+    "line": "120",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7800,7 +7716,7 @@
   {
     "name": "main_test__test_docs_build_dir_overrides_interactive_output_dir[-/workspace/component/_build]",
     "file": "src/docs_cli/main_test.py",
-    "line": "121",
+    "line": "120",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7814,7 +7730,7 @@
   {
     "name": "main_test__test_docs_build_dir_overrides_interactive_output_dir[docs_build_tmp-/workspace/component/docs_build_tmp]",
     "file": "src/docs_cli/main_test.py",
-    "line": "121",
+    "line": "120",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7828,7 +7744,7 @@
   {
     "name": "main_test__test_docs_build_dir_overrides_interactive_output_dir[/tmp/docs_out-/tmp/docs_out]",
     "file": "src/docs_cli/main_test.py",
-    "line": "121",
+    "line": "120",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7842,7 +7758,7 @@
   {
     "name": "main_test__test_docs_build_dir_rejects_paths_that_cleanup_could_destroy[.]",
     "file": "src/docs_cli/main_test.py",
-    "line": "149",
+    "line": "148",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7856,7 +7772,7 @@
   {
     "name": "main_test__test_docs_build_dir_rejects_paths_that_cleanup_could_destroy[..]",
     "file": "src/docs_cli/main_test.py",
-    "line": "149",
+    "line": "148",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7870,7 +7786,7 @@
   {
     "name": "main_test__test_docs_build_dir_rejects_paths_that_cleanup_could_destroy[/]",
     "file": "src/docs_cli/main_test.py",
-    "line": "149",
+    "line": "148",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7884,7 +7800,7 @@
   {
     "name": "main_test__test_docs_build_dir_rejects_paths_that_cleanup_could_destroy[/workspace]",
     "file": "src/docs_cli/main_test.py",
-    "line": "149",
+    "line": "148",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7898,7 +7814,7 @@
   {
     "name": "main_test__test_docs_build_dir_rejects_paths_that_cleanup_could_destroy[docs]",
     "file": "src/docs_cli/main_test.py",
-    "line": "149",
+    "line": "148",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7912,7 +7828,7 @@
   {
     "name": "main_test__test_failed_build_returns_exit_code_and_forces_next_build_clean",
     "file": "src/docs_cli/main_test.py",
-    "line": "168",
+    "line": "167",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7926,7 +7842,7 @@
   {
     "name": "main_test__test_live_preview_uses_port_and_bundle_watches",
     "file": "src/docs_cli/main_test.py",
-    "line": "220",
+    "line": "219",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7940,7 +7856,7 @@
   {
     "name": "main_test__test_bazel_configuration_resolves_runfiles_and_preserves_repo_relative_edit_path",
     "file": "src/docs_cli/main_test.py",
-    "line": "281",
+    "line": "280",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7954,7 +7870,7 @@
   {
     "name": "main_test__test_configuration_free_build_forwards_structured_sphinx_options",
     "file": "src/docs_cli/main_test.py",
-    "line": "324",
+    "line": "332",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7968,7 +7884,7 @@
   {
     "name": "main_test__test_bazel_build_resolves_mount_manifest_from_execroot",
     "file": "src/docs_cli/main_test.py",
-    "line": "348",
+    "line": "356",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7980,15 +7896,43 @@
     "FullyVerifies": null
   },
   {
-    "name": "main_test__test_bazel_needs_action_uses_external_needs_labels_channel",
+    "name": "main_test__test_bazel_needs_action_passes_execroot_external_needs_files",
     "file": "src/docs_cli/main_test.py",
-    "line": "380",
+    "line": "388",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
     "url": "",
     "TestType": "interface-test",
     "DerivationTechnique": "explorative-testing",
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
+    "name": "main_test__test_external_needs_file_listed_twice_is_passed_once",
+    "file": "src/docs_cli/main_test.py",
+    "line": "413",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": "interface-test",
+    "DerivationTechnique": "explorative-testing",
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
+    "name": "main_test__test_external_needs_file_path_with_a_space_stays_one_path",
+    "file": "src/docs_cli/main_test.py",
+    "line": "446",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": "interface-test",
+    "DerivationTechnique": "boundary-values",
     "result_text": "",
     "PartiallyVerifies": null,
     "FullyVerifies": null
@@ -7996,7 +7940,7 @@
   {
     "name": "main_test__test_direct_invocation_resolves_paths_relative_to_cwd",
     "file": "src/docs_cli/main_test.py",
-    "line": "404",
+    "line": "479",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
