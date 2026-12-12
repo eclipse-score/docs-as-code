@@ -13,16 +13,14 @@
 
 load("@score_docs_as_code//:docs.bzl", "docs")
 
-# Keep this consumer separate from the producers' source trees. That lets the
-# runtime test load a public docs_bundle export and a needs_json_file from
-# different packages without importing the same Need twice.
+# The three entries come from different producers, so no Need comes twice.
 docs(
     external_needs = [
-        # A docs() label resolves to that producer's local Needs inventory.
+        # A docs() label gives the Needs of that project as it is published.
         "//reference_integration/score_platform:docs",
-        # A docs_bundle() label resolves to its local Needs inventory.
+        # A docs_bundle() label gives the Needs of that bundle's own pages.
         "//external_needs_inputs/bundle:docs_bundle",
-        # A direct inventory file label remains supported for non-bundle inputs.
+        # needs_json_file gives the same Needs as the project's :docs.
         "//subdirectory_bundle/producer:needs_json_file",
     ],
     project = "External Needs Inputs",

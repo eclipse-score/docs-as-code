@@ -116,10 +116,7 @@ Minimal example (root ``BUILD``)
   .. note::
 
      To reference Needs owned by another documentation project, use
-     ``external_needs`` with that project's public ``:docs`` target or a
-     public ``:docs_bundle`` target. The ``:needs_json`` label remains accepted
-     as a deprecated form without a warning for now. ``:needs_json_file`` is
-     also supported for directly naming an inventory file.
+     ``external_needs``; see below.
 
 - ``bundles`` (list of placement dicts)
   Documentation bundles to overlay into this project's documentation tree,
@@ -149,14 +146,33 @@ Minimal example (root ``BUILD``)
   documentation project. A project may contain many other Needs; when this
   value is set, bundle-level target metadata is written only to this Need.
 
+.. _external_needs_attribute:
+
 - ``external_needs`` (list of bazel labels)
-  Public ``:docs`` or ``:docs_bundle`` targets from other modules or
-  repositories. ``docs()`` maps each label to that target's locally owned
-  Needs inventory, so imported descendants are not treated as part of the
-  target's own inventory. The referenced Needs can then be used by this
-  project's documentation and its ``needs_json`` output. The ``:needs_json``
-  label remains accepted as a deprecated form without a warning for now;
-  ``:needs_json_file`` remains supported as a direct inventory-file target.
+  Needs that this project's pages can link to, but that other targets own.
+  Each entry is one of:
+
+  - A public ``docs()`` target (``:docs``, or its ``:docs_bundle``). It gives
+    the Needs of the whole project as it is published, including the bundles
+    that it mounts. Links to them go to the pages where they are published.
+  - A public ``docs_bundle`` target. It gives the Needs of that bundle's own
+    pages, not those of the bundles mounted below it. A bundle is not
+    published by itself, so links to its Needs can not go to the page where
+    a project mounts it. Prefer the ``docs()`` target of the project that
+    publishes them.
+  - ``:needs_json_file`` of a ``docs()`` project: the same Needs as its
+    ``:docs``. Still accepted; prefer ``:docs``. ``:needs_json`` remains
+    accepted as a deprecated form without a warning for now.
+
+  The referenced Needs can then be used by this project's documentation and
+  its ``needs_json`` output.
+
+  The same Need from two entries, or from an entry and a bundle in
+  ``bundles``, fails the build as a duplicate ID. So:
+
+  - When you mount only some bundles of a project, do not name its ``:docs``:
+    name the bundles that you need instead.
+  - When one project mounts another, name only the outer one.
 
 - ``metamodel`` (bazel label, optional)
   Path to a custom ``metamodel.yaml`` file.
