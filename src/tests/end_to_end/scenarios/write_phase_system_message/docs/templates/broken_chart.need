@@ -1,0 +1,3 @@
+.. score-report-pie:: Broken chart
+
+   This directive was removed from docs-as-code; parsing it must fail the build.

@@ -204,16 +204,16 @@ def test_nested_needs_are_exported_once_below_the_parent_mount(
         need_id: need["docname"] for need_id, need in needs.items()
     } == dict.fromkeys(
         [
-            "gd_req__docs_bzl_nested_bundle",
-            "rl__docs_bzl",
-            "tool_req__docs_bzl_nested_bundle",
-            "wf__docs_bzl",
-            "wp__docs_bzl",
+            "gd_req__end_to_end_nested_bundle",
+            "rl__end_to_end",
+            "tool_req__end_to_end_nested_bundle",
+            "wf__end_to_end",
+            "wp__end_to_end",
         ],
         f"{PARENT_MOUNT}/index",
     )
-    assert needs["tool_req__docs_bzl_nested_bundle"]["satisfies"] == [
-        "gd_req__docs_bzl_nested_bundle"
+    assert needs["tool_req__end_to_end_nested_bundle"]["satisfies"] == [
+        "gd_req__end_to_end_nested_bundle"
     ]
 
 
@@ -225,7 +225,7 @@ def test_code_target_sources_are_collected_transitively_and_once(
     a py_binary that the root and the child both list (reported once). The
     untagged example_main.cc contributes nothing."""
     # source_code_link is one string of "<url><><file>:<line>" entries.
-    links = cast("str", needs["tool_req__docs_bzl_nested_bundle"]["source_code_link"])
+    links = cast("str", needs["tool_req__end_to_end_nested_bundle"]["source_code_link"])
 
     assert sorted(link.split("<>")[1] for link in links.split(", ")) == [
         f"{MODULE_PATH}/child/example.cc:1",

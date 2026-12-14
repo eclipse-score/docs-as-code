@@ -136,6 +136,12 @@ tree.
 The ordering is significant: ``score_mounts`` runs before ``sphinx_mounts`` so
 the manifest is authoritative at build time, and ``score_sync_toml`` runs after
 it so the TOML writer sees the resolved structured entries.
+Whenever a manifest exists, ``score_mounts`` turns off the ``ubproject.toml``
+reading of ``sphinx_mounts``, so a file left over from an earlier build cannot
+change the mounts. This also turns off variant rules
+(``[[source.variant_sources]]``) in that file, which docs-as-code does not use.
+Builds without a manifest, such as Esbonio and direct Sphinx runs, still read
+their mounts from ``ubproject.toml``.
 
 Why bundles are not materialized
 --------------------------------

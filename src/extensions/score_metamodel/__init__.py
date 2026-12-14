@@ -182,6 +182,12 @@ def _run_checks(app: Sphinx) -> None:
             "Please fix them as soon as possible.\n"
         )
 
+    if log.errors:
+        logger.error(f"{log.errors} needs have issues reported as errors.")
+        # `logger.error` alone does not fail the build in Sphinx,
+        # so mark the build as failed explicitly.
+        app.statuscode = 1
+
 
 def _resolve_linkable_types(
     link_name: str,
@@ -281,13 +287,12 @@ def setup(app: Sphinx) -> dict[str, str | bool]:
     # SCORE rules affect validation of existing Needs, so changes to the rules
     # must invalidate the Sphinx environment on incremental builds.
     app.add_config_value("score_need_types", [], rebuild="env", types=list)
-    app.add_config_value("external_needs_source", "", rebuild="env")
     app.add_config_value(
-        "runfiles_dir",
+        "external_needs_files",
         "",
         rebuild="env",
         types=str,
-        description="Bazel runfiles root supplied by the documentation CLI.",
+        description="JSON list of external Needs inventory paths, set by the documentation CLI.",
     )
     app.add_config_value("score_metamodel_yaml", "", rebuild="env")
     app.add_config_value("required_in_id", [], rebuild="env")

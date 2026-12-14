@@ -1,6 +1,13 @@
 # *******************************************************************************
 # Copyright (c) 2026 Contributors to the Eclipse Foundation
 #
+# See the NOTICE file(s) distributed with this work for additional
+# information regarding copyright ownership.
+#
+# This program and the accompanying materials are made available under the
+# terms of the Apache License Version 2.0 which is available at
+# https://www.apache.org/licenses/LICENSE-2.0
+#
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 """Serialize Bazel-derived mount metadata for ``needs-config-writer``."""
@@ -51,11 +58,9 @@ def materialize_mounts(entries: list[dict[str, Any]]) -> Path | None:
     lines: list[str] = []
     for entry in entries:
         source_files = entry.get("files", [])
-        lines.extend(
-            [
-                "[[mounts]]",
-            ]
-        )
+        # sphinx-mounts warns about the deprecated top-level [[mounts]] when it
+        # reads this file, and the docs build treats warnings as errors.
+        lines.append("[[source.mounts]]")
         if source_files:
             # Preserve explicit source mounts as a file allowlist in the
             # generated TOML instead of widening them back to a directory.

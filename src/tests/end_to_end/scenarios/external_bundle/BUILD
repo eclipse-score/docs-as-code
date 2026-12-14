@@ -17,10 +17,14 @@ load("@score_docs_as_code//:docs.bzl", "docs")
 # sandboxed :needs_json target must be able to walk an external bundle rather
 # than silently omitting it. The host has no Needs of its own; the mounted
 # bundle and the imported inventory come from other modules/packages.
+#
+# The mount point shares nothing with the bundle's ID feature parts
+# (testcase__tool_report_mounted__*), so those IDs pass only because the
+# bundle's own module, score_tool_report_mounted, stays allowed.
 docs(
     bundles = [{
         "bundle": "@score_tool_report_mounted//:docs_bundle",
-        "mount_at": "mounted",
+        "mount_at": "external",
     }],
     # The mounted tool requirement satisfies a process guideline need.
     external_needs = ["//reference_integration/process:needs_json"],

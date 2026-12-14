@@ -23,10 +23,19 @@ host module must not count them.
    :version: 1
    :satisfies: gd_req__tool_attr_uid[version==1]
 
-   Belongs to the mounted module.
+   Belongs to the mounted module. The tool qualification report of the host
+   module must not list it as a gap. Its ID has no feature part, so the ID
+   feature check does not apply.
 
 .. testcase:: Verifies the mounted capability
-   :id: testcase__mounted__capability
+   :id: testcase__tool_report_mounted__capability
    :version: 1
    :result: passed
    :fully_verifies: tool_req__mounted_capability
+
+   Tests that a mounted bundle may use its own Bazel module's name in IDs.
+   The feature part ``tool_report_mounted`` appears neither in this
+   document's path nor in the mount point that the ``external_bundle``
+   scenario uses (``external``). The ID passes the feature check only because
+   the bundle comes from the Bazel module ``score_tool_report_mounted``, whose
+   name stays allowed wherever the bundle is mounted.

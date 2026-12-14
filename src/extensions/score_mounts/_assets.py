@@ -81,13 +81,11 @@ def _directory_files(
 
 
 def _add_copy(copies: dict[str, Path], output_path: str, source: Path) -> None:
-    """Add one copy. Stop the build if another asset has the same output path.
-
-    Why: the Bazel check compares only the mounted paths of the assets. A
-    file inside a folder asset can still get the same output path as a file
-    asset, for example ``x/html/index.html``. Then one file would replace the
-    other, and the build would give no warning.
-    """
+    """Add one copy. Stop the build if another asset has the same output path."""
+    # Why: the Bazel check compares only the mounted paths of the assets. A
+    # file inside a folder asset can still get the same output path as a file
+    # asset, for example ``x/html/index.html``. Then one file would replace the
+    # other, and the build would give no warning.
     if output_path in copies:
         raise ValueError(
             f"score_mounts: assets {copies[output_path]} and {source} both have "
@@ -102,11 +100,11 @@ def plan_asset_copies(asset_paths: Mapping[str, Path]) -> dict[str, Path]:
     ``asset_paths`` is the asset table (mounted path to location on disk).
     A file asset gives one entry, at its mounted path. A folder asset gives
     one entry for each file in it, below the mounted path of the folder.
-    Why one entry for each file: the conflict check then sees each output
-    file, also the files in a folder asset.
     """
     copies: dict[str, Path] = {}
     for mounted_path, location in asset_paths.items():
+        # Why one entry for each file: the conflict check then sees each output
+        # file, also the files in a folder asset.
         if location.is_dir():
             for output_path, source in _directory_files(
                 location, PurePosixPath(mounted_path)
@@ -124,21 +122,22 @@ def check_asset_conflicts(
 
     ``sphinx_pages`` are the output paths of all pages (for example
     ``child/index.html``). The check does not look at the files on disk.
-    Why: the copy of an asset from the previous build is on disk, and that
-    copy is not a conflict.
     The check compares the text of the paths. This is correct, because each
     output path is relative and in normal form: Bazel stops a ``mount_at``
     with ``..``, a leading ``/``, an empty part or a ``.`` part.
 
     The check also stops a path that is a file and a folder at the same time,
     for example the asset ``guide`` and the page ``guide/index.html``.
-    Why: a file and a folder can not have the same path on disk. The copy
-    would fail, or put the asset at a different path without a warning.
     """
+    # Why not the files on disk: the copy of an asset from the previous build
+    # is on disk, and that copy is not a conflict.
     pages = set(sphinx_pages)
     output_files = pages | _RESERVED_ROOT_FILES | set(copies)
     # Each folder that contains an output file, for example ``guide`` for
     # ``guide/index.html``.
+    # Why the file and folder check: a file and a folder can not have the same
+    # path on disk. The copy would fail, or put the asset at a different path
+    # without a warning.
     output_folders = {
         parent.as_posix()
         for output_file in output_files
@@ -176,18 +175,16 @@ def copy_assets(copies: Mapping[str, Path], outdir: Path) -> int:
     If the target has the same size and modification time as its source, the
     function does not copy it. The copy gets the modification time of the
     source, so the next build can skip the file.
-    Why: a Doxygen folder can have many files, and live_preview builds again
-    after each change.
 
-    The function copies only the content, not the mode. Why: a Bazel output
-    is read-only. A read-only copy would stop the next copy of a changed
-    file with ``PermissionError``. The function first removes an old target,
-    because a copy from an older build can be read-only.
+    The function copies only the content, not the mode. The function first
+    removes an old target.
     """
     copied = 0
     for output_path, source in copies.items():
         target = outdir / output_path
         source_stat = source.stat()
+        # Why skip: a Doxygen folder can have many files, and live_preview
+        # builds again after each change.
         if target.is_file():
             target_stat = target.stat()
             if (
@@ -196,6 +193,10 @@ def copy_assets(copies: Mapping[str, Path], outdir: Path) -> int:
             ):
                 continue
         target.parent.mkdir(parents=True, exist_ok=True)
+        # Why remove first and copy only the content: a Bazel output is
+        # read-only. A read-only copy would stop the next copy of a changed
+        # file with ``PermissionError``, and a copy from an older build can be
+        # read-only.
         target.unlink(missing_ok=True)
         shutil.copyfile(source, target)
         os.utime(target, ns=(source_stat.st_atime_ns, source_stat.st_mtime_ns))
