@@ -39,6 +39,10 @@ Each manifest entry contains:
 * ``mount_at`` and ``attach_to`` — the already-composed Sphinx placement; and
 * ``entry_doc`` — the canonical entry document declared by the source bundle.
 * ``external`` — whether the directory belongs to another Bazel module;
+* ``data`` — the data files of the entry. Each data file has the same location
+  fields as an asset (``src_root``, ``runtime_path``, ``generated`` and
+  ``external``) and ``is_directory``, so ``resolve_location`` finds it with
+  the same rules;
 * ``bundle`` — the declaring bundle's Bazel label, name, explicit primary Need
   ID, and direct targets;
 * ``root_bundle`` — whether this physical entry belongs to the root bundle of
@@ -99,7 +103,7 @@ Directory resolution
 --------------------
 
 ``score_mounts._resolver.resolve_location`` selects the directory that
-``sphinx_mounts`` walks, and the location of each asset. The source directory
+``sphinx_mounts`` walks, and the location of each asset and data file. The source directory
 is never copied.
 
 +------------------------------+-----------------------------------------------+
@@ -120,8 +124,11 @@ relative to the manifest file, because the manifest can live below a Bazel
 package directory.
 
 Incremental builds use the same resolver in ``src/docs_cli/cli.py`` to add every
-mounted directory to ``sphinx-autobuild``'s watch list. Keep these two call
-sites aligned when the manifest contract changes.
+mounted directory, data file and asset to ``sphinx-autobuild``'s watch list.
+A folder is watched as a folder, and for a file its folder is watched. A file
+directly in the workspace root is watched as a file. A watch on the workspace
+root would follow the ``bazel-*`` symlinks into the full Bazel output tree.
+Keep these two call sites aligned when the manifest contract changes.
 
 TOML synchronization
 --------------------
