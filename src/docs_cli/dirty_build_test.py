@@ -249,6 +249,7 @@ def test_mounted_watch_dirs_match_sphinx_mount_paths(tmp_path: Path) -> None:
                                 "runtime_path": "primary/generated.rst",
                                 "generated": True,
                                 "external": False,
+                                "is_directory": False,
                             }
                         ],
                         "root_bundle": True,
@@ -336,6 +337,7 @@ def test_mounted_watch_dirs_use_data_directories_for_pure_data_bundles(
                                 "runtime_path": "pkg/generated/index.rst",
                                 "generated": True,
                                 "external": False,
+                                "is_directory": False,
                             }
                         ],
                         "root_bundle": False,
@@ -355,6 +357,61 @@ def test_mounted_watch_dirs_use_data_directories_for_pure_data_bundles(
 
     assert mounted_watch_dirs(manifest_path, workspace, runfiles_dir) == [
         str(workspace / "bazel-bin/pkg/generated")
+    ]
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_mounted_watch_dirs_watch_a_root_data_file_as_a_file(tmp_path: Path) -> None:
+    """Watch a data file in the workspace root as a file, not its folder.
+
+    The folder of this data file is the workspace root. A watch on the
+    workspace root would also watch the full Bazel output tree through the
+    bazel-* symlinks.
+    """
+    manifest_path = tmp_path / "_mounts_manifest.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "assets": [],
+                "mounts": [
+                    {
+                        "src_root": "",
+                        "runtime_path": "__data__/data_bundle",
+                        "mount_at": "data",
+                        "attach_to": "",
+                        "entry_doc": "index",
+                        "external": False,
+                        "repository": "",
+                        "generated": False,
+                        "data": [
+                            {
+                                "src_root": "supporting-example.txt",
+                                "runtime_path": "supporting-example.txt",
+                                "generated": False,
+                                "external": False,
+                                "is_directory": False,
+                            }
+                        ],
+                        "root_bundle": False,
+                        "bundle": {
+                            "label": "@@//:data_bundle",
+                            "name": "data_bundle",
+                            "code_targets": [],
+                        },
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    workspace = tmp_path / "workspace"
+
+    assert mounted_watch_dirs(manifest_path, workspace, tmp_path / "runfiles") == [
+        str(workspace / "supporting-example.txt")
     ]
 
 
@@ -391,6 +448,7 @@ def test_mounted_watch_dirs_find_external_data_in_runfiles(tmp_path: Path) -> No
                                 "runtime_path": "../vendor+/_assets/diagram.svg",
                                 "generated": False,
                                 "external": True,
+                                "is_directory": False,
                             }
                         ],
                         "root_bundle": False,

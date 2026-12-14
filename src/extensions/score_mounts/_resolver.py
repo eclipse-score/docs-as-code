@@ -100,13 +100,13 @@ class BundleMetadata:
 class ResolvableSpec(Protocol):
     """The fields that ``resolve_location`` reads.
 
-    ``MountSpec`` and ``AssetSpec`` both have these fields.
+    ``MountSpec``, ``AssetSpec`` and ``DataFileSpec`` have these fields.
     The fields are read-only properties, so that frozen dataclasses agree
     with the Protocol.
     """
 
-    # Why: with this Protocol, one function finds the location of mounts and
-    # of assets, so the two cannot use different rules.
+    # Why: with this Protocol, one function finds the location of mounts,
+    # assets and data files, so they cannot use different rules.
     @property
     def generated(self) -> bool: ...
     @property
@@ -123,15 +123,17 @@ class DataFileSpec:
 
     A bundle gives a data file to the build, but the file never becomes a page.
     The location fields are the same as in ``MountSpec`` and ``AssetSpec``.
-    Why: then ``resolve_location`` finds the file with the same rules. For
-    example, an external data file resolves through the runfiles under
-    ``bazel run``, not through the execroot.
+    ``is_directory`` is the same as in ``AssetSpec``.
     """
 
+    # Why the same location fields: then ``resolve_location`` finds the file
+    # with the same rules. For example, an external data file resolves through
+    # the runfiles under ``bazel run``, not through the execroot.
     src_root: str
     runtime_path: str
     generated: bool
     external: bool
+    is_directory: bool
 
     @classmethod
     def from_manifest_entry(cls, entry: dict[str, object]) -> DataFileSpec:
@@ -141,6 +143,7 @@ class DataFileSpec:
             runtime_path=cast("str", entry["runtime_path"]),
             generated=cast("bool", entry["generated"]),
             external=cast("bool", entry["external"]),
+            is_directory=cast("bool", entry["is_directory"]),
         )
 
 
@@ -281,7 +284,7 @@ def resolve_location(
     ws_root: Path | None,
     runfiles_dir: Path | None = None,
 ) -> Path:
-    """Resolve a mount directory or an asset location for ``bazel run`` or a sandbox build.
+    """Resolve a mount, asset or data file location for ``bazel run`` or a sandbox build.
 
     Generated source roots are recorded with their execroot-relative bazel-out
     path, while ``bazel run`` exposes the same artifacts below ``bazel-bin`` in

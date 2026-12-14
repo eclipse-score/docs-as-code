@@ -17,16 +17,20 @@ Conversion of documentation bundles from Bazel into mount and asset metadata.
 load("@score_docs_as_code//:bzl/bundle_rules.bzl", "DocsBundleInfo")
 
 def _file_location(file):
-    """Give the fields that Python uses to find a file at runtime.
+    """Give the fields that Python uses to find and watch a file at runtime.
 
-    Assets and data files use the same fields. Why: then Python finds both
-    with ``resolve_location``, in the Bazel sandbox and under ``bazel run``.
+    Assets and data files use the same fields. ``is_directory`` tells live
+    preview whether to watch the path as a folder.
     """
+
+    # Why the same fields: then Python finds both with ``resolve_location``,
+    # in the Bazel sandbox and under ``bazel run``.
     return {
         "src_root": file.path,
         "runtime_path": file.short_path,
         "generated": not file.is_source,
         "external": file.short_path.startswith("../"),
+        "is_directory": file.is_directory,
     }
 
 def _composition_manifest_impl(ctx):
@@ -91,9 +95,8 @@ def _composition_manifest_impl(ctx):
     json_assets = []
 
     for asset in bundle_info.assets:
-        asset_dict = {
+        asset_dict = _file_location(asset.file) | {
             "mount_at": asset.path,
-            "is_directory": asset.file.is_directory,
             # The bundle that mounts the asset itself, in the same shape as
             # the ``bundle`` of a mount entry. Python allows the asset only
             # for the pages of this bundle.
