@@ -1294,5 +1294,29 @@
     "repo_name": "score_docs_as_code",
     "hash": "",
     "url": ""
+  },
+  {
+    "name": "test_metamodel_violation__test_needextend_violations_are_reported",
+    "file": "src/tests/end_to_end/test_metamodel_violation.py",
+    "line": 46,
+    "need": "tool_req__docs_restrict_needextend",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": ""
+  },
+  {
+    "name": "test_tool_qualification_report__test_conclusion_states_the_verdict_and_its_evidence",
+    "file": "src/tests/end_to_end/test_tool_qualification_report.py",
+    "line": 49,
+    "need": "tool_req__docs_tvr_confidence_level",
+    "verify_type": "partially",
+    "result": "passed",
+    "result_text": "",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": ""
   }
 ]

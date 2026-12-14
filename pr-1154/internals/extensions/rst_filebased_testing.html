@@ -614,6 +614,14 @@ informational allocation-completeness diagnostics.</p>
 </pre></div>
 </div>
 </section>
+<section id="error-diagnostics">
+<h3>Error diagnostics<a class="headerlink" href="#error-diagnostics" title="Link to this heading">#</a></h3>
+<p>Checks marked <code class="docutils literal notranslate"><span class="pre">error_actually</span></code> report to the Sphinx error stream. Use
+<code class="docutils literal notranslate"><span class="pre">:expect_error:</span></code> and <code class="docutils literal notranslate"><span class="pre">:expect_error_not:</span></code> to assert these diagnostics at the
+need’s own location. Error and warning diagnostics stay distinct,
+so a fixture can tell which severity a check currently reports.
+This supports migrating checks to errors piece by piece.</p>
+</section>
 <section id="setup-needs">
 <h3>Setup needs<a class="headerlink" href="#setup-needs" title="Link to this heading">#</a></h3>
 <p>Prerequisite needs (link targets, shared fixtures) carry no <code class="docutils literal notranslate"><span class="pre">:expect:</span></code> /
@@ -729,6 +737,7 @@ selected by the check at all — no warning is emitted. Test this with
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#needs-with-expectations">Needs with expectations</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#warning-message-format">Warning message format</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#informational-diagnostics">Informational diagnostics</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#error-diagnostics">Error diagnostics</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#setup-needs">Setup needs</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-exempt-case">The “exempt” case</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#full-example-graph-check">Full example (graph check)</a></li>
