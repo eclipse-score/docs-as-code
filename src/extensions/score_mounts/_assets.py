@@ -15,9 +15,11 @@
 Sphinx copies only the files that ``image`` or ``download`` use. Other assets,
 for example a Doxygen folder or a PDF for a plain link, must also be at their
 mounted path in the site. This module plans the copies, stops an asset that
-would overwrite a file of Sphinx, and copies only changed files.
+would overwrite a file of Sphinx, copies only changed files, and removes the
+copies of assets that the previous build had and this build does not have.
 """
 
+import json
 import os
 import shutil
 from collections.abc import Iterable, Mapping
@@ -202,3 +204,66 @@ def copy_assets(copies: Mapping[str, Path], outdir: Path) -> int:
         os.utime(target, ns=(source_stat.st_atime_ns, source_stat.st_mtime_ns))
         copied += 1
     return copied
+
+
+def read_copied_paths(record: Path) -> set[str]:
+    """Give the output paths that the previous build copied.
+
+    ``record`` is the file that :func:`write_copied_paths` wrote. If the file
+    does not exist, the function gives an empty set.
+    """
+    if not record.is_file():
+        return set()
+    return set(json.loads(record.read_text(encoding="utf-8")))
+
+
+def write_copied_paths(record: Path, copies: Mapping[str, Path]) -> None:
+    """Write the output paths of ``copies`` to ``record``.
+
+    If ``copies`` is empty, the function removes ``record``.
+    """
+    # Why remove: a project without assets then gets no record file.
+    if not copies:
+        record.unlink(missing_ok=True)
+        return
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(json.dumps(sorted(copies), indent=0), encoding="utf-8")
+
+
+def remove_stale_assets(
+    previous: Iterable[str],
+    copies: Mapping[str, Path],
+    sphinx_pages: Iterable[str],
+    outdir: Path,
+) -> int:
+    """Remove the copies of assets that are not in this build. Give the number
+    of removed files.
+
+    ``previous`` are the output paths that the previous build copied. The
+    function removes each of these files that is not in ``copies`` and not a
+    page of this build. Then it removes the folders that became empty, up to
+    ``outdir``.
+    """
+    # Why: an interactive build (live_preview) uses the same output folder
+    # again. Without this, a file that a folder asset (for example Doxygen) no
+    # longer has stays in the site.
+    # Why not the pages: a page of this build can have the output path of an
+    # old asset. Sphinx wrote that page before this function runs.
+    keep = set(copies) | set(sphinx_pages)
+    removed = 0
+    for output_path in sorted(set(previous) - keep):
+        target = outdir / output_path
+        # Why only a file: the path can now be a folder of other output files.
+        if not target.is_file():
+            continue
+        target.unlink()
+        removed += 1
+        _remove_empty_folders(target.parent, outdir)
+    return removed
+
+
+def _remove_empty_folders(folder: Path, outdir: Path) -> None:
+    """Remove ``folder`` and each parent folder below ``outdir`` while it is empty."""
+    while folder != outdir and outdir in folder.parents and not any(folder.iterdir()):
+        folder.rmdir()
+        folder = folder.parent

@@ -386,7 +386,9 @@ Output
    The HTML builds (``:docs``, ``:live_preview``) copy each asset to its
    mounted path in the site, so a plain link to an asset works, for example a
    link to ``api/html/index.html``. A file that did not change is
-   not copied again. The Needs and check builds (``:needs_json``,
+   not copied again. When an asset file is gone, for example a page that a
+   new Doxygen run no longer makes, the next build removes its copy from the
+   site. The Needs and check builds (``:needs_json``,
    ``:docs_check``) read the assets, but do not copy them. ``:live_preview``
    builds again when an asset changes.
 

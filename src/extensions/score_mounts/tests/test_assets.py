@@ -22,6 +22,9 @@ from src.extensions.score_mounts._assets import (
     check_asset_conflicts,
     copy_assets,
     plan_asset_copies,
+    read_copied_paths,
+    remove_stale_assets,
+    write_copied_paths,
 )
 
 CHILD = "concepts/example_bundle/child"
@@ -173,3 +176,81 @@ def test_read_only_source_is_copied_again_after_a_change(tmp_path: Path) -> None
 
     assert copy_assets(copies, outdir) == 1
     assert (outdir / "api" / "manual.pdf").read_text() == "v2, longer"
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_file_that_a_folder_asset_lost_is_removed_from_the_output(
+    tmp_path: Path,
+) -> None:
+    """An interactive build uses the output folder again. A Doxygen page that
+    the folder asset no longer has must not stay in the site."""
+    assets = _assets(tmp_path)
+    outdir = tmp_path / "_build"
+    record = outdir / ".doctrees" / "score_mounts_copied_assets.json"
+    copies = plan_asset_copies(assets)
+    copy_assets(copies, outdir)
+    write_copied_paths(record, copies)
+
+    (assets[f"{CHILD}/api/doxygen_html"] / "files" / "page.html").unlink()
+    new_copies = plan_asset_copies(assets)
+
+    removed = remove_stale_assets(
+        read_copied_paths(record), new_copies, [f"{CHILD}/index.html"], outdir
+    )
+
+    doxygen_out = outdir / CHILD / "api" / "doxygen_html"
+    assert removed == 1
+    assert not (doxygen_out / "files").exists()
+    assert (doxygen_out / "index.html").read_text() == "index"
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_all_copies_are_removed_when_the_build_has_no_assets(tmp_path: Path) -> None:
+    """An empty plan removes all old copies and the record file."""
+    outdir = tmp_path / "_build"
+    record = outdir / ".doctrees" / "score_mounts_copied_assets.json"
+    copies = plan_asset_copies(_assets(tmp_path))
+    copy_assets(copies, outdir)
+    write_copied_paths(record, copies)
+    (outdir / "index.html").write_text("page")
+
+    removed = remove_stale_assets(read_copied_paths(record), {}, ["index.html"], outdir)
+    write_copied_paths(record, {})
+
+    assert removed == 3
+    assert not (outdir / CHILD).exists()
+    assert (outdir / "index.html").is_file()
+    assert not record.exists()
+    assert read_copied_paths(record) == set()
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_page_at_the_path_of_an_old_asset_is_kept(tmp_path: Path) -> None:
+    """A page of this build can have the output path of an old asset. Sphinx
+    already wrote the page, so the removal must keep it. An old asset path
+    that is now a folder is also kept."""
+    outdir = tmp_path / "_build"
+    (outdir / "guide.html").parent.mkdir(parents=True)
+    (outdir / "guide.html").write_text("page")
+    (outdir / "manual" / "index.html").parent.mkdir()
+    (outdir / "manual" / "index.html").write_text("page")
+
+    removed = remove_stale_assets(
+        ["guide.html", "manual"], {}, ["guide.html", "manual/index.html"], outdir
+    )
+
+    assert removed == 0
+    assert (outdir / "guide.html").read_text() == "page"
+    assert (outdir / "manual" / "index.html").read_text() == "page"
