@@ -39,7 +39,7 @@ jobs:
 
   docs-build:
     needs: [tests]
-    uses: eclipse-score/cicd-workflows/.github/workflows/docs.yml@a94fd56474c89168317addc877c91624829049f3 # main (2026-11-11)
+    uses: eclipse-score/cicd-workflows/.github/workflows/docs.yml@419f87cb66c1a0eb444416ae47c4c97bdc5732fc # docs/v0.0.1
     with:
       bazel-target: "//:docs"
       # Bazel reports overlap across Python versions, so select one version.
