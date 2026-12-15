@@ -70,6 +70,12 @@ def setup(app: Sphinx) -> dict[str, object]:
 #       ╰──────────────────────────────────────────────────────────────────────────────╯
 
 
+def _deduplicate_links(link_text: str) -> str:
+    """Remove duplicate lines from ``link_text``. Keep the first-seen order."""
+    # Python keeps dict keys in insertion order
+    return "\n".join(dict.fromkeys(link_text.split("\n"))) + "\n"
+
+
 def _process_interfaces(
     iface_list: list[str],
     relation: str,
@@ -371,8 +377,7 @@ def draw_module(
         linkage_text,
     )
 
-    # Remove duplicate links
-    linkage_text = "\n".join(dict.fromkeys(linkage_text.split("\n"))) + "\n"
+    linkage_text = _deduplicate_links(linkage_text)
 
     return structure_text, linkage_text, proc_impl_interfaces, proc_used_interfaces
 
@@ -564,8 +569,7 @@ class draw_full_feature:
             need, all_needs, interfacelist, impl_comp, link_text
         )
 
-        # Remove duplicate links
-        link_text = "\n".join(dict.fromkeys(link_text.split("\n"))) + "\n"
+        link_text = _deduplicate_links(link_text)
 
         return gen_header() + structure_text + link_text
 
