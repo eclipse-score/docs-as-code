@@ -15,7 +15,7 @@ name: Run Bazel Tests
 on:
   workflow_call:
 jobs:
-  docs_bzl:
+  end_to_end:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -31,12 +31,12 @@ jobs:
     steps:
       - name: 🛡️ Harden Runner
         if: github.repository_owner == 'eclipse-score'
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
 
       - name: Install Graphviz
-        uses: eclipse-score/apt-install@main
+        uses: eclipse-score/apt-install@v1
         with:
           packages: graphviz
           cache: false
@@ -48,7 +48,7 @@ jobs:
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
 
       - name: Setup Bazel with shared caching
-        uses: eclipse-score/cicd-actions/setup-bazel-cache@cache
+        uses: eclipse-score/cicd-actions/setup-bazel-cache@d8f1ca7808fe21b755ef3277d3581a1d57dec15f # setup-bazel-cache/v0.2.0
         with:
           # Each matrix entry needs its own disk cache because the jobs run in
           # parallel and GitHub Actions cannot merge concurrent cache writers.
@@ -60,15 +60,17 @@ jobs:
           --@rules_python//python/config_settings:python_version=${{ matrix.python-version }}
           //:ide_support
 
+      # The testcase parser reads only files named test.xml. Each suite
+      # writes its report to its own folder.
       - name: Prepare test report directory
-        run: mkdir -p tests-report
+        run: mkdir -p tests-report/end_to_end/${{ matrix.suite }}
 
       - name: Run docs.bzl tests
         run: >-
           .venv_docs/bin/python -m pytest -vv
           -m "${{ matrix.marker }}"
           src/tests/end_to_end
-          --junitxml=tests-report/docs_bzl_${{ matrix.python-version }}_${{ matrix.suite }}.xml
+          --junitxml=tests-report/end_to_end/${{ matrix.suite }}/test.xml
 
       - name: Upload docs.bzl test report
         # No need to upload something that doesn't exist.
@@ -76,62 +78,25 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: tests-report-docs-bzl-${{ matrix.python-version }}-${{ matrix.suite }}
+          name: tests-report-end-to-end-${{ matrix.python-version }}-${{ matrix.suite }}
           path: tests-report
 
   bazel_tests:
-    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.12", "3.14"]
-    steps:
-      - name: 🛡️ Harden Runner
-        if: github.repository_owner == 'eclipse-score'
-        uses: step-security/harden-runner@v2.23.0
-        with:
-          egress-policy: audit
-
-      - name: Install Graphviz
-        uses: eclipse-score/apt-install@main
-        with:
-          packages: graphviz
-          cache: false
-
-      - name: Checkout repository (Handle all events)
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.head_ref || github.event.pull_request.head.ref || github.ref }}
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-
-      - name: Setup Bazel with shared caching
-        uses: eclipse-score/cicd-actions/setup-bazel-cache@cache
-        with:
-          disk-cache-key: ${{ github.job }}-${{ matrix.python-version }}
-
-      - name: Run bazel test targets
-        run: >-
-          bazel test --lockfile_mode=error
-          --@rules_python//python/config_settings:python_version=${{ matrix.python-version }}
-          //... --build_tests_only
-
-      - name: Build all targets
-        # Skip tests, since some are non buildable negative tests.
-        run: >-
-          bazel build --lockfile_mode=error
-          --@rules_python//python/config_settings:python_version=${{ matrix.python-version }}
-          //... -- -//src/tests/...
-
-      - name: Prepare bundled test report
-        if: ${{ !cancelled() }}
-        # Follow Symlinks via '-L' to copy correctly.
-        run: mkdir -p tests-report && rsync -amL --include='*/' --include='test.xml' --include='test.log' --exclude='*' bazel-testlogs/ tests-report/
-
-      - name: Upload Bazel test report
-        # No need to upload something that doesn't exist.
-        # This would be skipped anyway if the step before isn't running.
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: tests-report-bazel-${{ matrix.python-version }}
-          path: tests-report
+    permissions:
+      contents: read
+      # Allows bazel.yml to prune replaced cache generations once it supports this.
+      actions: write
+    uses: eclipse-score/cicd-workflows/.github/workflows/bazel.yml@59bdabd07a2efc7a77e3b406c61505b3bdd30c75 # bazel/v0.3.0
+    with:
+      # Skip tests, since some are non buildable negative tests.
+      build-targets: //... -//src/tests/...
+      test-targets: //...
+      test-args: --build_tests_only
+      bazel-args: --@rules_python//python/config_settings:python_version=${{ matrix.python-version }}
+      apt-packages: graphviz
+      cache-key: bazel_tests-${{ matrix.python-version }}
+      artifact-name: tests-report-bazel-${{ matrix.python-version }}

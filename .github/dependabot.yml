@@ -23,6 +23,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # The central Renovate job updates SHA pins of these component releases
+    # using their "# component/vX.Y.Z" comments. The trailing * covers both
+    # bare repository names and action/workflow paths.
+    ignore:
+      - dependency-name: "eclipse-score/cicd-actions*"
+      - dependency-name: "eclipse-score/cicd-workflows*"
     groups:
       github-actions:
         patterns:

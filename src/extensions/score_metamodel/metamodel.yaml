@@ -26,8 +26,6 @@ needs_types_base_options:
     # req-Id: tool_req__docs_common_attr_version
     version: ^[0-9]+$
 
-    # Custom semantic validation rules
-
 # Prohibited Word Option Checks
 # Follow this schema to write new checks
 # check_name:
@@ -60,10 +58,7 @@ prohibited_words_checks:
 needs_types:
   # See metamodel.md for how to define a new need type
 
-  ##############################################################################
   # Process Metamodel
-  ##############################################################################
-  # TSF
   tsf:
     title: TSF
     color: "#E1D5E7"
@@ -580,6 +575,8 @@ needs_types:
     title: Module
     color: "#D5E8D4"
     style: card
+    mandatory_options:
+      maturity: ^(experimental|preview|release)$
     optional_options:
       # req-Id: tool_req__docs_common_attr_security
       security: ^(YES|NO)$
@@ -587,7 +584,6 @@ needs_types:
       safety: ^(QM|ASIL_B)$
       # req-Id: tool_req__docs_common_attr_status
       status: ^(valid|invalid|valid_inspected)$
-      maturity: ^(preview|experimental|release)$
     mandatory_links:
       # req-Id: tool_req__arch_linkage_safety
       includes: comp
@@ -763,7 +759,7 @@ needs_types:
       content: ^[\s\S]+$
     mandatory_links:
       # req-Id: tool_req__docs_saf_attrs_violates
-      violates: feat_arc_sta
+      violates: feat
     optional_options:
       safety_relevant: ^(yes|no)$
       mitigation_issue: ^https://github\.com/[^/]+/[^/]+/issues/\d+$
@@ -786,6 +782,9 @@ needs_types:
       # req-Id: tool_req__docs_saf_attrs_content
       # req-Id: tool_req__docs_common_attr_description
       content: ^[\s\S]+$
+    mandatory_links:
+      # req-Id: tool_req__docs_saf_attrs_violates
+      violates: feat_arc_sta
     optional_options:
       # req-Id: tool_req__docs_saf_attrs_mitigation_issue
       safety_relevant: ^(yes|no)$
@@ -795,13 +794,10 @@ needs_types:
       # req-Id: tool_req__docs_saf_attrs_mitigated_by
       # (only mandatory once valid status == valid)
       mitigated_by: feat_req, aou_req
-      # req-Id: tool_req__docs_saf_attrs_violates
-      violates: feat_arc_sta, feat
     tags:
       - dependent_failure_analysis
       - safety_analysis
     parts: 3
-
 
   # req-Id: tool_req__docs_saf_types
   comp_saf_dfa:
@@ -1228,6 +1224,8 @@ needs_extra_links:
 #     - `self.<attribute>` refers to an attribute of the need the check is applied to,
 #       e.g. `safety == self.safety` compares the linked need with its origin
 # - info_only [OPTIONAL]: if `true`, violations are reported as info instead of warning
+# - error_actually [OPTIONAL]: if `true`, violations are reported as error instead of warning;
+#                              they fail the build even without `-W`
 ##############################################################
 
 graph_checks:
@@ -1239,6 +1237,7 @@ graph_checks:
     check_all:
       derived_from: safety == QM
     explanation: QM requirements cannot be derived from ASIL requirements.
+    error_actually: true
 
   # req-Id: tool_req__docs_arch_link_qm_to_safety_req
   tool_req__docs_arch_link_qm_to_safety_req:
@@ -1306,6 +1305,7 @@ graph_checks:
     check_all:
       implements: security == YES # Which attribute???
     explanation: An security architecture element can only link other security architecture elements.
+    error_actually: true
 
   # Workproducts may only link to ASPICE 40 IIC stakeholder requirements
   workproduct_aspice_40:
@@ -1318,6 +1318,7 @@ graph_checks:
           - id contains aspice_40__iic
           - id contains std_wp
     explanation: Workproducts may only link to ASPICE 40 IIC stakeholder requirements. Please ensure that the linked requirement is an ASPICE 40 IIC stakeholder requirement.
+    error_actually: true
 
   # req-Id: tool_req__docs_saf_attrs_sufficient_check
   # req-Id: tool_req__docs_saf_attrs_mitigated_by

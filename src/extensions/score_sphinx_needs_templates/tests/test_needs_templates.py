@@ -423,12 +423,12 @@ def test_workproduct_rows_filter_by_owner_then_slug() -> None:
     assert "        - DFA\n" in rows
     assert (
         rows.count(
-            '("comp__my_comp" in belongs_to or (not belongs_to'
-            ' and "mycomp" in id.replace("_", "").lower()))'
+            '("comp__my_comp" in [b.split("[")[0] for b in belongs_to]'
+            ' or (not belongs_to and "mycomp" in id.replace("_", "").lower()))'
         )
         == 4
     )
-    assert rows.count('and "wp__fmea" in realizes') == 2
+    assert rows.count('and "wp__fmea" in [r.split("[")[0] for r in realizes]') == 2
 
 
 @add_test_properties(
@@ -443,18 +443,23 @@ def test_workproduct_rows_filter_prefers_belongs_to_over_id() -> None:
     )
     doc_filter = rows.split(":filter: ", 1)[1].split("\n", 1)[0]
 
-    def matches(doc_id: str, belongs_to: list[str]) -> bool:
+    def matches(
+        doc_id: str, belongs_to: list[str], realizes: tuple[str, ...] = ("wp__dfa",)
+    ) -> bool:
         # sphinx-needs evaluates non-trivial filters with eval() on the Need fields.
         need: dict[str, object] = {
             "type": "document",
             "id": doc_id,
-            "realizes": ["wp__dfa"],
+            "realizes": list(realizes),
             "belongs_to": belongs_to,
         }
         return eval(doc_filter, need)
 
     assert matches("doc__owned_dfa", ["comp__engine_core"])
     assert not matches("doc__enginecore_dfa", ["comp__other"])
+    assert matches(
+        "doc__owned_dfa", ["comp__engine_core[version==1]"], ("wp__dfa[version==1]",)
+    )
 
 
 @add_test_properties(

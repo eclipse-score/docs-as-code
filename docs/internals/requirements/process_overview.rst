@@ -57,11 +57,6 @@ Unsatisfied – Priority 1
       "gd_req__doc_author",
       "gd_req__doc_reviewer",
       "gd_req__doc_approver",
-      # Requirements for test frameworks are not in scope of docs-as-code
-      "gd_req__verification_link_tests",
-      "gd_req__verification_link_tests_cpp",
-      "gd_req__verification_link_tests_python",
-      "gd_req__verification_link_tests_rust",
    ]
    prio = "prio_1"
    for need in needs.filter_types(["gd_req"]):

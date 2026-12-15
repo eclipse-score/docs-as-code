@@ -18,9 +18,54 @@ These helpers are used by:
 - sphinx_filters.py for on-the-fly filtering in needpie directives
 """
 
+from collections.abc import Mapping
 from typing import Any
 
 from sphinx_needs.need_item import NeedItem
+
+from src.helper_lib import base_need_id
+
+# The requirement categories of the counting helpers and the Need type each
+# counts: component requirements (module report) and, for the verification
+# overview, a Feature's own requirements. Both are linked by ``satisfied_by``.
+_REQUIREMENT_TYPES = {"requirements": "comp_req", "feature_requirements": "feat_req"}
+
+
+def parse_version(value: str) -> tuple[int, int, int]:
+    """Parse a ``valid_from``/``report_version``-style milestone string.
+
+    Accepts ``vMAJOR.MINOR`` or ``vMAJOR.MINOR.PATCH`` (e.g. ``v0.8`` or
+    ``v1.0.1``), matching the format enforced by the metamodel for
+    ``valid_from``/``valid_until``/``report_version``.
+    """
+    numbers = [int(part) for part in value.strip().lstrip("vV").split(".")]
+    while len(numbers) < 3:
+        numbers.append(0)
+    return (numbers[0], numbers[1], numbers[2])
+
+
+def link_targets(need: NeedItem | Mapping[str, Any], field: str) -> list[str]:
+    """The Need IDs a link field points to, without link conditions."""
+    value: Any = need.get(field) or []
+    if isinstance(value, str):
+        value = [value]
+    return [base_need_id(str(link)) for link in value]
+
+
+def workproduct_document_matches(
+    doc: NeedItem | Mapping[str, Any], wp_id: str, owner_id: str, slug_norm: str
+) -> bool:
+    """The document filter of ``workproduct_rows`` for code outside needtables.
+
+    A document realizing ``wp_id`` belongs to the owner it ``belongs_to``; only
+    a document without that link is matched by ``slug_norm`` in its ID.
+    """
+    if doc.get("type") != "document" or wp_id not in link_targets(doc, "realizes"):
+        return False
+    owners = link_targets(doc, "belongs_to")
+    if owners:
+        return owner_id in owners
+    return slug_norm in str(doc["id"]).replace("_", "").lower()
 
 
 def is_need_in_component(need: NeedItem, component_id: str, category: str) -> bool:
@@ -28,29 +73,24 @@ def is_need_in_component(need: NeedItem, component_id: str, category: str) -> bo
 
     Args:
         need: The need item to check.
-        component_id: The component ID (e.g., "comp__my_component").
-        category: Either "requirements" or "architecture".
+        component_id: The component ID (e.g., "comp__my_component"), or the
+            Feature ID for ``feature_requirements``.
+        category: "requirements", "feature_requirements" or "architecture".
 
     Returns:
         True if the need belongs to the component for that category.
     """
     need_type = str(need.get("type", ""))
 
-    if category == "requirements":
-        if need_type != "comp_req":
-            return False
-        sat_by = need.get("satisfied_by", [])
-        if isinstance(sat_by, str):
-            sat_by = [sat_by]
-        return component_id in sat_by
+    if category in _REQUIREMENT_TYPES:
+        return need_type == _REQUIREMENT_TYPES[category] and component_id in (
+            link_targets(need, "satisfied_by")
+        )
 
     # architecture
     if need_type not in ("comp_arc_sta", "comp_arc_dyn"):
         return False
-    bel_to = need.get("belongs_to", [])
-    if isinstance(bel_to, str):
-        bel_to = [bel_to]
-    return component_id in bel_to
+    return component_id in link_targets(need, "belongs_to")
 
 
 def _in_scope(
@@ -69,7 +109,7 @@ def _in_scope(
     # Architecture elements have neither valid_from nor derived_from, so the
     # version scope applies to requirements only.
     return not (
-        category == "requirements"
+        category in _REQUIREMENT_TYPES
         and version
         and not version_filter_func(need, version)
     )
@@ -88,7 +128,7 @@ def count_status_filtered(
     Args:
         needs: List of need items.
         component_id: The component ID.
-        category: Either "requirements" or "architecture".
+        category: "requirements", "feature_requirements" or "architecture".
         version: Version string for filtering (only applied to requirements).
         version_filter_func: Callable like req_in_report_version(need, version).
         safety: Optional safety class (e.g. "ASIL_B", "QM") to restrict to.
@@ -127,7 +167,7 @@ def count_coverage_filtered(
     Args:
         needs: List of need items.
         component_id: The component ID.
-        category: Either "requirements" or "architecture".
+        category: "requirements", "feature_requirements" or "architecture".
         version: Version string for filtering (only applied to requirements).
         version_filter_func: Callable like req_in_report_version(need, version).
         safety: Optional safety class (e.g. "ASIL_B", "QM") to restrict to.

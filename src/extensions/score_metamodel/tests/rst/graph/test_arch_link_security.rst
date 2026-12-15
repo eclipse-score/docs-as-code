@@ -85,6 +85,7 @@
    :included_by: real_arc_int__arch_sec__real_if
    :implements: logic_arc_int_op__arch_sec__logic_op_sec
    :expect_not: does not fulfill condition
+   :expect_error_not: security == YES
 
 
 .. Negative: security relevant source implements non-security target.
@@ -96,7 +97,7 @@
    :status: valid
    :included_by: real_arc_int__arch_sec__real_if
    :implements: logic_arc_int_op__arch_sec__logic_op_nosec
-   :expect: does not fulfill condition `security == YES`
+   :expect_error: does not fulfill condition `security == YES`
 
 
 .. Exempt: non-security source is not selected by the check.
@@ -109,3 +110,4 @@
    :included_by: real_arc_int__arch_sec__real_if_nosec
    :implements: logic_arc_int_op__arch_sec__logic_op_nosec
    :expect_not: does not fulfill condition
+   :expect_error_not: security == YES

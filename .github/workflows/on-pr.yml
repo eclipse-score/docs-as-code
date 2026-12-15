@@ -29,7 +29,7 @@ permissions:
 
 jobs:
   common:
-    uses: eclipse-score/cicd-workflows/.github/workflows/on-pr.yml@cache
+    uses: eclipse-score/cicd-workflows/.github/workflows/on-pr.yml@200f97be787848974e55d1f4ef5615efbaa97ff8 # on-pr/v0.0.1
 
   tests:
     uses: ./.github/workflows/_test.yml
@@ -43,7 +43,7 @@ jobs:
     with:
       bazel-target: "//:docs"
       # Bazel reports overlap across Python versions, so select one version.
-      # The docs.bzl filenames include the Python version and suite.
+      # Select the same Python version for the end-to-end reports.
       tests-report-artifacts: |
         tests-report-bazel-3.12
-        tests-report-docs-bzl-*
+        tests-report-end-to-end-3.12-*

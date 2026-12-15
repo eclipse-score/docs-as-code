@@ -42,6 +42,7 @@ def _make_needextend(target: str, *, target_is_id: bool) -> NeedsExtendType:
         {
             "docname": "local",
             "lineno": 1,
+            "extend_priority": 500,
             "filter": target,
             "filter_is_id": target_is_id,
             "strict": False,
@@ -77,6 +78,7 @@ def test_id_shorthand_warns_for_a_need_in_another_document(
         all_needs,
         {"needextend-1": _make_needextend("remote-need", target_is_id=True)},
         Mock(spec=NeedsSphinxConfig),
+        schema=Mock(),
     )
 
     apply_needextends_mock.assert_called_once()
@@ -115,14 +117,17 @@ def test_both_passes_use_the_document_index(monkeypatch: pytest.MonkeyPatch):
         check_needs_extends, "original_function", apply_needextends_mock
     )
 
-    check_needs_extends.score_extend_needs_data_func(all_needs, needextends, config)
+    schema = Mock()
+    check_needs_extends.score_extend_needs_data_func(
+        all_needs, needextends, config, schema=schema
+    )
 
     assert [tuple(call.args[0]) for call in filter_needs_mock.call_args_list] == [
         ("local-need",),
         ("local-need",),
     ]
     apply_needextends_mock.assert_called_once_with(
-        filter_needs_mock.call_args.args[0], needextends, config
+        filter_needs_mock.call_args.args[0], needextends, config, schema=schema
     )
 
 

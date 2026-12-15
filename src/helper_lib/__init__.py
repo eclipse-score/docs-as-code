@@ -42,6 +42,11 @@ def config_setdefault(config: Config, name: str, value: Any) -> None:
         setattr(config, name, value)
 
 
+def base_need_id(need_id: str) -> str:
+    """The Need ID of a link without its condition, e.g. ``[version==1]``."""
+    return need_id.split("[", 1)[0]
+
+
 def find_ws_root() -> Path | None:
     """
     Find the current MODULE.bazel workspace root directory.

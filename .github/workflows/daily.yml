@@ -26,16 +26,12 @@ on:
   schedule:
     - cron: '0 0 * * *'
 
-  # On changes to this workflow file
-  pull_request:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/daily.yml'
-
   # Manually trigger the workflow from the GitHub UI
   workflow_dispatch: {}
 
 jobs:
   maintenance:
-    uses: eclipse-score/cicd-workflows/.github/workflows/daily.yml@cache
+    uses: eclipse-score/cicd-workflows/.github/workflows/daily.yml@200f97be787848974e55d1f4ef5615efbaa97ff8 # daily/v0.0.0
+    with:
+      # link_check.yml already runs the same check weekly and owns its issue.
+      skip-docs-link-check: true

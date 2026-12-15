@@ -291,6 +291,35 @@ def test_component_metrics_version_scopes_requirements_only() -> None:
 
 
 @add_test_properties(**_PROPS)
+def test_component_metrics_count_version_qualified_links() -> None:
+    """``comp__x[version==1]`` links a Need to ``comp__x`` like a plain link."""
+    needs = [
+        _need("r1", "comp_req", "satisfied_by", safety="QM", status="valid"),
+        _need(
+            "r2",
+            "comp_req",
+            "satisfied_by",
+            safety="QM",
+            status="valid",
+            satisfied_by=["comp__x[version==1]"],
+        ),
+        _need(
+            "a1",
+            "comp_arc_sta",
+            "belongs_to",
+            safety="QM",
+            status="invalid",
+            belongs_to=["comp__x[version==1]"],
+        ),
+    ]
+    reqs = "get_component_status_metrics(comp__x, requirements, , QM)"
+    arcs = "get_component_status_metrics(comp__x, architecture, , QM)"
+
+    assert _call_like_needpie(reqs, needs) == [2, 0]
+    assert _call_like_needpie(arcs, needs) == [0, 1]
+
+
+@add_test_properties(**_PROPS)
 def test_filter_func_arguments_must_not_contain_a_dot() -> None:
     """sphinx-needs splits the call on its last dot, so ``v1.0`` cannot be passed."""
     with pytest.raises(NeedsInvalidFilter):

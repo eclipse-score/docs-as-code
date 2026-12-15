@@ -232,6 +232,7 @@ def test_mounted_watch_dirs_match_sphinx_mount_paths(tmp_path: Path) -> None:
     manifest_path.write_text(
         json.dumps(
             {
+                "assets": [],
                 "mounts": [
                     {
                         "src_root": "primary/docs",
@@ -242,7 +243,15 @@ def test_mounted_watch_dirs_match_sphinx_mount_paths(tmp_path: Path) -> None:
                         "external": False,
                         "repository": "",
                         "generated": False,
-                        "data": ["bazel-out/k8-fastbuild/bin/primary/generated.rst"],
+                        "data": [
+                            {
+                                "src_root": "bazel-out/k8-fastbuild/bin/primary/generated.rst",
+                                "runtime_path": "primary/generated.rst",
+                                "generated": True,
+                                "external": False,
+                                "is_directory": False,
+                            }
+                        ],
                         "root_bundle": True,
                         "bundle": {
                             "label": "@@//:root_bundle",
@@ -284,7 +293,7 @@ def test_mounted_watch_dirs_match_sphinx_mount_paths(tmp_path: Path) -> None:
                             "code_targets": [],
                         },
                     },
-                ]
+                ],
             }
         ),
         encoding="utf-8",
@@ -311,6 +320,7 @@ def test_mounted_watch_dirs_use_data_directories_for_pure_data_bundles(
     manifest_path.write_text(
         json.dumps(
             {
+                "assets": [],
                 "mounts": [
                     {
                         "src_root": "",
@@ -321,7 +331,15 @@ def test_mounted_watch_dirs_use_data_directories_for_pure_data_bundles(
                         "external": False,
                         "repository": "",
                         "generated": False,
-                        "data": ["bazel-out/k8-fastbuild/bin/pkg/generated/index.rst"],
+                        "data": [
+                            {
+                                "src_root": "bazel-out/k8-fastbuild/bin/pkg/generated/index.rst",
+                                "runtime_path": "pkg/generated/index.rst",
+                                "generated": True,
+                                "external": False,
+                                "is_directory": False,
+                            }
+                        ],
                         "root_bundle": False,
                         "bundle": {
                             "label": "@@//:data_bundle",
@@ -329,7 +347,7 @@ def test_mounted_watch_dirs_use_data_directories_for_pure_data_bundles(
                             "code_targets": [],
                         },
                     }
-                ]
+                ],
             }
         ),
         encoding="utf-8",
@@ -339,6 +357,180 @@ def test_mounted_watch_dirs_use_data_directories_for_pure_data_bundles(
 
     assert mounted_watch_dirs(manifest_path, workspace, runfiles_dir) == [
         str(workspace / "bazel-bin/pkg/generated")
+    ]
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_mounted_watch_dirs_watch_a_root_data_file_as_a_file(tmp_path: Path) -> None:
+    """Watch a data file in the workspace root as a file, not its folder.
+
+    The folder of this data file is the workspace root. A watch on the
+    workspace root would also watch the full Bazel output tree through the
+    bazel-* symlinks.
+    """
+    manifest_path = tmp_path / "_mounts_manifest.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "assets": [],
+                "mounts": [
+                    {
+                        "src_root": "",
+                        "runtime_path": "__data__/data_bundle",
+                        "mount_at": "data",
+                        "attach_to": "",
+                        "entry_doc": "index",
+                        "external": False,
+                        "repository": "",
+                        "generated": False,
+                        "data": [
+                            {
+                                "src_root": "supporting-example.txt",
+                                "runtime_path": "supporting-example.txt",
+                                "generated": False,
+                                "external": False,
+                                "is_directory": False,
+                            }
+                        ],
+                        "root_bundle": False,
+                        "bundle": {
+                            "label": "@@//:data_bundle",
+                            "name": "data_bundle",
+                            "code_targets": [],
+                        },
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    workspace = tmp_path / "workspace"
+
+    assert mounted_watch_dirs(manifest_path, workspace, tmp_path / "runfiles") == [
+        str(workspace / "supporting-example.txt")
+    ]
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_mounted_watch_dirs_find_external_data_in_runfiles(tmp_path: Path) -> None:
+    """Find an external data file through the runfiles, not the execroot.
+
+    The runfiles folder is below ``bazel-out`` in the execroot, as under
+    ``bazel run``. The execroot has no ``external/vendor+`` link. The watch
+    folder must be the data folder in the runfiles.
+    """
+    manifest_path = tmp_path / "_mounts_manifest.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "assets": [],
+                "mounts": [
+                    {
+                        "src_root": "",
+                        "runtime_path": "__data__/vendor/data_bundle",
+                        "mount_at": "vendor",
+                        "attach_to": "",
+                        "entry_doc": "index",
+                        "external": False,
+                        "repository": "",
+                        "generated": False,
+                        "data": [
+                            {
+                                "src_root": "external/vendor+/_assets/diagram.svg",
+                                "runtime_path": "../vendor+/_assets/diagram.svg",
+                                "generated": False,
+                                "external": True,
+                                "is_directory": False,
+                            }
+                        ],
+                        "root_bundle": False,
+                        "bundle": {
+                            "label": "@@vendor+//:data_bundle",
+                            "name": "data_bundle",
+                            "code_targets": [],
+                        },
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    workspace = tmp_path / "workspace"
+    runfiles_dir = (
+        tmp_path / "execroot/_main/bazel-out/k8-fastbuild/bin/docs_live.runfiles"
+    )
+
+    assert mounted_watch_dirs(manifest_path, workspace, runfiles_dir) == [
+        str(runfiles_dir / "vendor+/_assets")
+    ]
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_mounted_watch_dirs_include_asset_locations(tmp_path: Path) -> None:
+    """Live preview watches each asset at the location that the build reads.
+
+    For a file asset, the folder of the file is watched. A file asset in the
+    workspace root is watched as a file, so that the watch does not include
+    the bazel-* symlinks. A generated folder asset is watched below
+    ``bazel-bin``.
+    """
+    child = "concepts/example_bundle/child/api"
+    manifest_path = tmp_path / "_mounts_manifest.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "mounts": [],
+                "assets": [
+                    {
+                        "mount_at": f"{child}/child_assets/diagram.svg",
+                        "src_root": "nested_bundles/child_assets/diagram.svg",
+                        "runtime_path": "nested_bundles/child_assets/diagram.svg",
+                        "generated": False,
+                        "external": False,
+                        "is_directory": False,
+                        "bundle": {"label": "@@//nested_bundles:child"},
+                    },
+                    {
+                        "mount_at": f"{child}/doxygen_html",
+                        "src_root": "bazel-out/k8-fastbuild/bin/nested_bundles/doxygen_html",
+                        "runtime_path": "nested_bundles/doxygen_html",
+                        "generated": True,
+                        "external": False,
+                        "is_directory": True,
+                        "bundle": {"label": "@@//nested_bundles:child"},
+                    },
+                    {
+                        "mount_at": "logo.svg",
+                        "src_root": "logo.svg",
+                        "runtime_path": "logo.svg",
+                        "generated": False,
+                        "external": False,
+                        "is_directory": False,
+                        "bundle": {"label": "@@//:docs_bundle"},
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    workspace = tmp_path / "workspace"
+
+    assert mounted_watch_dirs(manifest_path, workspace, tmp_path / "runfiles") == [
+        str(workspace / "nested_bundles/child_assets"),
+        str(workspace / "bazel-bin/nested_bundles/doxygen_html"),
+        str(workspace / "logo.svg"),
     ]
 
 

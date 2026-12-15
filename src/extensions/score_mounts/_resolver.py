@@ -13,7 +13,7 @@
 
 """Load the composition manifest emitted by Bazel.
 
-All mount paths are authored by Bazel (where ``File`` objects have real paths)
+All mount and asset paths are authored by Bazel (where ``File`` objects have real paths)
 and shipped in a small JSON manifest. This module only *reads* that manifest — it
 performs no label-to-path reconstruction. The caller provides the Bazel execution
 context needed to resolve the manifest's ``short_path`` values safely."""
@@ -22,9 +22,11 @@ from __future__ import annotations
 
 import json
 import os
+import posixpath
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import cast
+from pathlib import Path, PurePosixPath
+from typing import Protocol, cast
 
 
 @dataclass(frozen=True)
@@ -95,6 +97,56 @@ class BundleMetadata:
         )
 
 
+class ResolvableSpec(Protocol):
+    """The fields that ``resolve_location`` reads.
+
+    ``MountSpec``, ``AssetSpec`` and ``DataFileSpec`` have these fields.
+    The fields are read-only properties, so that frozen dataclasses agree
+    with the Protocol.
+    """
+
+    # Why: with this Protocol, one function finds the location of mounts,
+    # assets and data files, so they cannot use different rules.
+    @property
+    def generated(self) -> bool: ...
+    @property
+    def external(self) -> bool: ...
+    @property
+    def src_root(self) -> str: ...
+    @property
+    def runtime_path(self) -> str: ...
+
+
+@dataclass(frozen=True)
+class DataFileSpec:
+    """One data file of a mount entry in the Mounts manifest.
+
+    A bundle gives a data file to the build, but the file never becomes a page.
+    The location fields are the same as in ``MountSpec`` and ``AssetSpec``.
+    ``is_directory`` is the same as in ``AssetSpec``.
+    """
+
+    # Why the same location fields: then ``resolve_location`` finds the file
+    # with the same rules. For example, an external data file resolves through
+    # the runfiles under ``bazel run``, not through the execroot.
+    src_root: str
+    runtime_path: str
+    generated: bool
+    external: bool
+    is_directory: bool
+
+    @classmethod
+    def from_manifest_entry(cls, entry: dict[str, object]) -> DataFileSpec:
+        """Make one data file spec from one ``data`` item of a mount entry."""
+        return cls(
+            src_root=cast("str", entry["src_root"]),
+            runtime_path=cast("str", entry["runtime_path"]),
+            generated=cast("bool", entry["generated"]),
+            external=cast("bool", entry["external"]),
+            is_directory=cast("bool", entry["is_directory"]),
+        )
+
+
 @dataclass(frozen=True)
 class MountSpec:
     """Describe one physical mount and its associated logical bundle.
@@ -121,7 +173,7 @@ class MountSpec:
     # Explicit source bundles provide paths relative to ``runtime_path`` so
     # the mount can use the original files without recursively walking peers.
     files: list[str] = field(default_factory=list)
-    data: list[str] = field(default_factory=list)
+    data: list[DataFileSpec] = field(default_factory=list)
     # Whether this physical entry belongs to the composition's root bundle.
     # Rebasing a nested bundle changes this to false while preserving the
     # logical bundle metadata below.
@@ -152,15 +204,60 @@ class MountSpec:
             repository=cast("str", entry["repository"]),
             generated=cast("bool", entry["generated"]),
             files=cast("list[str]", entry.get("files", [])),
-            data=cast("list[str]", entry["data"]),
+            data=[
+                DataFileSpec.from_manifest_entry(data_file)
+                for data_file in cast("list[dict[str, object]]", entry["data"])
+            ],
             root_bundle=cast("bool", entry["root_bundle"]),
             bundle=BundleMetadata.from_manifest_entry(entry),
         )
 
 
 @dataclass(frozen=True)
+class AssetSpec:
+    """One asset entry of the Mounts manifest.
+
+    An asset is a file or folder that a bundle gives to the site, but that
+    never becomes a page (picture, code, Doxygen HTML). ``mount_at`` is its
+    mounted path: the path that a page uses to refer to it.
+    The location fields are the same as in ``MountSpec``.
+    ``bundle_label`` is the label of the bundle that mounts the asset itself,
+    for example ``@@//nested_bundles:child``. Only the pages of this bundle
+    can use the asset.
+    """
+
+    mount_at: str
+    # Why the same location fields as ``MountSpec``: then the rules that find a
+    # mount in the Bazel sandbox and under ``bazel run`` also apply to an asset.
+    src_root: str
+    runtime_path: str
+    generated: bool
+    external: bool
+    is_directory: bool
+    bundle_label: str
+
+    @classmethod
+    def from_manifest_entry(cls, entry: dict[str, object]) -> AssetSpec:
+        """Make one asset spec from one ``assets`` entry of the Mounts manifest."""
+        return cls(
+            src_root=cast("str", entry["src_root"]),
+            runtime_path=cast("str", entry["runtime_path"]),
+            mount_at=cast("str", entry["mount_at"]),
+            external=cast("bool", entry["external"]),
+            generated=cast("bool", entry["generated"]),
+            is_directory=cast("bool", entry["is_directory"]),
+            bundle_label=cast(
+                "str", cast("dict[str, object]", entry["bundle"])["label"]
+            ),
+        )
+
+
+@dataclass(frozen=True)
 class MountsManifest:
     mounts: list[MountSpec]
+    # Empty by default, so that code that makes a manifest with mounts only
+    # (for example the tests in test_data_mounts.py) stays correct.
+    assets: list[AssetSpec] = field(default_factory=list)
 
 
 def load_mounts_manifest(manifest_path: str | Path) -> MountsManifest:
@@ -175,18 +272,19 @@ def load_mounts_manifest(manifest_path: str | Path) -> MountsManifest:
         json.loads(manifest_path.read_text(encoding="utf-8")),
     )
     entries = cast("list[dict[str, object]]", data["mounts"])
+    assets = cast("list[dict[str, object]]", data["assets"])
     return MountsManifest(
-        mounts=[MountSpec.from_manifest_entry(entry) for entry in entries]
+        mounts=[MountSpec.from_manifest_entry(entry) for entry in entries],
+        assets=[AssetSpec.from_manifest_entry(asset) for asset in assets],
     )
 
 
-def resolve_walk_dir(
-    manifest: MountsManifest,
-    spec: MountSpec,
+def resolve_location(
+    spec: ResolvableSpec,
     ws_root: Path | None,
     runfiles_dir: Path | None = None,
 ) -> Path:
-    """Resolve a mount directory for either ``bazel run`` or a sandbox build.
+    """Resolve a mount, asset or data file location for ``bazel run`` or a sandbox build.
 
     Generated source roots are recorded with their execroot-relative bazel-out
     path, while ``bazel run`` exposes the same artifacts below ``bazel-bin`` in
@@ -215,7 +313,7 @@ def resolve_walk_dir(
         return Path.cwd() / spec.src_root
     if spec.external and ws_root is not None:
         if runfiles_dir is None:
-            raise ValueError("external mounts under bazel run require RUNFILES_DIR")
+            raise ValueError("external files under bazel run require RUNFILES_DIR")
         # External short paths begin with ``../<repo>+`` relative to the
         # runfiles ``_main`` directory, not relative to a manifest nested in a
         # Bazel package. Prefixing ``_main`` preserves that Bazel convention.
@@ -225,8 +323,49 @@ def resolve_walk_dir(
     return Path.cwd() / spec.src_root
 
 
+def resolve_asset_paths(
+    assets: list[AssetSpec],
+    ws_root: Path | None,
+    runfiles_dir: Path | None = None,
+) -> dict[str, Path]:
+    """Make a lookup dictionary that gives the location on disk of each asset.
+
+    A key in the table is a mounted path, for example ``api/logo.png``.
+    A page uses this path to refer to the asset.
+    A value in the table is the location of the file on disk.
+    This location is different in a sandbox build and under ``bazel run``.
+    ``resolve_location`` finds the correct location for each type of build.
+    """
+    return {
+        asset.mount_at: resolve_location(asset, ws_root, runfiles_dir)
+        for asset in assets
+    }
+
+
+def find_asset(asset_paths: Mapping[str, Path], mounted_path: str) -> Path | None:
+    """Find the location on disk of a mounted path. Use the table from ``resolve_asset_paths``.
+
+    The mounted path can be an asset, for example ``api/logo.png``.
+    The mounted path can also be in an asset folder,
+    for example ``api/doxygen/files/page.html``.
+    For this path, the function adds ``files/page.html`` to the location of the folder.
+    If no asset agrees with the mounted path, the function gives ``None``.
+    A path that starts with ``/`` never agrees with an asset.
+    """
+    # Why no asset for a path with a leading ``/``: this path is correct only
+    # at one mount location, and an asset path must work at each mount
+    # location. The asset table has only relative keys, so no key agrees.
+    path = PurePosixPath(posixpath.normpath(mounted_path))
+    # Look for the full path first. Then look for each folder above it,
+    # the deepest folder first.
+    for candidate in (path, *path.parents):
+        location = asset_paths.get(str(candidate))
+        if location is not None:
+            return location / path.relative_to(candidate)
+    return None
+
+
 def resolve_source_files(
-    manifest: MountsManifest,
     spec: MountSpec,
     ws_root: Path | None,
     runfiles_dir: Path | None = None,
@@ -237,7 +376,7 @@ def resolve_source_files(
     mounts. The manifest's relative file names then identify only the Bazel
     artifacts declared by ``docs_bundle(srcs = [...])``.
     """
-    walk_dir = resolve_walk_dir(manifest, spec, ws_root, runfiles_dir)
+    walk_dir = resolve_location(spec, ws_root, runfiles_dir)
     resolved_files: list[Path] = []
     for relative_path in spec.files:
         source_file = walk_dir / relative_path

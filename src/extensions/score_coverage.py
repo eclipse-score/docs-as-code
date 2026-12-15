@@ -23,6 +23,8 @@ from sphinx.environment import BuildEnvironment
 from sphinx.errors import SphinxError
 from sphinx_needs.nodes import Need
 
+from src.helper_lib import base_need_id
+
 
 def _summary_fingerprint(app: Sphinx) -> str | None:
     path: str = app.config.score_coverage_summary
@@ -133,7 +135,7 @@ def render_coverage(app: Sphinx, doctree: nodes.document, docname: str) -> None:
     for need in need_nodes:
         # Collection IDs can include a version qualifier; source ownership uses
         # the primary Need's unqualified ID, matching the bundle declaration.
-        need_id = str(need["ids"][0]).split("[", 1)[0]
+        need_id = base_need_id(str(need["ids"][0]))
         summary = summaries.get(need_id)
         if summary is None or need.get("score_coverage_added"):
             continue

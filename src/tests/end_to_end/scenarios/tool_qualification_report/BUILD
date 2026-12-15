@@ -22,7 +22,7 @@ docs(
         "mount_at": "mounted",
     }],
     # The tool requirements satisfy process requirements.
-    external_needs = ["@score_process_description//:needs_json"],
+    external_needs = ["//reference_integration/process:needs_json"],
     project = "Tool Qualification Report",
     project_url = "https://example.invalid/tool-qualification-report",
     source_dir = "docs",

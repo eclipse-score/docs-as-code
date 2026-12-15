@@ -37,7 +37,7 @@ docs(
         "//reference_integration/score_platform:docs",
         # Mounted verification reports reference the process work products.
         # Each consuming docs() project declares its own external inventories.
-        "@score_process_description//:needs_json",
+        "//reference_integration/process:needs_json",
     ],
     project = "S-CORE Reference Integration",
     project_url = "https://example.invalid/score-reference-integration",

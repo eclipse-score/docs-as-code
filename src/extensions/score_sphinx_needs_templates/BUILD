@@ -5,7 +5,7 @@
 # information regarding copyright ownership.
 #
 # This program and the accompanying materials are made available under the
-# terms of the Apache License 2.0 which is available at
+# terms of the Apache License Version 2.0 which is available at
 # https://www.apache.org/licenses/LICENSE-2.0
 #
 # SPDX-License-Identifier: Apache-2.0
@@ -19,6 +19,7 @@ filegroup(
     srcs = [
         "__init__.py",
         "report_charts.py",
+        "verification_overview.py",
     ],
     visibility = ["//visibility:public"],
 )
@@ -43,6 +44,7 @@ score_pytest(
     srcs = [
         "tests/test_needs_templates.py",
         "tests/test_report_charts.py",
+        "tests/test_verification_overview.py",
     ],
     pytest_config = "//:pyproject.toml",
     deps = [

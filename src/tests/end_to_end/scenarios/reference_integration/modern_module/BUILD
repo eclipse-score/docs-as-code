@@ -5,7 +5,7 @@
 # information regarding copyright ownership.
 #
 # This program and the accompanying materials are made available under the
-# terms of the Apache License 2.0 which is available at
+# terms of the Apache License Version 2.0 which is available at
 # https://www.apache.org/licenses/LICENSE-2.0
 #
 # SPDX-License-Identifier: Apache-2.0
@@ -34,7 +34,7 @@ docs(
     ],
     external_needs = [
         "//reference_integration/score_platform:needs_json",
-        "@score_process_description//:needs_json",
+        "//reference_integration/process:needs_json",
     ],
     project = "S-CORE Modern Module",
     project_url = "https://example.invalid/score-modern-module",

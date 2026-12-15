@@ -16,17 +16,21 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
+import pytest
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx.application import Sphinx
 from sphinx.config import Config
 
+from src.extensions import score_mounts
 from src.extensions.score_mounts import (
     _configure_root_bundle_srcs_allowlist,  # pyright: ignore[reportPrivateUsage]
     _make_mount_entry,  # pyright: ignore[reportPrivateUsage] - white-box unit test
+    _on_config_inited,  # pyright: ignore[reportPrivateUsage] - white-box unit test
     _resolve_source_mounts,  # pyright: ignore[reportPrivateUsage] - white-box unit test
     _set_document_bundles,  # pyright: ignore[reportPrivateUsage]
 )
 from src.extensions.score_mounts._resolver import (
+    AssetSpec,
     BundleMetadata,
     MountsManifest,
     MountSpec,
@@ -273,3 +277,75 @@ def test_canonical_mount_dir_empty_bundle_fallback(tmp_path: Path) -> None:
     entry = _make_mount_entry(bundle_dir, spec)
 
     assert entry["dir"] == str(bundle_dir.resolve())
+
+
+def _run_handler(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, manifest: MountsManifest | None
+) -> tuple[SimpleNamespace, list[None]]:
+    """Run the handler under ``bazel run`` with the given manifest.
+
+    Give the fake app and one entry for each call to get_runfiles_dir.
+    """
+    runfiles_calls: list[None] = []
+
+    def get_runfiles_dir() -> Path:
+        runfiles_calls.append(None)
+        return tmp_path
+
+    monkeypatch.setattr(score_mounts, "_read_manifest", lambda _config: manifest)
+    monkeypatch.setattr(score_mounts, "find_ws_root", lambda: tmp_path)
+    monkeypatch.setattr(score_mounts, "get_runfiles_dir", get_runfiles_dir)
+    app = SimpleNamespace(srcdir=tmp_path)
+    _on_config_inited(cast(Sphinx, app), cast(Config, SimpleNamespace()))
+    return app, runfiles_calls
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+@pytest.mark.parametrize(
+    "manifest",
+    [
+        # No manifest.
+        None,
+        # A manifest without mounts and without assets.
+        MountsManifest(mounts=[]),
+    ],
+)
+def test_nothing_to_resolve_does_not_look_for_runfiles(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, manifest: MountsManifest | None
+) -> None:
+    """get_runfiles_dir can stop Sphinx, so the handler must not call it."""
+    app, runfiles_calls = _run_handler(monkeypatch, tmp_path, manifest)
+
+    assert runfiles_calls == []
+    assert app._score_asset_paths == {}
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_assets_without_mounts_get_an_asset_table(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A site with assets and no mounts looks for the runfiles once."""
+    asset = AssetSpec(
+        mount_at="static/logo.png",
+        src_root="pkg/logo.png",
+        runtime_path="_main/pkg/logo.png",
+        generated=False,
+        external=False,
+        is_directory=False,
+        bundle_label="@@//pkg:docs",
+    )
+
+    app, runfiles_calls = _run_handler(
+        monkeypatch, tmp_path, MountsManifest(mounts=[], assets=[asset])
+    )
+
+    assert len(runfiles_calls) == 1
+    assert list(app._score_asset_paths) == ["static/logo.png"]
