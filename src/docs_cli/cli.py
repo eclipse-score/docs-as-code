@@ -34,6 +34,7 @@ from src.docs_cli import sarif_summary
 from src.docs_cli.lcov_summary import generate_summary
 from src.extensions.score_mounts._resolver import (
     AssetSpec,
+    DataFileSpec,
     load_mounts_manifest,
     resolve_location,
 )
@@ -129,51 +130,37 @@ def mounted_watch_dirs(
         # A data-only bundle has no source directory. Passing its empty
         # ``src_root`` to resolve_location would watch the workspace root,
         # which makes sphinx-autobuild observe unrelated files (including its
-        # own output). Watch the generated data directories instead.
+        # own output). Watch the data file locations instead.
         if spec.src_root:
             add_watch_dir(resolve_location(spec, ws_root, runfiles_dir))
 
         for data_file in spec.data:
-            if ws_root is not None and runfiles_dir is not None:
-                runfiles_str = str(runfiles_dir)
-                if "/bazel-out/" in runfiles_str:
-                    # The runfiles path points into the execroot's output
-                    # tree. Use the execroot prefix just like score_mounts.
-                    walk_file = Path(runfiles_str.split("/bazel-out/")[0]) / data_file
-                else:
-                    walk_file = (
-                        ws_root
-                        / "bazel-bin"
-                        / data_file.removeprefix("bazel-out/k8-fastbuild/bin/")
-                    )
-            else:
-                walk_file = Path.cwd() / data_file
-            add_watch_dir(walk_file.parent)
+            add_watch_dir(_file_watch_path(data_file, ws_root, runfiles_dir))
 
     # Why no root_bundle skip: an asset of the host can be outside its source folder.
     for asset in manifest.assets:
-        add_watch_dir(_asset_watch_path(asset, ws_root, runfiles_dir))
+        add_watch_dir(_file_watch_path(asset, ws_root, runfiles_dir))
     return watch_dirs
 
 
-def _asset_watch_path(
-    asset: AssetSpec, ws_root: Path | None, runfiles_dir: Path | None
+def _file_watch_path(
+    file_spec: AssetSpec | DataFileSpec,
+    ws_root: Path | None,
+    runfiles_dir: Path | None,
 ) -> Path:
-    """Give the path that live preview watches for one asset.
+    """Give the path that live preview watches for one asset or data file.
 
-    The path is at the location that the build reads: the asset table uses
-    the same resolve_location. A folder asset is watched as a folder.
-    For a file asset, the function gives its folder, as for the data files.
-    Exception: a file asset directly in the workspace root is watched as a
-    file.
+    The location comes from resolve_location, as for the asset table.
+    A folder is watched as a folder. For a file, the function gives its folder.
+    Exception: a file directly in the workspace root is watched as a file.
     """
-    location = resolve_location(asset, ws_root, runfiles_dir)
+    location = resolve_location(file_spec, ws_root, runfiles_dir)
     # Why the workspace root exception: a watch is recursive and follows the
     # bazel-* symlinks, so a watch on the workspace root also watches the full
     # Bazel output tree.
-    if asset.is_directory or location.parent == ws_root:
+    if file_spec.is_directory or location.parent == ws_root:
         return location
-    # Why the folder of a file asset: an editor saves a file through a new file
+    # Why the folder of a file: an editor saves a file through a new file
     # and a rename. A watch on the file itself then misses a save.
     return location.parent
 

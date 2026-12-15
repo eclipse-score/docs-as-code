@@ -242,7 +242,10 @@ def test_bundle_data_stays_with_the_mount_that_declares_it():
     the only place that shows which mount owns it.
     """
     data = {
-        mount["mount_at"]: mount["data"]
+        mount["mount_at"]: [
+            data_file["src_root"]
+            for data_file in cast("list[dict[str, object]]", mount["data"])
+        ]
         for mount in _manifest_mounts("_mounts_manifest")
     }
 
