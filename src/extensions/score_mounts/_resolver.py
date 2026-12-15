@@ -26,7 +26,7 @@ import posixpath
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import Protocol, cast
+from typing import TypedDict, cast
 
 
 @dataclass(frozen=True)
@@ -97,49 +97,66 @@ class BundleMetadata:
         )
 
 
-class ResolvableSpec(Protocol):
-    """The fields that ``resolve_location`` reads.
+class _FileFields(TypedDict):
+    """The ``FileSpec`` fields, as read from one manifest entry."""
 
-    ``MountSpec`` and ``AssetSpec`` both have these fields.
-    The fields are read-only properties, so that frozen dataclasses agree
-    with the Protocol.
+    src_root: str
+    runtime_path: str
+    mount_at: str
+    generated: bool
+    external: bool
+
+
+@dataclass(frozen=True, kw_only=True)
+class FileSpec:
+    """The location fields of one mount entry or asset entry of the manifest.
+
+    ``resolve_location`` uses only these fields.
     """
 
-    # Why: with this Protocol, one function finds the location of mounts and
-    # of assets, so the two cannot use different rules.
-    @property
-    def generated(self) -> bool: ...
-    @property
-    def external(self) -> bool: ...
-    @property
-    def src_root(self) -> str: ...
-    @property
-    def runtime_path(self) -> str: ...
+    # Why one base class for mounts and assets: then one function finds the
+    # location of both, and the two cannot use different rules.
+    # Why ``kw_only``: ``AssetSpec`` adds fields without a default after the
+    # fields with a default in this class.
+    # Execroot-relative path, for example ``bazel-out/k8-fastbuild/bin/pkg/docs``.
+    src_root: str
+    # Runfiles-relative path (Bazel ``short_path``), for example ``../repo+/docs``.
+    runtime_path: str
+    # Mounted path: the path that a page uses to refer to the entry.
+    mount_at: str
+    # Generated roots use bazel-bin under ``bazel run`` and bazel-out in a
+    # sandbox; source and external roots follow their normal path rules.
+    generated: bool = False
+    external: bool = False
+
+    @staticmethod
+    def _read_file_fields(entry: Mapping[str, object]) -> _FileFields:
+        """Read the ``FileSpec`` fields from one manifest entry."""
+        return _FileFields(
+            src_root=cast("str", entry["src_root"]),
+            runtime_path=cast("str", entry["runtime_path"]),
+            mount_at=cast("str", entry["mount_at"]),
+            generated=cast("bool", entry["generated"]),
+            external=cast("bool", entry["external"]),
+        )
 
 
-@dataclass(frozen=True)
-class MountSpec:
+@dataclass(frozen=True, kw_only=True)
+class MountSpec(FileSpec):
     """Describe one physical mount and its associated logical bundle.
 
-    The source, path, and placement fields describe where this particular
-    entry is read and mounted. ``bundle`` links that physical entry back to
-    the logical bundle that declared it. For example, the bundle
+    The ``FileSpec`` fields and the placement fields describe where this
+    particular entry is read and mounted. ``bundle`` links that physical entry
+    back to the logical bundle that declared it. For example, the bundle
     ``@@//score/components/memory:docs`` may be rebased to
     ``components/memory``: ``mount_at`` changes, while ``bundle.name`` remains
     ``docs`` and ``bundle.label`` remains the bundle's Bazel label.
     """
 
-    src_root: str
-    runtime_path: str
-    mount_at: str
     attach_to: str | None = None
     toctree_index: int = 0
     entry_doc: str = "index"
-    external: bool = False
     repository: str = ""
-    # Generated roots use bazel-bin under ``bazel run`` and bazel-out in a
-    # sandbox; source and external roots follow their normal path rules.
-    generated: bool = False
     # Explicit source bundles provide paths relative to ``runtime_path`` so
     # the mount can use the original files without recursively walking peers.
     files: list[str] = field(default_factory=list)
@@ -164,15 +181,11 @@ class MountSpec:
                 f"{raw_toctree_index!r}"
             )
         return cls(
-            src_root=cast("str", entry["src_root"]),
-            runtime_path=cast("str", entry["runtime_path"]),
-            mount_at=cast("str", entry["mount_at"]),
+            **cls._read_file_fields(entry),
             attach_to=attach_to or None,
             toctree_index=raw_toctree_index,
             entry_doc=cast("str", entry["entry_doc"]),
-            external=cast("bool", entry["external"]),
             repository=cast("str", entry["repository"]),
-            generated=cast("bool", entry["generated"]),
             files=cast("list[str]", entry.get("files", [])),
             data=cast("list[str]", entry["data"]),
             root_bundle=cast("bool", entry["root_bundle"]),
@@ -180,26 +193,20 @@ class MountSpec:
         )
 
 
-@dataclass(frozen=True)
-class AssetSpec:
+@dataclass(frozen=True, kw_only=True)
+class AssetSpec(FileSpec):
     """One asset entry of the Mounts manifest.
 
     An asset is a file or folder that a bundle gives to the site, but that
     never becomes a page (picture, code, Doxygen HTML). ``mount_at`` is its
     mounted path: the path that a page uses to refer to it.
-    The location fields are the same as in ``MountSpec``.
     ``bundle_label`` is the label of the bundle that mounts the asset itself,
     for example ``@@//nested_bundles:child``. Only the pages of this bundle
     can use the asset.
     """
 
-    mount_at: str
-    # Why the same location fields as ``MountSpec``: then the rules that find a
-    # mount in the Bazel sandbox and under ``bazel run`` also apply to an asset.
-    src_root: str
-    runtime_path: str
-    generated: bool
-    external: bool
+    # Why not in ``FileSpec``: a mount root is always a folder, so this field
+    # has a real value only for an asset.
     is_directory: bool
     bundle_label: str
 
@@ -207,11 +214,7 @@ class AssetSpec:
     def from_manifest_entry(cls, entry: dict[str, object]) -> AssetSpec:
         """Make one asset spec from one ``assets`` entry of the Mounts manifest."""
         return cls(
-            src_root=cast("str", entry["src_root"]),
-            runtime_path=cast("str", entry["runtime_path"]),
-            mount_at=cast("str", entry["mount_at"]),
-            external=cast("bool", entry["external"]),
-            generated=cast("bool", entry["generated"]),
+            **cls._read_file_fields(entry),
             is_directory=cast("bool", entry["is_directory"]),
             bundle_label=cast(
                 "str", cast("dict[str, object]", entry["bundle"])["label"]
@@ -247,7 +250,7 @@ def load_mounts_manifest(manifest_path: str | Path) -> MountsManifest:
 
 
 def resolve_location(
-    spec: ResolvableSpec,
+    spec: FileSpec,
     ws_root: Path | None,
     runfiles_dir: Path | None = None,
 ) -> Path:
