@@ -99,37 +99,4 @@ jobs:
       bazel-args: --@rules_python//python/config_settings:python_version=${{ matrix.python-version }}
       apt-packages: graphviz
       cache-key: bazel_tests-${{ matrix.python-version }}
-      # merge_test_reports reads this report by name.
       artifact-name: tests-report-bazel-${{ matrix.python-version }}
-
-  merge_test_reports:
-    if: ${{ !cancelled() }}
-    needs: [end_to_end, bazel_tests]
-    runs-on: ubuntu-24.04
-    steps:
-      # Both Python versions produce Bazel reports at the same paths. Download
-      # one version for documentation so concurrent artifact extraction cannot
-      # corrupt overlapping files or duplicate test cases in the documentation.
-      # Both versions remain available as separate artifacts for inspection.
-      - name: Download Bazel test reports for documentation
-        uses: actions/download-artifact@v8
-        with:
-          name: tests-report-bazel-3.12
-          path: tests-report
-
-      # Download the docs.bzl reports of the same Python version as the Bazel
-      # reports. Both versions give the same test case IDs, and the parser
-      # keeps only the first of two equal IDs. Each suite has its own folder,
-      # so the two artifacts do not overlap.
-      - name: Download docs.bzl test reports for documentation
-        uses: actions/download-artifact@v8
-        with:
-          pattern: tests-report-end-to-end-3.12-*
-          path: tests-report
-          merge-multiple: true
-
-      - name: Upload merged test report
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: tests-report
-          path: tests-report

@@ -42,4 +42,8 @@ jobs:
     uses: eclipse-score/cicd-workflows/.github/workflows/docs.yml@419f87cb66c1a0eb444416ae47c4c97bdc5732fc # docs/v0.0.1
     with:
       bazel-target: "//:docs"
-      tests-report-artifact: tests-report
+      # Bazel reports overlap across Python versions, so select one version.
+      # Select the same Python version for the end-to-end reports.
+      tests-report-artifacts: |
+        tests-report-bazel-3.12
+        tests-report-end-to-end-3.12-*
