@@ -1106,34 +1106,6 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_draw_order__test_draw_impl_interface_keeps_declaration_order",
-    "file": "src/extensions/score_draw_uml_funcs/tests/test_draw_order.py",
-    "line": "73",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": "interface-test",
-    "DerivationTechnique": "explorative-testing",
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
-    "name": "test_draw_order__test_draw_module_keeps_declaration_order",
-    "file": "src/extensions/score_draw_uml_funcs/tests/test_draw_order.py",
-    "line": "87",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": "interface-test",
-    "DerivationTechnique": "explorative-testing",
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
     "name": "test_codelink__test_get_cache_filename",
     "file": "src/extensions/score_source_code_linker/tests/test_codelink.py",
     "line": "262",
