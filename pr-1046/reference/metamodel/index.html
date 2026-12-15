@@ -36,13 +36,12 @@
     <link rel="stylesheet" type="text/css" href="../../_static/css/score_design.css?v=f381fa98" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-data-viewer/jsonview.bundle.css?v=f6ef2277" />
-    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-needs/libs/html/datatables.min.css?v=4b4fd840" />
-    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-needs/common_css/needstable.css?v=5e1b6797" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-needs/common_css/needstable.css?v=7b67799e" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-needs/common_css/need_core.css?v=f5b60a78" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-needs/common_css/need_style.css?v=92936fa5" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-needs/common_css/need_toggle.css?v=5c6620df" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-needs/common_css/need_links.css?v=2150a916" />
-    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-needs/modern.css?v=803738c0" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-needs/modern.css?v=c1bc121d" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
@@ -58,8 +57,6 @@
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
     <script src="../../_static/sphinx-data-viewer/jsonview.bundle.js?v=18cd53c5"></script>
     <script src="../../_static/sphinx-data-viewer/jsonview_loader.js?v=f7ff7e7d"></script>
-    <script src="../../_static/sphinx-needs/libs/html/datatables.min.js?v=8a4aee21"></script>
-    <script src="../../_static/sphinx-needs/libs/html/datatables_loader.js?v=a2cae175"></script>
     <script src="../../_static/sphinx-needs/libs/html/sphinx_needs_collapse.js?v=dca66431"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
     <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs";
@@ -436,7 +433,7 @@ window.runMermaid = runMermaid;</script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="Concepts" href="../../concepts/index.html" />
-    <link rel="prev" title="Bazel macro: docs" href="../bazel_macros.html" />
+    <link rel="prev" title="Static analysis report" href="../static_analysis_report.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
@@ -777,6 +774,7 @@ window.runMermaid = runMermaid;</script>
   <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../commands.html">Commands</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../bazel_macros.html">Bazel macro: <code class="docutils literal notranslate"><span class="pre">docs</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../static_analysis_report.html">Static analysis report</a></li>
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Metamodel</a></li>
 </ul>
 </div>
@@ -1247,11 +1245,11 @@ class logic_arc_int_op {
 }
 class mod {
   +id
+  +maturity
   +version
   +bazel_module [optional]*
   +bazel_target [optional]*
   +bazel_type [optional]*
-  +maturity [optional]*
   +safety [optional]*
   +security [optional]*
   +source_code_link [optional]*
@@ -1560,10 +1558,9 @@ feat_arc_sta ..&gt; aou_req : fulfils
 feat_req --&gt; feat : satisfied_by
 feat_req ..&gt; aou_req : covers
 feat_req ..&gt; stkh_req : derived_from
+feat_saf_dfa --&gt; feat_arc_sta : violates
 feat_saf_dfa ..&gt; feat_req : mitigated_by
 feat_saf_dfa ..&gt; aou_req : mitigated_by
-feat_saf_dfa ..&gt; feat_arc_sta : violates
-feat_saf_dfa ..&gt; feat : violates
 feat_saf_fmea --&gt; feat_arc_dyn : violates
 feat_saf_fmea --&gt; feat_arc_sta : violates
 feat_saf_fmea ..&gt; feat_req : mitigated_by
@@ -1585,7 +1582,7 @@ mod_ver_report ..&gt; workproduct : realizes
 mod_view_dyn ..&gt; mod : belongs_to
 mod_view_sta ..&gt; mod : belongs_to
 mod_view_sta ..&gt; comp : includes
-plat_saf_dfa --&gt; feat_arc_sta : violates
+plat_saf_dfa --&gt; feat : violates
 plat_saf_dfa ..&gt; stkh_req : mitigated_by
 plat_saf_dfa ..&gt; aou_req : mitigated_by
 plat_sec_ana ..&gt; feat_req : mitigated_by
@@ -2334,11 +2331,11 @@ class logic_arc_int {
 }
 class mod {
   +id
+  +maturity
   +version
   +bazel_module [optional]*
   +bazel_target [optional]*
   +bazel_type [optional]*
-  +maturity [optional]*
   +safety [optional]*
   +security [optional]*
   +source_code_link [optional]*
@@ -4261,11 +4258,11 @@ class feat {
 }
 class mod {
   +id
+  +maturity
   +version
   +bazel_module [optional]*
   +bazel_target [optional]*
   +bazel_type [optional]*
-  +maturity [optional]*
   +safety [optional]*
   +security [optional]*
   +source_code_link [optional]*
@@ -4482,22 +4479,6 @@ class feat_req {
   +testlink [optional]*
   +valid_until [optional]*
 }
-class feat_saf_dfa {
-  +content
-  +failure_effect
-  +failure_id
-  +id
-  +status
-  +sufficient
-  +version
-  +bazel_module [optional]*
-  +bazel_target [optional]*
-  +bazel_type [optional]*
-  +mitigation_issue [optional]*
-  +safety_relevant [optional]*
-  +source_code_link [optional]*
-  +testlink [optional]*
-}
 class logic_arc_int {
   +id
   +safety
@@ -4522,6 +4503,22 @@ class logic_arc_int_op {
   +source_code_link [optional]*
   +testlink [optional]*
 }
+class plat_saf_dfa {
+  +content
+  +failure_effect
+  +failure_id
+  +id
+  +status
+  +sufficient
+  +version
+  +bazel_module [optional]*
+  +bazel_target [optional]*
+  +bazel_type [optional]*
+  +mitigation_issue [optional]*
+  +safety_relevant [optional]*
+  +source_code_link [optional]*
+  +testlink [optional]*
+}
 comp --&gt; feat : belongs_to
 document ..&gt; feat : belongs_to
 feat ..&gt; logic_arc_int : provides
@@ -4531,15 +4528,15 @@ feat ..&gt; logic_arc_int_op : uses
 feat_arc_dyn --&gt; feat : belongs_to
 feat_arc_sta --&gt; feat : belongs_to
 feat_req --&gt; feat : satisfied_by
-feat_saf_dfa ..&gt; feat : violates
 logic_arc_int --&gt; feat : included_by
+plat_saf_dfa --&gt; feat : violates
 style comp fill:#D5E8D4,stroke:#666,color:#000
 style feat_arc_dyn fill:#FFF2CC,stroke:#666,color:#000
 style feat_arc_sta fill:#FFF2CC,stroke:#666,color:#000
 style feat_req fill:#FFF2CC,stroke:#666,color:#000
-style feat_saf_dfa fill:#FFF2CC,stroke:#666,color:#000
 style logic_arc_int fill:#FFF2CC,stroke:#666,color:#000
 style logic_arc_int_op fill:#FFF2CC,stroke:#666,color:#000
+style plat_saf_dfa fill:#DAE8FC,stroke:#666,color:#000
 style feat fill:#FFF2CC,stroke:#000,stroke-width:3px,color:#000
 click comp href &quot;#comp&quot; &quot;Open comp details&quot;
 click document href &quot;#document&quot; &quot;Open document details&quot;
@@ -4547,9 +4544,9 @@ click feat href &quot;#feat&quot; &quot;Open feat details&quot;
 click feat_arc_dyn href &quot;#feat-arc-dyn&quot; &quot;Open feat_arc_dyn details&quot;
 click feat_arc_sta href &quot;#feat-arc-sta&quot; &quot;Open feat_arc_sta details&quot;
 click feat_req href &quot;#feat-req&quot; &quot;Open feat_req details&quot;
-click feat_saf_dfa href &quot;#feat-saf-dfa&quot; &quot;Open feat_saf_dfa details&quot;
 click logic_arc_int href &quot;#logic-arc-int&quot; &quot;Open logic_arc_int details&quot;
 click logic_arc_int_op href &quot;#logic-arc-int-op&quot; &quot;Open logic_arc_int_op details&quot;
+click plat_saf_dfa href &quot;#plat-saf-dfa&quot; &quot;Open plat_saf_dfa details&quot;
     </pre><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Options and Links</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
@@ -4911,30 +4908,13 @@ class logic_arc_int_op {
   +source_code_link [optional]*
   +testlink [optional]*
 }
-class plat_saf_dfa {
-  +content
-  +failure_effect
-  +failure_id
-  +id
-  +status
-  +sufficient
-  +version
-  +bazel_module [optional]*
-  +bazel_target [optional]*
-  +bazel_type [optional]*
-  +mitigation_issue [optional]*
-  +safety_relevant [optional]*
-  +source_code_link [optional]*
-  +testlink [optional]*
-}
 feat_arc_sta --&gt; feat : belongs_to
 feat_arc_sta --&gt; logic_arc_int : includes
 feat_arc_sta --&gt; logic_arc_int_op : includes
 feat_arc_sta ..&gt; feat_req : fulfils
 feat_arc_sta ..&gt; aou_req : fulfils
-feat_saf_dfa ..&gt; feat_arc_sta : violates
+feat_saf_dfa --&gt; feat_arc_sta : violates
 feat_saf_fmea --&gt; feat_arc_sta : violates
-plat_saf_dfa --&gt; feat_arc_sta : violates
 style aou_req fill:#FCFCFC,stroke:#666,color:#000
 style feat fill:#FFF2CC,stroke:#666,color:#000
 style feat_req fill:#FFF2CC,stroke:#666,color:#000
@@ -4942,7 +4922,6 @@ style feat_saf_dfa fill:#FFF2CC,stroke:#666,color:#000
 style feat_saf_fmea fill:#FFF2CC,stroke:#666,color:#000
 style logic_arc_int fill:#FFF2CC,stroke:#666,color:#000
 style logic_arc_int_op fill:#FFF2CC,stroke:#666,color:#000
-style plat_saf_dfa fill:#DAE8FC,stroke:#666,color:#000
 style feat_arc_sta fill:#FFF2CC,stroke:#000,stroke-width:3px,color:#000
 click aou_req href &quot;#aou-req&quot; &quot;Open aou_req details&quot;
 click feat href &quot;#feat&quot; &quot;Open feat details&quot;
@@ -4952,7 +4931,6 @@ click feat_saf_dfa href &quot;#feat-saf-dfa&quot; &quot;Open feat_saf_dfa detail
 click feat_saf_fmea href &quot;#feat-saf-fmea&quot; &quot;Open feat_saf_fmea details&quot;
 click logic_arc_int href &quot;#logic-arc-int&quot; &quot;Open logic_arc_int details&quot;
 click logic_arc_int_op href &quot;#logic-arc-int-op&quot; &quot;Open logic_arc_int_op details&quot;
-click plat_saf_dfa href &quot;#plat-saf-dfa&quot; &quot;Open plat_saf_dfa details&quot;
     </pre><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Options and Links</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
@@ -5414,18 +5392,6 @@ class aou_req {
   +testcovered [optional]*
   +testlink [optional]*
 }
-class feat {
-  +id
-  +safety
-  +security
-  +status
-  +version
-  +bazel_module [optional]*
-  +bazel_target [optional]*
-  +bazel_type [optional]*
-  +source_code_link [optional]*
-  +testlink [optional]*
-}
 class feat_arc_sta {
   +id
   +safety
@@ -5472,17 +5438,14 @@ class feat_saf_dfa {
   +source_code_link [optional]*
   +testlink [optional]*
 }
+feat_saf_dfa --&gt; feat_arc_sta : violates
 feat_saf_dfa ..&gt; feat_req : mitigated_by
 feat_saf_dfa ..&gt; aou_req : mitigated_by
-feat_saf_dfa ..&gt; feat_arc_sta : violates
-feat_saf_dfa ..&gt; feat : violates
 style aou_req fill:#FCFCFC,stroke:#666,color:#000
-style feat fill:#FFF2CC,stroke:#666,color:#000
 style feat_arc_sta fill:#FFF2CC,stroke:#666,color:#000
 style feat_req fill:#FFF2CC,stroke:#666,color:#000
 style feat_saf_dfa fill:#FFF2CC,stroke:#000,stroke-width:3px,color:#000
 click aou_req href &quot;#aou-req&quot; &quot;Open aou_req details&quot;
-click feat href &quot;#feat&quot; &quot;Open feat details&quot;
 click feat_arc_sta href &quot;#feat-arc-sta&quot; &quot;Open feat_arc_sta details&quot;
 click feat_req href &quot;#feat-req&quot; &quot;Open feat_req details&quot;
 click feat_saf_dfa href &quot;#feat-saf-dfa&quot; &quot;Open feat_saf_dfa details&quot;
@@ -5566,13 +5529,13 @@ click feat_saf_dfa href &quot;#feat-saf-dfa&quot; &quot;Open feat_saf_dfa detail
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Optional</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">mitigated_by</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">feat_req,</span> <span class="pre">aou_req</span></code></p></td>
+<tr class="row-even"><td><p>Mandatory</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">violates</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">feat_arc_sta</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Optional</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">violates</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">feat_arc_sta,</span> <span class="pre">feat</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">mitigated_by</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">feat_req,</span> <span class="pre">aou_req</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -7008,11 +6971,11 @@ class document {
 }
 class mod {
   +id
+  +maturity
   +version
   +bazel_module [optional]*
   +bazel_target [optional]*
   +bazel_type [optional]*
-  +maturity [optional]*
   +safety [optional]*
   +security [optional]*
   +source_code_link [optional]*
@@ -7086,24 +7049,24 @@ click mod_view_sta href &quot;#mod-view-sta&quot; &quot;Open mod_view_sta detail
 <td><p><code class="docutils literal notranslate"><span class="pre">^mod__[0-9a-z_]+$</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Mandatory</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">maturity</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">^(experimental|preview|release)$</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Mandatory</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">version</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">^[0-9]+$</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Optional</p></td>
+<tr class="row-odd"><td><p>Optional</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bazel_module</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">^[a-zA-Z0-9_.+~-]+$</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Optional</p></td>
+<tr class="row-even"><td><p>Optional</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bazel_target</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">^.*$</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Optional</p></td>
+<tr class="row-odd"><td><p>Optional</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bazel_type</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">^.*$</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p>Optional</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">maturity</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">^(preview|experimental|release)$</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p>Optional</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">safety</span></code></p></td>
@@ -7159,11 +7122,11 @@ classDiagram
   direction BT
 class mod {
   +id
+  +maturity
   +version
   +bazel_module [optional]*
   +bazel_target [optional]*
   +bazel_type [optional]*
-  +maturity [optional]*
   +safety [optional]*
   +security [optional]*
   +source_code_link [optional]*
@@ -7327,11 +7290,11 @@ classDiagram
   direction BT
 class mod {
   +id
+  +maturity
   +version
   +bazel_module [optional]*
   +bazel_target [optional]*
   +bazel_type [optional]*
-  +maturity [optional]*
   +safety [optional]*
   +security [optional]*
   +source_code_link [optional]*
@@ -7438,11 +7401,11 @@ class comp {
 }
 class mod {
   +id
+  +maturity
   +version
   +bazel_module [optional]*
   +bazel_target [optional]*
   +bazel_type [optional]*
-  +maturity [optional]*
   +safety [optional]*
   +security [optional]*
   +source_code_link [optional]*
@@ -7558,7 +7521,7 @@ class aou_req {
   +testcovered [optional]*
   +testlink [optional]*
 }
-class feat_arc_sta {
+class feat {
   +id
   +safety
   +security
@@ -7604,15 +7567,15 @@ class stkh_req {
   +testlink [optional]*
   +valid_until [optional]*
 }
-plat_saf_dfa --&gt; feat_arc_sta : violates
+plat_saf_dfa --&gt; feat : violates
 plat_saf_dfa ..&gt; stkh_req : mitigated_by
 plat_saf_dfa ..&gt; aou_req : mitigated_by
 style aou_req fill:#FCFCFC,stroke:#666,color:#000
-style feat_arc_sta fill:#FFF2CC,stroke:#666,color:#000
+style feat fill:#FFF2CC,stroke:#666,color:#000
 style stkh_req fill:#DAE8FC,stroke:#666,color:#000
 style plat_saf_dfa fill:#DAE8FC,stroke:#000,stroke-width:3px,color:#000
 click aou_req href &quot;#aou-req&quot; &quot;Open aou_req details&quot;
-click feat_arc_sta href &quot;#feat-arc-sta&quot; &quot;Open feat_arc_sta details&quot;
+click feat href &quot;#feat&quot; &quot;Open feat details&quot;
 click plat_saf_dfa href &quot;#plat-saf-dfa&quot; &quot;Open plat_saf_dfa details&quot;
 click stkh_req href &quot;#stkh-req&quot; &quot;Open stkh_req details&quot;
     </pre><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
@@ -7697,7 +7660,7 @@ click stkh_req href &quot;#stkh-req&quot; &quot;Open stkh_req details&quot;
 <tbody>
 <tr class="row-even"><td><p>Mandatory</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">violates</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">feat_arc_sta</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">feat</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Optional</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">mitigated_by</span></code></p></td>
@@ -10052,12 +10015,12 @@ click workproduct href &quot;#workproduct&quot; &quot;Open workproduct details&q
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="../bazel_macros.html"
+       href="../static_analysis_report.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Bazel macro: <code class="docutils literal notranslate"><span class="pre">docs</span></code></p>
+        <p class="prev-next-title">Static analysis report</p>
       </div>
     </a>
     <a class="right-next"
