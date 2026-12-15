@@ -506,6 +506,10 @@ walked;</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">mount_at</span></code> and <code class="docutils literal notranslate"><span class="pre">attach_to</span></code> — the already-composed Sphinx placement; and</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">entry_doc</span></code> — the canonical entry document declared by the source bundle.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">external</span></code> — whether the directory belongs to another Bazel module;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">data</span></code> — the data files of the entry. Each data file has the same location
+fields as an asset (<code class="docutils literal notranslate"><span class="pre">src_root</span></code>, <code class="docutils literal notranslate"><span class="pre">runtime_path</span></code>, <code class="docutils literal notranslate"><span class="pre">generated</span></code> and
+<code class="docutils literal notranslate"><span class="pre">external</span></code>) and <code class="docutils literal notranslate"><span class="pre">is_directory</span></code>, so <code class="docutils literal notranslate"><span class="pre">resolve_location</span></code> finds it with
+the same rules;</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">bundle</span></code> — the declaring bundle’s Bazel label, name, explicit primary Need
 ID, and direct targets;</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">root_bundle</span></code> — whether this physical entry belongs to the root bundle of
@@ -559,7 +563,7 @@ manifest entry into the <code class="docutils literal notranslate"><span class="
 <section id="directory-resolution">
 <h2>Directory resolution<a class="headerlink" href="#directory-resolution" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">score_mounts._resolver.resolve_location</span></code> selects the directory that
-<code class="docutils literal notranslate"><span class="pre">sphinx_mounts</span></code> walks, and the location of each asset. The source directory
+<code class="docutils literal notranslate"><span class="pre">sphinx_mounts</span></code> walks, and the location of each asset and data file. The source directory
 is never copied.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
@@ -587,8 +591,11 @@ the public <code class="docutils literal notranslate"><span class="pre">end_to_e
 relative to the manifest file, because the manifest can live below a Bazel
 package directory.</p>
 <p>Incremental builds use the same resolver in <code class="docutils literal notranslate"><span class="pre">src/docs_cli/cli.py</span></code> to add every
-mounted directory to <code class="docutils literal notranslate"><span class="pre">sphinx-autobuild</span></code>’s watch list. Keep these two call
-sites aligned when the manifest contract changes.</p>
+mounted directory, data file and asset to <code class="docutils literal notranslate"><span class="pre">sphinx-autobuild</span></code>’s watch list.
+A folder is watched as a folder, and for a file its folder is watched. A file
+directly in the workspace root is watched as a file. A watch on the workspace
+root would follow the <code class="docutils literal notranslate"><span class="pre">bazel-*</span></code> symlinks into the full Bazel output tree.
+Keep these two call sites aligned when the manifest contract changes.</p>
 </section>
 <section id="toml-synchronization">
 <h2>TOML synchronization<a class="headerlink" href="#toml-synchronization" title="Link to this heading">#</a></h2>

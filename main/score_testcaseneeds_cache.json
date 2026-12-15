@@ -8122,7 +8122,35 @@
   {
     "name": "dirty_build_test__test_mounted_watch_dirs_use_data_directories_for_pure_data_bundles",
     "file": "src/docs_cli/dirty_build_test.py",
-    "line": "302",
+    "line": "310",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": "interface-test",
+    "DerivationTechnique": "explorative-testing",
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
+    "name": "dirty_build_test__test_mounted_watch_dirs_watch_a_root_data_file_as_a_file",
+    "file": "src/docs_cli/dirty_build_test.py",
+    "line": "363",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": "interface-test",
+    "DerivationTechnique": "explorative-testing",
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
+    "name": "dirty_build_test__test_mounted_watch_dirs_find_external_data_in_runfiles",
+    "file": "src/docs_cli/dirty_build_test.py",
+    "line": "418",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -8136,7 +8164,7 @@
   {
     "name": "dirty_build_test__test_mounted_watch_dirs_include_asset_locations",
     "file": "src/docs_cli/dirty_build_test.py",
-    "line": "347",
+    "line": "476",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -8150,7 +8178,7 @@
   {
     "name": "dirty_build_test__test_coverage_summary_is_a_sentinel_preserved_during_output_cleanup",
     "file": "src/docs_cli/dirty_build_test.py",
-    "line": "408",
+    "line": "537",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -8164,7 +8192,7 @@
   {
     "name": "dirty_build_test__test_cleanup_preserves_generated_sentinels_and_removes_stale_outputs",
     "file": "src/docs_cli/dirty_build_test.py",
-    "line": "484",
+    "line": "613",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -8178,7 +8206,7 @@
   {
     "name": "dirty_build_test__test_checks_ignore_coverage_even_with_a_configured_file_list[check]",
     "file": "src/docs_cli/dirty_build_test.py",
-    "line": "511",
+    "line": "640",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -8192,7 +8220,7 @@
   {
     "name": "dirty_build_test__test_checks_ignore_coverage_even_with_a_configured_file_list[linkcheck]",
     "file": "src/docs_cli/dirty_build_test.py",
-    "line": "511",
+    "line": "640",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9424,7 +9452,7 @@
   {
     "name": "test_nested_bundles__test_mounts_manifest_places_each_mount_in_order",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "256",
+    "line": "259",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9438,7 +9466,7 @@
   {
     "name": "test_nested_bundles__test_aggregate_bundle_keeps_the_declared_bundle_order",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "273",
+    "line": "276",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9452,7 +9480,7 @@
   {
     "name": "test_nested_bundles__test_child_assets_follow_every_mount_of_the_child[child.__internal__.local_manifest-api]",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "284",
+    "line": "287",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9466,7 +9494,7 @@
   {
     "name": "test_nested_bundles__test_child_assets_follow_every_mount_of_the_child[_mounts_manifest-concepts/example_bundle/child/api]",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "284",
+    "line": "287",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9480,7 +9508,7 @@
   {
     "name": "test_nested_bundles__test_child_assets_follow_every_mount_of_the_child[ordered_aggregate_manifest-second/api]",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "284",
+    "line": "287",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9494,7 +9522,7 @@
   {
     "name": "test_nested_bundles__test_own_only_manifests_skip_assets_of_child_bundles[parent.__internal__.local_manifest]",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "307",
+    "line": "310",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9508,7 +9536,7 @@
   {
     "name": "test_nested_bundles__test_own_only_manifests_skip_assets_of_child_bundles[docs_bundle.__internal__.local_manifest]",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "307",
+    "line": "310",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9522,7 +9550,7 @@
   {
     "name": "test_nested_bundles__test_needs_builds_read_the_assets_they_own[needs_json-True]",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "324",
+    "line": "327",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9536,7 +9564,7 @@
   {
     "name": "test_nested_bundles__test_needs_builds_read_the_assets_they_own[child.__internal__.needs_local_builder-True]",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "324",
+    "line": "327",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9550,7 +9578,7 @@
   {
     "name": "test_nested_bundles__test_needs_builds_read_the_assets_they_own[parent.__internal__.needs_local_builder-False]",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "324",
+    "line": "327",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9564,7 +9592,7 @@
   {
     "name": "test_nested_bundles__test_generated_assets_are_in_the_runfiles[docs]",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "350",
+    "line": "353",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9578,7 +9606,7 @@
   {
     "name": "test_nested_bundles__test_generated_assets_are_in_the_runfiles[live_preview]",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "350",
+    "line": "353",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10488,7 +10516,7 @@
   {
     "name": "test_nested_bundles__test_docs_check_passes_with_assets_in_a_mounted_page",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "379",
+    "line": "382",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
