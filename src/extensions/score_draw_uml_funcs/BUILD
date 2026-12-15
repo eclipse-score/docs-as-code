@@ -14,21 +14,14 @@ load("@aspect_rules_py//py:defs.bzl", "py_library")
 load("@docs_as_code_hub_env//:requirements.bzl", "all_requirements")
 
 filegroup(
-    name = "sources",
-    srcs = glob(["*.py"]),
-)
-
-filegroup(
     name = "all_sources",
-    srcs = [
-        ":sources",
-    ],
+    srcs = glob(["*.py"]),
     visibility = ["//visibility:public"],
 )
 
 py_library(
     name = "score_draw_uml_funcs",
-    srcs = [":sources"],
+    srcs = [":all_sources"],
     imports = ["."],
     visibility = ["//visibility:public"],
     # TODO: Figure out if all requirements are needed or if we can break it down a bit
