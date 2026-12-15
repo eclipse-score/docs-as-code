@@ -179,8 +179,16 @@ def draw_comp_incl_impl_int(
 def draw_impl_interface(
     need: dict[str, str],
     all_needs: dict[str, dict[str, str]],
-    local_impl_interfaces: set[str],
-) -> set[str]:
+    local_impl_interfaces: dict[str, None],
+) -> dict[str, None]:
+    """Collect the interfaces that ``need`` and its includes implement.
+
+    The keys are the interface IDs, in the order of ``includes`` and
+    ``implements``. The values are always ``None``.
+    """
+    # Why a dict and not a set: the order of a set of strings changes with
+    # each Python process. Then the PlantUML text changes, and PlantUML
+    # renders the diagram again on each build.
     # At First Logical Implemented Interfaces outside the Module
     for need_inc in need.get("includes", []):
         curr_need = all_needs.get(need_inc, {})
@@ -194,7 +202,7 @@ def draw_impl_interface(
 
     # Find implemented logical interface of the components inside the module
     local_impl_interfaces.update(
-        get_interface_from_component(need, "implements", all_needs)
+        dict.fromkeys(get_interface_from_component(need, "implements", all_needs))
     )
 
     return local_impl_interfaces
@@ -207,7 +215,7 @@ def _process_impl_interfaces(
     structure_text: str,
 ) -> str:
     """Handle implemented interfaces outside the boxes."""
-    local_impl_interfaces = draw_impl_interface(need, all_needs, set())
+    local_impl_interfaces = draw_impl_interface(need, all_needs, {})
     # Add all interfaces which are implemented by component to global list
     # and provide implementation
     for iface in local_impl_interfaces:
@@ -324,7 +332,7 @@ def draw_module(
     structure_text = ""
 
     # Draw all implemented interfaces outside the boxes
-    local_impl_interfaces = draw_impl_interface(need, all_needs, set())
+    local_impl_interfaces = draw_impl_interface(need, all_needs, {})
     structure_text = _process_impl_interfaces(
         need, all_needs, proc_impl_interfaces, structure_text
     )
@@ -364,7 +372,7 @@ def draw_module(
     )
 
     # Remove duplicate links
-    linkage_text = "\n".join(set(linkage_text.split("\n"))) + "\n"
+    linkage_text = "\n".join(dict.fromkeys(linkage_text.split("\n"))) + "\n"
 
     return structure_text, linkage_text, proc_impl_interfaces, proc_used_interfaces
 
@@ -557,7 +565,7 @@ class draw_full_feature:
         )
 
         # Remove duplicate links
-        link_text = "\n".join(set(link_text.split("\n"))) + "\n"
+        link_text = "\n".join(dict.fromkeys(link_text.split("\n"))) + "\n"
 
         return gen_header() + structure_text + link_text
 
