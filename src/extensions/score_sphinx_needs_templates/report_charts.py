@@ -552,6 +552,23 @@ def _read_static_analysis(app: Sphinx) -> dict[str, Any] | None:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
 
+def read_static_analysis_summaries(app: Sphinx) -> dict[str, dict[str, Any]]:
+    """The static analysis summaries by their primary Need IDs.
+
+    Left out are Needs whose zero findings would wrongly read as a clean
+    result: all of them without any SARIF report, and those without source
+    files, to which no finding can be assigned.
+    """
+    data = _read_static_analysis(app)
+    if data is None or not data["tools"]:
+        return {}
+    return {
+        entry["primary_need_id"]: entry
+        for entry in data["static_analysis_summaries"]
+        if entry["files"]["total"]
+    }
+
+
 def _static_analysis_report(
     app: Sphinx,
     report: StaticAnalysisReport,

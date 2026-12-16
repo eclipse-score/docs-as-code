@@ -53,6 +53,7 @@ _RESERVED_ROOT_FILES = frozenset(
         "compatibility-findings.json",
         "coverage_summary.json",
         "metrics.json",
+        "module_verification_reports.json",
         "needs.json",
         "permalink.html",
         "schema_violations.json",

@@ -14,6 +14,7 @@
 """Reference integration scenario for the public docs() API."""
 
 import json
+import re
 
 import pytest
 
@@ -54,6 +55,52 @@ def test_nested_component_package_is_mounted_by_its_module():
     generated_html = generated_page.read_text(encoding="utf-8")
     assert 'aria-label="On this page"' in generated_html
     assert "Edit on GitHub" not in generated_html
+
+
+@pytest.mark.bazel_slow
+def test_module_report_lists_the_same_needs_in_html_and_json():
+    """The tables of the HTML report and the JSON export must not drift apart.
+
+    The fixture links its Needs to the component in every supported way, see
+    the module's ``index.rst``.
+    """
+    # Given a module with one component and a verification report
+    # When its documentation is built
+    result = run_scenario("run", "reference_integration/modern_module", ":docs")
+
+    # Then each section of the HTML report links the Needs the JSON lists
+    html = (result.build_dir / "index.html").read_text(encoding="utf-8")
+
+    def linked_needs(prefix: str, first_section: str, end: str) -> set[str]:
+        """IDs of the Needs linked from ``first_section`` up to the text ``end``."""
+        content = html.split(f'<section id="{first_section}">')[1].split(end)[0]
+        return set(re.findall(rf'href="[^"]*#({prefix}\w+)"', content))
+
+    reports = json.loads(
+        (result.build_dir / "module_verification_reports.json").read_text("utf-8")
+    )["reports"]
+    component = reports["mod_vrep__scenarios__modern_module"]["components"][
+        "comp__modern_component"
+    ]
+    documents = {
+        document_id
+        for work_product in component["work_products"].values()
+        for document_id in work_product["documents"]
+    }
+    assert set(component["requirements"]["items"]) == linked_needs(
+        "comp_req__", "component-requirements", '<section id="component-architecture">'
+    )
+    assert set(component["architecture"]["items"]) == linked_needs(
+        "comp_arc_", "component-architecture", '<section id="code-coverage">'
+    )
+    assert documents == linked_needs(
+        "doc__", "verification-safety-analysis-documents", "</article>"
+    )
+
+    # And no section is compared while empty
+    assert component["requirements"]["items"]
+    assert component["architecture"]["items"]
+    assert documents
 
 
 @pytest.mark.bazel_slow

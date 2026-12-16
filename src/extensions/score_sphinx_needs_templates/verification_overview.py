@@ -350,7 +350,7 @@ def _add_component(
     )
     row.lines.add(summary.get("lines", {}))
     row.branches.add(summary.get("branches", {}))
-    # Same slug as module_verification_report.need for documents without owner.
+    # Same slug as ``ReportComponent.slug`` for documents without owner.
     slug = str(component["title"]).replace("_", "").replace(" ", "").lower()
     row.workproducts_expected += len(workproducts)
     row.workproducts_found += sum(
