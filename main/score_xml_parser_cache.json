@@ -975,7 +975,7 @@
     "name": "test_rules_file_based__test_rst_files[graph/test_req_link_satisfies.rst]",
     "file": "src/extensions/score_metamodel/tests/rst/graph/test_req_link_satisfies.rst",
     "line": 16,
-    "need": "tool_req__docs_req_link_satisfies_allowed[version==1]",
+    "need": "tool_req__docs_req_link_satisfies_allowed[version==2]",
     "verify_type": "fully",
     "result": "passed",
     "result_text": "",
