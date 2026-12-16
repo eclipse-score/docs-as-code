@@ -39,7 +39,7 @@ GITHUB_REPOSITORY = "eclipse-score/docs-as-code"
 GITHUB_ENV = {
     "GITHUB_REPOSITORY": GITHUB_REPOSITORY,
     "SCORE_DOC_REF": "main",
-    }
+}
 # Edit links of a build run with ``GITHUB_ENV``; docs_cli pins the branch to main.
 GITHUB_EDIT_URL = f"https://github.com/{GITHUB_REPOSITORY}/edit/main"
 
