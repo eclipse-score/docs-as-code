@@ -10486,34 +10486,6 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_module_report_json__test_every_module_report_is_exported_with_its_measurements",
-    "file": "src/tests/end_to_end/test_module_report_json.py",
-    "line": "41",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": "interface-test",
-    "DerivationTechnique": "explorative-testing",
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
-    "name": "test_module_report_json__test_integration_exports_mounted_reports_without_measurements",
-    "file": "src/tests/end_to_end/test_module_report_json.py",
-    "line": "82",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": "interface-test",
-    "DerivationTechnique": "explorative-testing",
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
     "name": "test_nested_bundles__test_parent_is_linked_from_the_toctree_selected_by_toctree_index",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
     "line": "109",
