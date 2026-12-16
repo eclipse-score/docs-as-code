@@ -15,13 +15,17 @@
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
+from unittest.mock import Mock
 
 import pytest
 from html_options import return_html_theme_options
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx.application import Sphinx
 
-from src.extensions.score_layout import configure_mounted_source_controls
+from src.extensions.score_layout import (
+    configure_mounted_source_controls,
+    update_config,
+)
 
 
 @add_test_properties(
@@ -33,7 +37,13 @@ def test_default_logo_assets_are_available() -> None:
     """The default logo assets shipped with the docs theme are reachable."""
     app = cast(
         Sphinx,
-        SimpleNamespace(config=SimpleNamespace(html_context={"github_user": "dummy"})),
+        SimpleNamespace(
+            config=SimpleNamespace(
+                html_context={"github_user": "dummy"},
+                score_doc_name="score",
+                score_doc_ref="main",
+            )
+        ),
     )
 
     logo = return_html_theme_options(app)["logo"]
@@ -43,13 +53,68 @@ def test_default_logo_assets_are_available() -> None:
     assert Path(logo["image_light"]).is_file()
     assert Path(logo["image_dark"]).is_file()
     assert logo["alt_text"] == "Eclipse S-CORE documentation - Home"
+    assert logo["text"] == "score | main"
 
 
 @add_test_properties(
     partially_verifies=[],
     test_type="interface-test",
-    derivation_technique="explorative-testing",
+    derivation_technique="equivalence-classes",
 )
+def test_logo_override_preserves_documentation_metadata(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A custom logo image must not remove the documentation name and version."""
+
+    # Arrange
+    custom_logo = "custom-logo.png"
+
+    config = SimpleNamespace(
+        needs_layouts={},
+        needs_default_layout="",
+        html_theme="",
+        html_context={
+            "github_user": "dummy",
+            "github_repo": "dummy",
+        },
+        html_theme_options={
+            "logo": {
+                "image_light": custom_logo,
+            },
+        },
+        html_static_path=[],
+        needs_flow_configs={},
+        score_doc_name="score",
+        score_doc_ref="main",
+    )
+
+    app = cast(
+        Sphinx,
+        SimpleNamespace(
+            config=config,
+            add_css_file=Mock(),
+        ),
+    )
+
+    # Prevent unrelated Sphinx configuration handling from affecting
+    # this test of the logo merge.
+    monkeypatch.setattr(
+        "src.extensions.score_layout.config_setdefault",
+        lambda config, name, value: None,
+    )
+
+    # Act
+    update_config(app, config)
+
+    # Assert
+    logo = config.html_theme_options["logo"]
+
+    assert logo["image_light"] == custom_logo
+    assert Path(logo["image_dark"]).name == "Eclipse-S-CORE-dark.png"
+    assert logo["text"] == "score | main"
+    assert logo["alt_text"] == "Eclipse S-CORE documentation - Home"
+
+
 def test_version_switcher_is_not_fetched_at_build_time() -> None:
     """The switcher is rendered, but the build never downloads versions.json."""
     app = cast(
@@ -58,6 +123,8 @@ def test_version_switcher_is_not_fetched_at_build_time() -> None:
             config=SimpleNamespace(
                 html_context={"github_user": "eclipse-score", "github_repo": "repo"},
                 release="1.0.0",
+                score_doc_name="score",
+                score_doc_ref="v0.8.0",
             )
         ),
     )
