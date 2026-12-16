@@ -30,6 +30,29 @@
           "type_name": "Feature",
           "version": 1
         },
+        "feat__platform_safety": {
+          "bazel_module": "score_scenarios",
+          "content": "Synthetic ASIL B feature for verification overview testing.",
+          "docname": "platform/feature",
+          "external_css": "external_link",
+          "id": "feat__platform_safety",
+          "lineno": 37,
+          "safety": "ASIL_B",
+          "satisfied_by_back": [
+            "feat_req__platform__safety_inspected",
+            "feat_req__platform__safety_valid"
+          ],
+          "section_name": "Feature Requirements",
+          "sections": [
+            "Feature Requirements"
+          ],
+          "security": "NO",
+          "status": "valid",
+          "title": "Platform safety feature",
+          "type": "feat",
+          "type_name": "Feature",
+          "version": 1
+        },
         "feat_req__platform__feature": {
           "bazel_module": "score_scenarios",
           "content": "The platform provides the feature required by integrated modules.",
@@ -53,9 +76,57 @@
           "type_name": "Feature Requirement",
           "valid_from": "v1.0.0",
           "version": 1
+        },
+        "feat_req__platform__safety_inspected": {
+          "bazel_module": "score_scenarios",
+          "content": "Synthetic inspected feature requirement for verification overview testing.",
+          "docname": "platform/feature",
+          "external_css": "external_link",
+          "id": "feat_req__platform__safety_inspected",
+          "lineno": 46,
+          "reqtype": "Functional",
+          "safety": "ASIL_B",
+          "satisfied_by": [
+            "feat__platform_safety"
+          ],
+          "section_name": "Feature Requirements",
+          "sections": [
+            "Feature Requirements"
+          ],
+          "security": "NO",
+          "status": "valid_inspected",
+          "title": "Platform safety inspected requirement",
+          "type": "feat_req",
+          "type_name": "Feature Requirement",
+          "valid_from": "v1.0.0",
+          "version": 1
+        },
+        "feat_req__platform__safety_valid": {
+          "bazel_module": "score_scenarios",
+          "content": "Synthetic valid feature requirement for verification overview testing.",
+          "docname": "platform/feature",
+          "external_css": "external_link",
+          "id": "feat_req__platform__safety_valid",
+          "lineno": 58,
+          "reqtype": "Functional",
+          "safety": "ASIL_B",
+          "satisfied_by": [
+            "feat__platform_safety"
+          ],
+          "section_name": "Feature Requirements",
+          "sections": [
+            "Feature Requirements"
+          ],
+          "security": "NO",
+          "status": "valid",
+          "title": "Platform safety valid requirement",
+          "type": "feat_req",
+          "type_name": "Feature Requirement",
+          "valid_from": "v1.0.0",
+          "version": 1
         }
       },
-      "needs_amount": 2,
+      "needs_amount": 5,
       "needs_defaults_removed": true,
       "needs_schema": {
         "$schema": "http://json-schema.org/draft-07/schema#",

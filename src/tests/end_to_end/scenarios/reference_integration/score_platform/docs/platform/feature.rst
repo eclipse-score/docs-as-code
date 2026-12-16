@@ -33,3 +33,36 @@ Feature Requirements
    :safety: QM
    :status: valid
    :version: 1
+
+.. feat:: Platform safety feature
+   :id: feat__platform_safety
+   :security: NO
+   :safety: ASIL_B
+   :status: valid
+   :version: 1
+
+   Synthetic ASIL B feature for verification overview testing.
+
+.. feat_req:: Platform safety inspected requirement
+   :id: feat_req__platform__safety_inspected
+   :reqtype: Functional
+   :security: NO
+   :safety: ASIL_B
+   :status: valid_inspected
+   :valid_from: v1.0.0
+   :version: 1
+   :satisfied_by: feat__platform_safety
+
+   Synthetic inspected feature requirement for verification overview testing.
+
+.. feat_req:: Platform safety valid requirement
+   :id: feat_req__platform__safety_valid
+   :reqtype: Functional
+   :security: NO
+   :safety: ASIL_B
+   :status: valid
+   :valid_from: v1.0.0
+   :version: 1
+   :satisfied_by: feat__platform_safety
+
+   Synthetic valid feature requirement for verification overview testing.

@@ -378,6 +378,16 @@ _REFERENCE_LEGEND_GROUP = (
     ),
 )
 
+_WORKPRODUCT_LEGEND_GROUP = (
+    "Work products",
+    (
+        ("#37a12d", "valid", "a matching document exists and is valid"),
+        ("#f5c518", "draft", "a matching document exists but is still a draft"),
+        ("#f0a500", "invalid", "a matching document exists but is invalid"),
+        ("#ca2828", "missing", "no matching document exists"),
+    ),
+)
+
 
 class _ChartLegend:
     """Render the one-line colour legend shown above each pair of charts.
@@ -387,11 +397,15 @@ class _ChartLegend:
     for keyboard and screen reader users, a collapsed ``<details>`` below it.
     """
 
-    def __call__(self, with_reference: bool = False) -> str:
+    def __call__(
+        self,
+        with_reference: bool = False,
+        with_workproducts: bool = False,
+    ) -> str:
         groups = (
-            (*_LEGEND_GROUPS, _REFERENCE_LEGEND_GROUP)
-            if with_reference
-            else _LEGEND_GROUPS
+            *_LEGEND_GROUPS,
+            *((_REFERENCE_LEGEND_GROUP,) if with_reference else ()),
+            *((_WORKPRODUCT_LEGEND_GROUP,) if with_workproducts else ()),
         )
         spans = "".join(
             '<span class="chart-legend-group">'

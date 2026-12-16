@@ -128,6 +128,7 @@ def platform(monkeypatch: pytest.MonkeyPatch) -> dict[str, FakeNeed]:
             "document",
             realizes=["wp__requirements_inspect[version==1]"],
             belongs_to=["comp__a"],
+            status="valid",
         ),
     )
     monkeypatch.setattr(templates, "_get_available_needs", lambda: needs)
@@ -162,14 +163,92 @@ def test_feature_row_sums_feature_and_component_figures(
     assert overview_.warnings == []
     [row] = overview_.rows
     assert row.title == "Feature A"
-    assert (row.feat_status.valid, row.feat_status.invalid) == (1, 1)
-    assert (row.feat_coverage.fully, row.feat_coverage.partially) == (1, 1)
+    assert row.feat_status["ASIL_B"].valid_inspected == 1
+    assert row.feat_status["ASIL_B"].valid == 0
+    assert row.feat_status["QM"].invalid == 1
+    assert row.feat_coverage["ASIL_B"].fully == 1
+    assert row.feat_coverage["ASIL_B"].partially == 0
+    assert row.feat_coverage["QM"].fully == 0
+    assert row.feat_coverage["QM"].partially == 1
     assert row.components == 1
     assert row.modules == {"mod__m": ("Module M", "preview", platform["mod_vrep__m"])}
-    assert (row.comp_status.valid, row.comp_coverage.fully) == (1, 1)
+    assert row.comp_status["ASIL_B"].valid == 1
+    assert row.comp_status["QM"].total == 0
+    assert row.comp_coverage["ASIL_B"].fully == 1
+    assert row.comp_coverage["QM"].total == 0
     assert (row.lines.covered, row.lines.total) == (180, 200)
     assert (row.branches.covered, row.branches.total) == (20, 40)
-    assert (row.workproducts_found, row.workproducts_expected) == (1, 5)
+    assert row.workproducts_valid == 1
+    assert row.workproducts_draft == 0
+    assert row.workproducts_invalid == 0
+    assert row.workproducts_missing == 4
+
+
+@add_test_properties(**_PROPS, derivation_technique="equivalence-classes")
+def test_workproduct_statuses_and_duplicate_documents(
+    platform: dict[str, FakeNeed],
+) -> None:
+    """Classify each work product once using its matching documents."""
+
+    # Arrange
+    platform["doc__a_req_inspection_draft"] = FakeNeed(
+        "doc__a_req_inspection_draft",
+        "document",
+        status="draft",
+        realizes=["wp__requirements_inspect"],
+        belongs_to=["comp__a"],
+    )
+
+    platform["doc__a_arch_inspection"] = FakeNeed(
+        "doc__a_arch_inspection",
+        "document",
+        status="draft",
+        realizes=["wp__sw_arch_verification"],
+        belongs_to=["comp__a"],
+    )
+
+    platform["doc__a_implementation_inspection"] = FakeNeed(
+        "doc__a_implementation_inspection",
+        "document",
+        status="invalid",
+        realizes=["wp__sw_implementation_inspection"],
+        belongs_to=["comp__a"],
+    )
+
+    # Act
+    result = overview.collect_feature_rows(
+        platform, COVERAGE, WORKPRODUCTS, _scope("v1.0")
+    )
+
+    [row] = result.rows
+
+    # Assert
+    assert row.workproducts_valid == 1
+    assert row.workproducts_draft == 1
+    assert row.workproducts_invalid == 1
+    assert row.workproducts_missing == 2
+
+    # Five expected work products, despite multiple matching documents.
+    assert (
+        row.workproducts_valid
+        + row.workproducts_draft
+        + row.workproducts_invalid
+        + row.workproducts_missing
+    ) == 5
+
+    # Verify the proportional status bar.
+    bar = overview._workproduct_bar(row)  # type: ignore[reportPrivateUsage]
+
+    assert bar is not None
+    assert "20% valid" in bar
+    assert "20% draft" in bar
+    assert "20% invalid" in bar
+    assert "40% missing" in bar
+
+    assert "background:#37a12d" in bar
+    assert "background:#f5c518" in bar
+    assert "background:#f0a500" in bar
+    assert "background:#ca2828" in bar
 
 
 @add_test_properties(**_PROPS, derivation_technique="boundary-values")
@@ -197,7 +276,9 @@ def test_without_report_version_every_requirement_counts(
     )
 
     [row] = overview_.rows
-    assert (row.feat_status.valid, row.feat_status.invalid) == (2, 1)
+    assert row.feat_status["ASIL_B"].valid_inspected == 1
+    assert row.feat_status["ASIL_B"].valid == 1
+    assert row.feat_status["QM"].invalid == 1
     # Its Feature anchors may be missing, as it lists only v1.0 Features.
     assert overview_.report is None
 
@@ -309,6 +390,57 @@ def test_rendered_table_has_one_cell_per_header(
     assert rows[2].startswith("**All features**\n     -\n     - 1")
 
 
+@add_test_properties(**_PROPS, derivation_technique="equivalence-classes")
+def test_feature_row_aggregates_safety_statuses_separately() -> None:
+    """Totals preserve ASIL B and QM status counts independently."""
+
+    # Arrange
+    first = overview.FeatureRow(title="Feature A")
+    first.feat_status["ASIL_B"] = overview.Status(
+        valid_inspected=2,
+        valid=1,
+        invalid=0,
+    )
+    first.feat_status["QM"] = overview.Status(
+        valid=3,
+        invalid=1,
+    )
+
+    second = overview.FeatureRow(title="Feature B")
+    second.feat_status["ASIL_B"] = overview.Status(
+        valid_inspected=1,
+        valid=2,
+        invalid=1,
+    )
+    second.feat_status["QM"] = overview.Status(
+        valid=2,
+        valid_inspected=1,
+        invalid=0,
+    )
+
+    # Act
+    first += second
+
+    # Assert
+    asil = first.feat_status["ASIL_B"]
+    qm = first.feat_status["QM"]
+
+    assert (asil.valid_inspected, asil.valid, asil.invalid) == (3, 3, 1)
+    assert (qm.valid_inspected, qm.valid, qm.invalid) == (1, 5, 1)
+
+    # Verify the two safety classes retain independent totals.
+    assert asil.total == 7
+    assert qm.total == 7
+
+    # Verify that the resulting HTML keeps the safety classes separate.
+    result = overview._status_bar(first.feat_status)  # type: ignore[reportPrivateUsage]
+
+    assert result is not None
+    assert result.index("ASIL B:") < result.index("QM:")
+    assert "ASIL B: 43% valid, 43% inspected" in result
+    assert "QM: 86% valid" in result
+
+
 @add_test_properties(**_PROPS, derivation_technique="explorative-testing")
 def test_overview_page_follows_needs_of_other_documents(
     tmp_path: Path,
@@ -360,3 +492,48 @@ def test_overview_page_follows_needs_of_other_documents(
         encoding="utf-8",
     )
     assert "Beta" in build()
+
+
+@add_test_properties(
+    **_PROPS,
+    derivation_technique="equivalence-classes",
+)
+def test_status_bar_separates_asil_b_and_qm() -> None:
+    """ASIL B and QM use separate bars with their respective status colours."""
+
+    # Arrange
+    status = {
+        "ASIL_B": overview.Status(
+            valid_inspected=2,
+            valid=1,
+            invalid=1,
+        ),
+        "QM": overview.Status(
+            valid=2,
+            valid_inspected=1,
+            invalid=1,
+        ),
+    }
+
+    # Act
+    result = overview._status_bar(status)  # type: ignore[reportPrivateUsage]
+
+    # Assert
+    assert result is not None
+
+    # ASIL B is displayed above QM.
+    assert result.index("ASIL B:") < result.index("QM:")
+
+    # ASIL B distinguishes inspected, valid and invalid requirements.
+    assert "background:#37a12d" in result
+    assert "background:#f5c518" in result
+    assert "background:#ca2828" in result
+
+    # ASIL B: 2 inspected out of 4 requirements.
+    assert "ASIL B: 25% valid, 50% inspected" in result
+
+    # QM: valid and valid_inspected count together.
+    assert "QM: 75% valid" in result
+
+    # QM has two segments; ASIL B has three.
+    assert result.count('class="score-vo-bar"') == 2
