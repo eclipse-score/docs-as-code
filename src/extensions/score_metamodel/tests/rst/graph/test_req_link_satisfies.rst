@@ -15,7 +15,7 @@
 
 .. test_metadata::
    :id: test_metadata__req_link_satisfies_allowed
-   :fully_verifies_list: tool_req__docs_req_link_satisfies_allowed[version==1]
+   :fully_verifies_list: tool_req__docs_req_link_satisfies_allowed[version==2]
    :test_type: requirements_based
    :derivation_technique: requirements_based
 
@@ -24,6 +24,8 @@
    Component Requirement -> Feature Requirement are implemented via
    ``derived_from`` because ``satisfies`` is hard-deprecated for those types.
    Having at least one link is enforced for both ``tool_req`` and ``gd_req``.
+   Every table row is covered by an allowed and a rejected target,
+   and a rejected target next to an allowed one fails on its own.
 
 
 .. Setup: link targets used by the tests below.
@@ -43,6 +45,9 @@
    :expect_not: must reference
 
    Some content.
+
+.. comp:: Component
+   :id: comp__test_satisfies
 
 .. workproduct:: Workproduct
    :id: wp__test_satisfies
@@ -112,10 +117,34 @@
    Some content.
 
 
+.. tool_req:: Tool requirement satisfies architecture component
+   :id: tool_req__test_satisfies_arch_bad
+   :satisfies: comp__test_satisfies
+   :expect: tool_req__test_satisfies_arch_bad: references 'comp__test_satisfies' as 'satisfies', but it must reference Process Requirements (gd_req) or Stakeholder Requirement (stkh_req) or Feature Requirement (feat_req) or Component Requirement (comp_req).
+
+   Some content.
+
+
+.. tool_req:: Tool requirement satisfies process and workflow requirement
+   :id: tool_req__test_satisfies_mixed
+   :satisfies: gd_req__test_satisfies, wf__test_satisfies
+   :expect: tool_req__test_satisfies_mixed: references 'wf__test_satisfies' as 'satisfies', but it must reference Process Requirements (gd_req) or Stakeholder Requirement (stkh_req) or Feature Requirement (feat_req) or Component Requirement (comp_req).
+
+   Some content.
+
+
 .. feat_req:: Feature requirement derived from stakeholder requirement
    :id: feat_req__test_derived_from_stkh
    :derived_from: stkh_req__test_satisfies
    :expect_not: feat_req__test_derived_from_stkh: references
+
+   Some content.
+
+
+.. feat_req:: Feature requirement derived from component requirement
+   :id: feat_req__test_derived_from_bad
+   :derived_from: comp_req__test_satisfies
+   :expect: feat_req__test_derived_from_bad: references 'comp_req__test_satisfies' as 'derived_from', but it must reference Stakeholder Requirement (stkh_req).
 
    Some content.
 
@@ -132,6 +161,14 @@
    :id: comp_req__test_derived_from_bad
    :derived_from: stkh_req__test_satisfies
    :expect: comp_req__test_derived_from_bad: references 'stkh_req__test_satisfies' as 'derived_from', but it must reference Feature Requirement (feat_req).
+
+   Some content.
+
+
+.. comp_req:: Component requirement derived from process requirement
+   :id: comp_req__test_derived_from_gd_bad
+   :derived_from: gd_req__test_satisfies
+   :expect: comp_req__test_derived_from_gd_bad: references 'gd_req__test_satisfies' as 'derived_from', but it must reference Feature Requirement (feat_req).
 
    Some content.
 
