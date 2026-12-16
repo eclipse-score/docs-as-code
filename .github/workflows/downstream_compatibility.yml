@@ -78,7 +78,7 @@ jobs:
           egress-policy: audit
 
       - name: Install Graphviz
-        uses: eclipse-score/apt-install@v1
+        uses: eclipse-score/apt-install@v2
         with:
           packages: graphviz
           cache: false
