@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from sphinx_needs.need_item import NeedItem
 
 
-@dataclass(frozen=True)
+@dataclass
 class ReportComponent:
     """One component section of a module verification report."""
 
@@ -26,7 +26,7 @@ class ReportComponent:
     architecture: list[NeedItem]
 
 
-@dataclass(frozen=True)
+@dataclass
 class ModuleReport:
     """The module a verification report covers and its component sections."""
 

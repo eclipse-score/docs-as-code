@@ -86,7 +86,7 @@ def needs(monkeypatch: pytest.MonkeyPatch) -> dict[str, FakeNeed]:
 
 def _module_report(report_id: str, version: str | None) -> ModuleReport:
     """Select a report's content like the template does."""
-    return templates._module_report_callable(report_id, version)  # pyright: ignore[reportPrivateUsage]
+    return templates._module_report(report_id, version)  # pyright: ignore[reportPrivateUsage]
 
 
 def _selected(report: ModuleReport) -> dict[str, list[str]]:
