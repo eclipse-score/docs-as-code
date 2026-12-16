@@ -5,13 +5,11 @@
 
   The report names the module it covers through its mandatory ``belongs_to``
   link; the module's ``includes`` links provide the components. The
-  ``linked_needs`` helper resolves this graph during the post-collection
+  ``module_report`` helper resolves this graph during the post-collection
   reread, so titles and report sections stay driven by the Need model.
 
   Consumers that still declare the report as a generic ``document`` may set
-  the optional ``belongs_to`` link to the module as well. Only if no Module is
-  linked, the module id is recovered from the report id
-  (``doc__<module>_verification_report``) as before.
+  the optional ``belongs_to`` link to the module as well.
 
   This report is module- and component-scoped only. The platform-wide,
   feature-scoped counterpart (all Features and their statistics) lives in the
@@ -23,27 +21,10 @@
   work — and real headings are what give the report its TOC entries and
   per-component navigation.
 #}
-{# A ``document`` may also belong to a Component or Feature, so only a
-   ``mod`` target names the module. #}
-{% set linked_modules = linked_needs(id, "belongs_to")|selectattr("type", "eq", "mod")|list %}
-{% set module_id = linked_modules[0]["id"] if linked_modules
-     else ("mod__" ~ id|replace("doc__", "")|replace("_verification_report", "")) %}
 {# Unset/empty ``applies_to_module_version`` keeps the report unscoped (all
    components and requirements shown), which is what the "_latest" report
    relies on. #}
-{% set module_version = applies_to_module_version|default(None, true) %}
-{# Resolve the component list from the module's outgoing graph links. A module
-   may list a component more than once, so deduplicate the NeedItems by ID.
-   A component with no requirement in scope is dropped from the report
-   entirely instead of rendering an empty section. #}
-{% set ns_components = namespace(list=[]) %}
-{% for component in linked_needs(module_id, "includes")|unique(attribute="id")|list %}
-{% set component_reqs = linked_needs(component["id"], "satisfied_by_back")|selectattr("type", "eq", "comp_req")|list %}
-{% if any_req_in_report_version(component_reqs, module_version) %}
-{% set ns_components.list = ns_components.list + [component] %}
-{% endif %}
-{% endfor %}
-{% set components_in_mod = ns_components.list %}
+{% set report = module_report(id, applies_to_module_version|default(None, true)) %}
 
 {#- ``workproduct_rows``, ``id_filter_list``, ``safety_chart_row`` and the
     ``component_workproducts`` list are render helpers shared with the
@@ -129,14 +110,14 @@ Component Overview
 ~~~~~~~~~~~~~~~~~~
 
 .. needtable::
-   :filter: id in [{% for component in components_in_mod %}"{{ component["id"] }}"{% if not loop.last %}, {% endif %}{% endfor %}]
+   :filter: id in [{% for component in report.components %}"{{ component.need["id"] }}"{% if not loop.last %}, {% endif %}{% endfor %}]
    :columns: id as "Component";safety;security;status
    :style: table
    :sort: safety
 
-{% for component in components_in_mod %}
-{% set component_id = component["id"] %}
-{% set component_title = component["title"] %}
+{% for component in report.components %}
+{% set component_id = component.need["id"] %}
+{% set component_title = component.need["title"] %}
 {# Work-product documents are matched by ``belongs_to``; the title slug only
    matches documents without that link. It also gives the navigation anchor. #}
 {% set component_slug_norm = component_title|replace("_", "")|replace(" ", "")|lower %}
@@ -151,22 +132,9 @@ Component Overview
 
    <hr style="border-top: 2px solid #333333; margin: 0.5em 0 1.5em 0;">
 
-{% set component_reqs_all = linked_needs(component_id, "satisfied_by_back")
-     |selectattr("type", "eq", "comp_req")
-     |list %}
-{% set ns = namespace(reqs=[]) %}
-{% for req in component_reqs_all %}
-{% if req_in_report_version(req, module_version) %}
-{% set ns.reqs = ns.reqs + [req] %}
-{% endif %}
-{% endfor %}
-{% set component_reqs = ns.reqs %}
+{% set component_reqs = component.requirements %}
+{% set component_arcs = component.architecture %}
 {% set component_req_filter = 'id in ' ~ id_filter_list(component_reqs|map(attribute="id")|list) %}
-{#- ``type`` has no "in" test in minijinja, so the two architecture types are
-    collected separately and concatenated. -#}
-{% set component_arcs_all = linked_needs(component_id, "belongs_to_back") %}
-{% set component_arcs = (component_arcs_all|selectattr("type", "eq", "comp_arc_sta")|list)
-     + (component_arcs_all|selectattr("type", "eq", "comp_arc_dyn")|list) %}
 
 Component Requirements
 ^^^^^^^^^^^^^^^^^^^^^^
@@ -181,11 +149,11 @@ Statistics
    .. grid-item::
 {{ safety_chart_row(component_title, "Requirements", "", "ASIL_B", "ASIL B",
      component_reqs|selectattr("safety", "eq", "ASIL_B")|list|length,
-     component=component_id, category="requirements", version=module_version, indent=6) }}
+     component=component_id, category="requirements", version=report.version, indent=6) }}
    .. grid-item::
 {{ safety_chart_row(component_title, "Requirements", "", "QM", "QM",
      component_reqs|selectattr("safety", "eq", "QM")|list|length,
-     component=component_id, category="requirements", version=module_version, indent=6) }}
+     component=component_id, category="requirements", version=report.version, indent=6) }}
 
 Traceability
 """"""""""""
