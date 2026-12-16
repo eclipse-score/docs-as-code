@@ -13,6 +13,7 @@
 """Integration coverage for configuration supplied by a root docs target."""
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
 
 from src.tests.end_to_end.helpers import (
     built_output,
@@ -23,6 +24,11 @@ from src.tests.end_to_end.helpers import (
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_child_bundle_uses_root_docs_config_without_a_child_conf_py():
     """The child uses root config, metamodel, and ID namespace."""
     run_scenario("build", "root_docs_config", ":component.__internal__.needs_local")
@@ -42,6 +48,11 @@ def test_child_bundle_uses_root_docs_config_without_a_child_conf_py():
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_child_bundle_does_not_inherit_the_root_legacy_conf_py():
     """A legacy root conf.py is not part of the root config contract."""
     result = run_scenario(

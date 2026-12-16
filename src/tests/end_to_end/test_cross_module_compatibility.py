@@ -18,6 +18,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
 
 from src.tests.end_to_end.helpers import repo_root, run_scenario
 
@@ -100,9 +101,15 @@ links: {}
 
 @pytest.mark.bazel_slow
 @pytest.mark.parametrize("python_version", ["3.12", "3.14"])
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_cross_module_version_mismatch_is_reported_without_failing(
     tmp_path: Path, python_version: str
 ) -> None:
+    """With both allow options, findings go into the report and the build passes."""
     _write_cross_module_consumer(
         tmp_path,
         "score_cross_module_compatibility_allow_missing_mandatory_attributes = True\n"
@@ -144,9 +151,15 @@ def test_cross_module_version_mismatch_is_reported_without_failing(
 
 @pytest.mark.bazel_slow
 @pytest.mark.parametrize("python_version", ["3.12", "3.14"])
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_external_findings_remain_fatal_by_default(
     tmp_path: Path, python_version: str
 ) -> None:
+    """Without the allow options, a finding in an external module stops the build."""
     _write_cross_module_consumer(tmp_path)
     result = subprocess.run(
         [
@@ -166,6 +179,12 @@ def test_external_findings_remain_fatal_by_default(
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_local_version_mismatch_remains_fatal() -> None:
+    """A version mismatch inside one module stops the build."""
     result = run_scenario("run", "local_version_mismatch", ":docs", expect_error=True)
     assert "condition 'version==1' not satisfied" in result.stderr

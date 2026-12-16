@@ -15,6 +15,7 @@
 from typing import cast
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
 
 from src.tests.end_to_end.helpers import (
     SCENARIOS_ROOT,
@@ -93,7 +94,13 @@ def _docnames(needs: dict[str, dict[str, object]]) -> dict[str, object]:
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_docs_targets_build_with_a_bundle_in_a_subdirectory():
+    """All docs() targets build for the producer and the consumer."""
     targets = [
         "docs",
         "docs_check",
@@ -130,6 +137,11 @@ def test_docs_targets_build_with_a_bundle_in_a_subdirectory():
         ("needs_json", True),
     ],
 )
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_parent_needs_export_reads_no_file_of_the_mounted_child(
     target: str, reads_child: bool
 ):
@@ -152,6 +164,11 @@ def test_parent_needs_export_reads_no_file_of_the_mounted_child(
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_producer_exports_its_own_and_embedded_needs():
     """Needs of the embedded bundle are exported below its mount point."""
     data, needs = _needs_export("scenarios/subdirectory_bundle/producer")
@@ -164,6 +181,11 @@ def test_producer_exports_its_own_and_embedded_needs():
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_consumer_exports_the_mounted_producer_needs_below_its_mount():
     """Mounting the producer moves all its Needs, embedded ones included,
     below "producer/" in the consumer's export, each exactly once."""
@@ -178,6 +200,11 @@ def test_consumer_exports_the_mounted_producer_needs_below_its_mount():
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_consumer_resolves_links_of_mounted_needs():
     """After both mounts, every layer's links and back links still resolve."""
     _, needs = _needs_export("scenarios/subdirectory_bundle/consumer")
@@ -206,6 +233,11 @@ def test_consumer_resolves_links_of_mounted_needs():
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_consumer_can_render_and_run_documentation_checks():
     """Runtime rendering and documentation checks work across package boundaries."""
     producer_result = run_package(

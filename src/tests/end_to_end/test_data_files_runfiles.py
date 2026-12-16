@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
 
 from src.tests.end_to_end.helpers import (
     GITHUB_EDIT_URL,
@@ -52,6 +53,11 @@ def build_dir() -> Path:
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_host_page_links_every_mounted_bundle(build_dir: Path):
     """Both bundles use attach_to = "index" and show up in its toctree."""
     assert sorted(toctree_links(build_dir / "index.html")) == [
@@ -61,12 +67,22 @@ def test_host_page_links_every_mounted_bundle(build_dir: Path):
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_generated_rst_in_srcs_becomes_a_page(build_dir: Path):
     """A genrule output listed in docs_bundle(srcs=...) is rendered as a page."""
     assert _title(build_dir / "data_test" / "index.html") == "Generated Data Page"
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_generated_companion_file_is_readable_but_not_a_page(build_dir: Path):
     """The generated .mmd next to the .rst feeds the mermaid directive and is
     not registered as a Sphinx document of its own."""
@@ -81,6 +97,11 @@ def test_generated_companion_file_is_readable_but_not_a_page(build_dir: Path):
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_explicit_source_bundle_renders_only_declared_pages(build_dir: Path):
     """isolated/undeclared.rst sits next to the declared page but is not in srcs."""
     isolated = build_dir / "isolated_test"
@@ -90,6 +111,11 @@ def test_explicit_source_bundle_renders_only_declared_pages(build_dir: Path):
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_mounted_page_edit_link_points_to_its_real_source(build_dir: Path):
     """The edit link uses the file in the repository, not the mount path."""
     link = edit_link(build_dir / "isolated_test" / "index.html")
@@ -99,13 +125,24 @@ def test_mounted_page_edit_link_points_to_its_real_source(build_dir: Path):
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_generated_page_has_no_edit_link(build_dir: Path):
     """A page generated below bazel-out has no file in the repository to edit."""
     assert edit_link(build_dir / "data_test" / "index.html") is None
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_needs_export_uses_the_host_project_name():
+    """The Needs export has the project name of the host."""
     result = run_scenario("build", SCENARIO, ":needs_json")
     assert result.artifacts is not None
 
@@ -114,6 +151,11 @@ def test_needs_export_uses_the_host_project_name():
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_bundle_needs_exports_build_for_generated_and_declared_sources():
     """Each bundle's own Needs export builds, named after the bundle.
 

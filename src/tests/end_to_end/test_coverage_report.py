@@ -17,6 +17,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
 
 from src.tests.end_to_end.helpers import (
     TEST_ROOT,
@@ -92,6 +93,11 @@ _COV_33 = (
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_module_report_renders_line_and_branch_coverage_bars(
     report_builds: dict[str, _CoverageCharts],
 ):
@@ -105,6 +111,11 @@ def test_module_report_renders_line_and_branch_coverage_bars(
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_module_report_reuses_bars_for_equivalent_coverage(
     report_builds: dict[str, _CoverageCharts],
 ):
@@ -116,6 +127,11 @@ def test_module_report_reuses_bars_for_equivalent_coverage(
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_module_report_refreshes_bars_when_coverage_changes(
     report_builds: dict[str, _CoverageCharts],
 ):
@@ -127,6 +143,11 @@ def test_module_report_refreshes_bars_when_coverage_changes(
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_module_report_shows_missing_measurements_without_bars(
     report_builds: dict[str, _CoverageCharts],
 ):
@@ -138,6 +159,11 @@ def test_module_report_shows_missing_measurements_without_bars(
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_module_report_removes_bars_when_coverage_disappears(
     report_builds: dict[str, _CoverageCharts],
 ):

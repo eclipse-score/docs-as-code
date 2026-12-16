@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
 
 from src.tests.end_to_end.helpers import (
     GITHUB_EDIT_URL,
@@ -107,6 +108,11 @@ def needs() -> dict[str, dict[str, object]]:
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_parent_is_linked_from_the_toctree_selected_by_toctree_index(
     build_dir: Path,
 ):
@@ -119,6 +125,11 @@ def test_parent_is_linked_from_the_toctree_selected_by_toctree_index(
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_child_is_mounted_below_the_parent_at_its_entry_doc(build_dir: Path):
     """The child's mount_at is relative to the parent, and the parent links
     the child's entry_doc ("landing"), not its index."""
@@ -129,6 +140,11 @@ def test_child_is_mounted_below_the_parent_at_its_entry_doc(build_dir: Path):
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_nested_page_edit_link_points_to_its_real_source(build_dir: Path):
     """The edit link uses the child's file in the repository, not the path
     the page gets from the two nested mounts."""
@@ -139,6 +155,11 @@ def test_nested_page_edit_link_points_to_its_real_source(build_dir: Path):
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_mounted_page_reads_its_assets(build_dir: Path):
     """The mounted child page uses image, literalinclude, include and uml on
     asset files. The files are not next to the page; the asset table finds them."""
@@ -160,6 +181,11 @@ def test_mounted_page_reads_its_assets(build_dir: Path):
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_plain_links_reach_the_copied_asset_files(build_dir: Path):
     """A plain link does not make Sphinx copy a file. The HTML build copies
     each asset to its mounted path, so the link to the Doxygen folder and to
@@ -173,6 +199,11 @@ def test_plain_links_reach_the_copied_asset_files(build_dir: Path):
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_folder_asset_is_copied_with_all_its_files(build_dir: Path):
     """The output has every file of the Doxygen folder, also in subfolders."""
     doxygen = build_dir / CHILD_MOUNT / "api" / "doxygen_html"
@@ -185,6 +216,11 @@ def test_folder_asset_is_copied_with_all_its_files(build_dir: Path):
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_rst_and_md_assets_are_not_pages(build_dir: Path):
     """An .rst or .md asset can be included, but Sphinx never makes a page of it."""
     for name in ("snippet.html", "notes.html"):
@@ -192,14 +228,26 @@ def test_rst_and_md_assets_are_not_pages(build_dir: Path):
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_docs_build_reports_no_compatibility_findings(build_dir: Path):
+    """The HTML build finds no compatibility problem in external Needs."""
     assert_no_compatibility_findings(build_dir)
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_nested_needs_are_exported_once_below_the_parent_mount(
     needs: dict[str, dict[str, object]],
 ):
+    """The export has each nested Need one time, below the mount of the parent."""
     assert {
         need_id: need["docname"] for need_id, need in needs.items()
     } == dict.fromkeys(
@@ -218,6 +266,11 @@ def test_nested_needs_are_exported_once_below_the_parent_mount(
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=["tool_req__docs_dd_link_source_code_link"],
+    test_type="requirements-based",
+    derivation_technique="requirements-analysis",
+)
 def test_code_target_sources_are_collected_transitively_and_once(
     needs: dict[str, dict[str, object]],
 ):
@@ -235,6 +288,11 @@ def test_code_target_sources_are_collected_transitively_and_once(
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_bundle_data_stays_with_the_mount_that_declares_it():
     """Only :parent declares data; the root and the child get none of it.
 
@@ -257,6 +315,11 @@ def test_bundle_data_stays_with_the_mount_that_declares_it():
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_mounts_manifest_places_each_mount_in_order():
     """Root, parent and child are listed in that order. The parent attaches to
     the second toctree of concepts/index, the child to the parent's mounted
@@ -274,6 +337,11 @@ def test_mounts_manifest_places_each_mount_in_order():
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_aggregate_bundle_keeps_the_declared_bundle_order():
     """Bundles listed in a docs_bundle(bundles=...) keep their declaration order."""
     mounts = _manifest_mounts("ordered_aggregate_manifest")
@@ -296,6 +364,11 @@ def test_aggregate_bundle_keeps_the_declared_bundle_order():
         ("ordered_aggregate_manifest", "second/api"),
     ],
 )
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_child_assets_follow_every_mount_of_the_child(target: str, prefix: str):
     """The mounted path of each asset type is <mount path>/api/<path relative
     to the package>, at each place where the child is mounted. The manifest
@@ -311,6 +384,11 @@ def test_child_assets_follow_every_mount_of_the_child(target: str, prefix: str):
 @pytest.mark.parametrize(
     "target",
     ["parent.__internal__.local_manifest", "docs_bundle.__internal__.local_manifest"],
+)
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
 )
 def test_own_only_manifests_skip_assets_of_child_bundles(target: str):
     """Parent and host mount no files themselves, so their own Needs builds
@@ -335,6 +413,11 @@ _ASSET_INPUTS = (
         ("parent.__internal__.needs_local_builder", False),
     ],
 )
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_needs_builds_read_the_assets_they_own(target: str, reads_assets: bool):
     """Needs builds fail on a missing image or literalinclude file, so the
     asset files are inputs of every Sphinx action that renders their pages."""
@@ -352,6 +435,11 @@ def test_needs_builds_read_the_assets_they_own(target: str, reads_assets: bool):
 
 @pytest.mark.bazel_cached
 @pytest.mark.parametrize("target", ["docs", "live_preview"])
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_generated_assets_are_in_the_runfiles(target: str):
     """`bazel run` reads checked-in files from the workspace; generated assets
     exist only in bazel-out, so they must be in the runfiles."""
@@ -380,6 +468,11 @@ def test_generated_assets_are_in_the_runfiles(target: str):
 # Keep this test last in the file: docs_check writes into the same _build
 # folder as :docs, with another builder.
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_docs_check_passes_with_assets_in_a_mounted_page():
     """docs_check reads the asset files of the mounted child page, like
     needs_json (see the ``needs`` fixture)."""
