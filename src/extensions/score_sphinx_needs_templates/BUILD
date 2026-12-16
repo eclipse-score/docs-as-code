@@ -18,6 +18,7 @@ filegroup(
     name = "all_sources",
     srcs = [
         "__init__.py",
+        "module_report.py",
         "report_charts.py",
         "verification_overview.py",
     ],
@@ -42,6 +43,7 @@ score_pytest(
     # so it needs more time than a pure Python unit test.
     size = "medium",
     srcs = [
+        "tests/test_module_report.py",
         "tests/test_needs_templates.py",
         "tests/test_report_charts.py",
         "tests/test_verification_overview.py",

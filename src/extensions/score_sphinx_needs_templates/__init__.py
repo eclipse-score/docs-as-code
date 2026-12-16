@@ -26,6 +26,9 @@ from src.helper_lib import base_need_id, config_setdefault
 from src.helper_lib.verification_metrics import parse_version
 
 from . import report_charts, verification_overview
+from .module_report import ModuleReport, ReportComponent
+
+_ARCHITECTURE_TYPES = ("comp_arc_sta", "comp_arc_dyn")
 
 _application: Sphinx | None = None
 _build_environment: BuildEnvironment | None = None
@@ -277,6 +280,58 @@ any_req_in_report_version = AnyRequirementInReportVersion()
 
 # Private alias for backwards compatibility with Jinja context
 _any_req_in_report_version_callable = any_req_in_report_version
+
+
+class _ModuleReport:
+    """``module_report(id, applies_to_module_version)`` for the template.
+
+    The module is the report's ``belongs_to`` target. A ``document`` may also
+    belong to a Component or Feature, so only a ``mod`` counts; without one the
+    module ID is recovered from ``doc__<module>_verification_report``.
+
+    The components are those the module ``includes``. With a version, only
+    requirements in its scope are listed and a component without any is left
+    out. Architecture elements have no version scope.
+    """
+
+    def __call__(self, report_id: str, version: str | None) -> ModuleReport:
+        version = version or None
+        module_ids = [
+            need["id"]
+            for need in _linked_needs_callable(report_id, "belongs_to")
+            if need["type"] == "mod"
+        ]
+        if module_ids:
+            module_id = module_ids[0]
+        else:
+            name = report_id.replace("doc__", "").replace("_verification_report", "")
+            module_id = f"mod__{name}"
+
+        # A module may list a component more than once.
+        included = {
+            need["id"]: need for need in _linked_needs_callable(module_id, "includes")
+        }
+        components: list[ReportComponent] = []
+        for component_id, component in included.items():
+            requirements = [
+                need
+                for need in _linked_needs_callable(component_id, "satisfied_by_back")
+                if need["type"] == "comp_req"
+            ]
+            if not any_req_in_report_version(requirements, version):
+                continue
+            elements = _linked_needs_callable(component_id, "belongs_to_back")
+            components.append(
+                ReportComponent(
+                    component,
+                    [n for n in requirements if req_in_report_version(n, version)],
+                    [n for n in elements if n["type"] in _ARCHITECTURE_TYPES],
+                )
+            )
+        return ModuleReport(module_id, version, components)
+
+
+_module_report_callable = _ModuleReport()
 
 
 class _ReferencedIds:
@@ -744,6 +799,7 @@ def setup(app: Sphinx) -> dict[str, object]:
     app.config.needs_render_context.setdefault(
         "any_req_in_report_version", _any_req_in_report_version_callable
     )
+    app.config.needs_render_context.setdefault("module_report", _module_report_callable)
     app.config.needs_render_context.setdefault(
         "referenced_ids", _referenced_ids_callable
     )
