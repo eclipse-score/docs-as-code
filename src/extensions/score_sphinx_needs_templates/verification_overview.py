@@ -62,8 +62,7 @@ EMPTY = "—"
 
 HEADERS = (
     "Feature",
-    "Involved modules (maturity)",
-    "Components",
+    "Modules (maturity)",
     "Feature requirement status",
     "Feature requirement test coverage",
     "Component requirement status",
@@ -627,7 +626,7 @@ def _report_link(title: str, report: Need | None, anchor: str = "") -> str:
 
 
 def _text_cells(row: FeatureRow, feature: str, total: bool = False) -> list[str]:
-    modules = ", ".join(
+    modules = "\n\n".join(
         f"{_report_link(title, report)} ({_rst(maturity)})"
         for title, maturity, report in sorted(
             row.modules.values(), key=lambda m: (m[0], m[1])
@@ -637,7 +636,6 @@ def _text_cells(row: FeatureRow, feature: str, total: bool = False) -> list[str]
         feature,
         # Every module is already listed in the rows above the total.
         "" if total else modules or EMPTY,
-        str(row.components),
     ]
 
 
@@ -657,7 +655,12 @@ def _cell_lines(content: str | None, first: bool) -> list[str]:
     """One list-table cell; ``None`` is an empty figure, ``<`` starts HTML."""
     bullet = "   * - " if first else "     - "
     if content is None or not content.startswith("<"):
-        return [f"{bullet}{EMPTY if content is None else content}".rstrip()]
+        text = EMPTY if content is None else content
+        parts = text.split("\n")
+        return [
+            f"{bullet}{parts[0]}".rstrip(),
+            *(f"       {part}" if part else "" for part in parts[1:]),
+        ]
     return [f"{bullet}.. raw:: html", "", f"          {content}"]
 
 

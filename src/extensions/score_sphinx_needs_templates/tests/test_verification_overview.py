@@ -387,7 +387,7 @@ def test_rendered_table_has_one_cell_per_header(
     )
     assert rows[1].startswith(":ref:`Feature A <feat-feature-a>`")
     assert ":doc:`Module M </m/report>` (preview)" in rows[1]
-    assert rows[2].startswith("**All features**\n     -\n     - 1")
+    assert rows[2].startswith("**All features**\n     -\n     - .. raw:: html")
 
 
 @add_test_properties(**_PROPS, derivation_technique="equivalence-classes")
