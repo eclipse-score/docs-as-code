@@ -561,13 +561,12 @@ def _write_module_reports(app: Sphinx, exception: Exception | None) -> None:
     needs = SphinxNeedsData(app.env).get_needs_view()
     report_needs = [
         need
-        for need in needs.values()
-        if need.get("post_template") == _MODULE_REPORT_TEMPLATE
-        and not need["is_external"]
-        and not need["hide"]
+        for need in needs.filter_is_external(False).values()
+        if need.get("post_template") == _MODULE_REPORT_TEMPLATE and not need["hide"]
     ]
     reports: dict[str, Any] = {}
-    # Projects without such a report must not depend on the measurement files.
+    # A project without a module verification report must not need the coverage
+    # and static analysis files.
     if report_needs:
         # The tables of the HTML report evaluate their filters the same way.
         filter_needs = partial(filter_needs_view, needs, NeedsSphinxConfig(app.config))
