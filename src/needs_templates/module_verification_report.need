@@ -161,7 +161,7 @@ verification status and the tests that (fully or partially) verify them:
    :animate: fade-in
 
    .. needtable::
-      :filter: id in {{ id_filter_list(component_reqs|map(attribute="id")|list) }}
+      :filter: is_need and id in {{ id_filter_list(component_reqs|map(attribute="id")|list) }}
       :style: table
       :columns: id;title;safety;status;testlink
       :colwidths: 13,22,8,10,47
