@@ -70,6 +70,12 @@ def setup(app: Sphinx) -> dict[str, object]:
 #       ╰──────────────────────────────────────────────────────────────────────────────╯
 
 
+def _deduplicate_links(link_text: str) -> str:
+    """Remove duplicate lines from ``link_text``. Keep the first-seen order."""
+    # Python keeps dict keys in insertion order
+    return "\n".join(dict.fromkeys(link_text.split("\n"))) + "\n"
+
+
 def _process_interfaces(
     iface_list: list[str],
     relation: str,
@@ -179,8 +185,16 @@ def draw_comp_incl_impl_int(
 def draw_impl_interface(
     need: dict[str, str],
     all_needs: dict[str, dict[str, str]],
-    local_impl_interfaces: set[str],
-) -> set[str]:
+    local_impl_interfaces: dict[str, None],
+) -> dict[str, None]:
+    """Collect the interfaces that ``need`` and its includes implement.
+
+    The keys are the interface IDs, in the order of ``includes`` and
+    ``implements``. The values are always ``None``.
+    """
+    # Why a dict and not a set: the order of a set of strings changes with
+    # each Python process. Then the PlantUML text changes, and PlantUML
+    # renders the diagram again on each build.
     # At First Logical Implemented Interfaces outside the Module
     for need_inc in need.get("includes", []):
         curr_need = all_needs.get(need_inc, {})
@@ -194,7 +208,7 @@ def draw_impl_interface(
 
     # Find implemented logical interface of the components inside the module
     local_impl_interfaces.update(
-        get_interface_from_component(need, "implements", all_needs)
+        dict.fromkeys(get_interface_from_component(need, "implements", all_needs))
     )
 
     return local_impl_interfaces
@@ -207,7 +221,7 @@ def _process_impl_interfaces(
     structure_text: str,
 ) -> str:
     """Handle implemented interfaces outside the boxes."""
-    local_impl_interfaces = draw_impl_interface(need, all_needs, set())
+    local_impl_interfaces = draw_impl_interface(need, all_needs, {})
     # Add all interfaces which are implemented by component to global list
     # and provide implementation
     for iface in local_impl_interfaces:
@@ -324,7 +338,7 @@ def draw_module(
     structure_text = ""
 
     # Draw all implemented interfaces outside the boxes
-    local_impl_interfaces = draw_impl_interface(need, all_needs, set())
+    local_impl_interfaces = draw_impl_interface(need, all_needs, {})
     structure_text = _process_impl_interfaces(
         need, all_needs, proc_impl_interfaces, structure_text
     )
@@ -363,8 +377,7 @@ def draw_module(
         linkage_text,
     )
 
-    # Remove duplicate links
-    linkage_text = "\n".join(set(linkage_text.split("\n"))) + "\n"
+    linkage_text = _deduplicate_links(linkage_text)
 
     return structure_text, linkage_text, proc_impl_interfaces, proc_used_interfaces
 
@@ -556,8 +569,7 @@ class draw_full_feature:
             need, all_needs, interfacelist, impl_comp, link_text
         )
 
-        # Remove duplicate links
-        link_text = "\n".join(set(link_text.split("\n"))) + "\n"
+        link_text = _deduplicate_links(link_text)
 
         return gen_header() + structure_text + link_text
 

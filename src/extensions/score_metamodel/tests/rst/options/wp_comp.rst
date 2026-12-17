@@ -35,21 +35,24 @@
 .. workproduct:: No Link is ok, since complies is optional
    :id: wp__001
    :expect_not: complies
+   :expect_error_not: Workproducts may only link to ASPICE 40 IIC
 
 
 .. workproduct:: Linking to std_wp is allowed
    :id: wp__002
    :complies: std_wp__iso26262__001
    :expect_not: complies
+   :expect_error_not: Workproducts may only link to ASPICE 40 IIC
 
 
 .. workproduct:: Cannot refer to std_req element
    :id: wp__003
    :complies: std_req__iso26262__001
-   :expect: std_req__iso26262__001` does not fulfill condition `{'or': ['id contains aspice_40__iic', 'id contains std_wp']}`. Explanation: Workproducts may only link to ASPICE 40 IIC stakeholder requirements. Please ensure that the linked requirement is an ASPICE 40 IIC stakeholder requirement.
+   :expect_error: std_req__iso26262__001` does not fulfill condition `{'or': ['id contains aspice_40__iic', 'id contains std_wp']}`. Explanation: Workproducts may only link to ASPICE 40 IIC stakeholder requirements. Please ensure that the linked requirement is an ASPICE 40 IIC stakeholder requirement.
 
 
 .. workproduct:: But it can refer to std_req if it is an IIC requirement
    :id: wp__003_two
    :complies: std_req__aspice_40__iic_001
    :expect_not: complies
+   :expect_error_not: Workproducts may only link to ASPICE 40 IIC

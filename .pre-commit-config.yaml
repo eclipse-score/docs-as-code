@@ -87,6 +87,8 @@ repos:
   # Ensure every file has a copyright header as per the Eclipse Foundation's requirements
   # CR_CHECKER
   - repo: https://github.com/eclipse-score/tools
-    rev: 7694bf823421b5542cd2f45239b8bdf205dbface
+    rev: 968417472bdb65dc38a47b2c012dbd5de14f0a81
     hooks:
       - id: copyright
+        args:
+          - --exclusion-file=copyright_exclusions.txt

@@ -132,7 +132,7 @@ def _needs_sphinx_docs(
         sphinx_build_deps,
         bundle,
         master_doc = None,
-        external_needs_labels = [],
+        external_needs = [],
         score_bundle_needs_export = None,
         score_sourcelinks_json = None,
         score_source_code_linker_plain_links = None,
@@ -140,7 +140,6 @@ def _needs_sphinx_docs(
         score_metamodel_yaml = None,
         tools = [],
         sphinx_build_data = [],
-        assets_bundle = None,
         visibility = None):
     """Declare one Bazel action that runs Sphinx's Needs builder.
 
@@ -148,9 +147,10 @@ def _needs_sphinx_docs(
     typed until the private rule can declare them as sandbox inputs.
     """
 
-    # These files need both execroot paths and launcher runfiles. External
-    # inventories need only launcher runfiles; declaring them as action inputs
-    # would also build them in the target configuration.
+    # These files need both execroot paths and launcher runfiles.
+    # ``external_needs`` is not among them: the action reads those
+    # inventories at their execroot paths only (see sphinx_docs), so the
+    # launcher does not need them in its runfiles.
     tools = tools + [
         label
         for label in [score_sourcelinks_json, mounts_manifest, score_metamodel_yaml]
@@ -158,13 +158,12 @@ def _needs_sphinx_docs(
     ]
     sphinx_build = _declare_sphinx_build_binary(
         name,
-        sphinx_build_data + [tool for tool in tools if tool not in sphinx_build_data] + external_needs_labels,
+        sphinx_build_data + [tool for tool in tools if tool not in sphinx_build_data],
         sphinx_build_deps,
     )
     sphinx_docs(
         name = name,
         bundle = bundle,
-        assets_bundle = assets_bundle,
         # A source conf.py is an optional action input. When it is absent,
         # ``config_options`` puts the structured settings on Sphinx's command
         # line and the launcher selects configuration-free mode.
@@ -178,7 +177,7 @@ def _needs_sphinx_docs(
         # Keep these as labels rather than path strings in ``extra_opts``. The
         # private rule declares them as action inputs and provides execroot
         # paths directly through the environment.
-        external_needs_labels = json.encode(external_needs_labels),
+        external_needs = external_needs,
         score_sourcelinks_json = score_sourcelinks_json,
         mounts_manifest = mounts_manifest,
         score_metamodel_yaml = score_metamodel_yaml,
@@ -420,22 +419,25 @@ def _declare_docs_bundle(
         bundle = ":" + name,
     )
 
-    # The public provider above represents the complete documentation tree:
-    # it includes nested bundles so consumers can mount and render them.
-    # Needs ownership has a different boundary. Create a sibling provider
-    # from only this target's direct sources, so its Needs export will neither
-    # absorb descendants as locally owned Needs nor acquire dependencies on
-    # those descendants. Consumers can therefore use this bundle's own
-    # inventory without inheriting its full rendered composition.
+    # The bundle above is the full documentation tree, with all child bundles,
+    # so that a parent can mount and render it.
+    # The bundle's own Needs export must hold only the Needs of this bundle,
+    # not those of its children. So create a second, internal bundle: the
+    # own-only view. It has the pages, data and assets of this bundle, but no
+    # child bundles. A consumer of the export then gets only this bundle's
+    # Needs, and no dependency on its children.
     source_bundle_name = _bundle_internal_target(name, "source_bundle")
     source_bundle = create_bundle(
         name = source_bundle_name,
-        # The synthetic target name only separates this provider's dependency
-        # graph from the rendered bundle's graph. Sphinx writes its project
-        # name into needs.json, so keep that public metadata tied to the
-        # owning docs_bundle target rather than exposing the internal name.
+        # Sphinx writes the project name into needs.json, so keep that public
+        # metadata tied to the owning docs_bundle target rather than exposing
+        # the internal name.
         project_name = name,
-        bundles = [],
+        # ``bundles`` holds child bundles and file targets (assets). Pass all
+        # of them: the own-only view drops the child bundles itself and keeps
+        # the assets, because the pages of this bundle can use them.
+        bundles = bundles,
+        own_only = True,
         source_dir_globbed = source_dir_globbed,
         source_targets = srcs,
         sourcelinks_json = sourcelinks_json,
@@ -451,16 +453,13 @@ def _declare_docs_bundle(
         tags = ["manual"],
     )
 
-    # The Sphinx action also needs the source-to-bundle manifest used to
-    # resolve ownership for each document. Build it from the same source-only
-    # provider as the local inventory; using the public manifest here would
-    # make mounted descendants appear to belong to this bundle's own export.
+    # The Sphinx action also needs a manifest: it says which bundle owns each
+    # page and asset. Build it from the own-only view too. The manifest of the
+    # full bundle would also list the pages of the child bundles, and the
+    # export would then claim their Needs as its own.
     local_manifest = create_composition_manifest(
         name = _bundle_internal_target(name, "local_manifest"),
         bundle = source_bundle,
-        # The source-only bundle has no assets. The full bundle has them.
-        assets_bundle = ":" + name,
-        own_only = True,
         visibility = visibility,
         # Manual, like the bundle that it reads. Why: an invalid bundle of a
         # negative test must not stop `bazel build //...`.
@@ -487,8 +486,7 @@ def _declare_bundle_local_needs(
         visibility = None,
         config = None,
         deps = [],
-        resolved_external_needs_labels = [],
-        assets_bundle = None):
+        resolved_external_needs_labels = []):
     """Create a standalone Needs export for a bundle's direct sources.
 
     Standalone ``docs_bundle`` exports use Sphinx's configuration-free mode
@@ -496,18 +494,15 @@ def _declare_bundle_local_needs(
     may provide the project's own ``conf.py`` while that compatibility path is
     being phased out.
 
-    The action consumes a sibling source-only provider instead of the public
-    composed provider, so this inventory contains Needs only from this
-    bundle's directly owned documents. A root ``docs()`` export may also load
+    The action reads the own-only view of the bundle, not the full bundle.
+    So this inventory holds only the Needs from the bundle's own pages; each
+    child bundle has its own export. A root ``docs()`` export may also load
     already-resolved external inventories while checking links in its sources;
     those imported Needs are not included in the output inventory.
     """
     if not source_dir_globbed and not srcs:
         return
 
-    # Build this inventory from the direct source provider. The public
-    # bundle may contain nested children; those descendants keep their own
-    # Needs export instead of being treated as locally owned here.
     sphinx_build_deps = _sphinx_runtime_deps(deps)
 
     needs_local = _bundle_internal_target(name, "needs_local")
@@ -519,13 +514,11 @@ def _declare_bundle_local_needs(
     _needs_sphinx_docs(
         name = needs_local_builder,
         bundle = source_bundle,
-        # The source-only bundle has no assets. The full bundle has them.
-        assets_bundle = assets_bundle,
         config = config,
         sphinx_build_deps = sphinx_build_deps,
         sphinx_build_data = data,
         master_doc = entry_doc,
-        external_needs_labels = resolved_external_needs_labels,
+        external_needs = resolved_external_needs_labels,
         score_bundle_needs_export = "1",
         score_sourcelinks_json = sourcelinks_json,
         score_source_code_linker_plain_links = "1",
@@ -586,13 +579,11 @@ def docs_bundle(
         **kwargs
     )
 
-    # The public bundle target above is composable and may contain nested
-    # bundles. The local Needs inventory must instead use its source-only
-    # sibling, so exported Needs reflect this bundle's ownership boundary.
+    # The bundle above may contain child bundles. Its own Needs export reads
+    # the own-only view instead, so it holds only the Needs of this bundle.
     _declare_bundle_local_needs(
         name = name,
         source_bundle = bundle.source_bundle,
-        assets_bundle = ":" + name,
         source_dir_globbed = bundle.source_dir_globbed,
         srcs = srcs,
         entry_doc = entry_doc,
@@ -835,7 +826,6 @@ def docs(
         # resolves to the inventory this macro actually creates.
         name = "docs",
         source_bundle = root_bundle.source_bundle,
-        assets_bundle = ":docs_bundle",
         source_dir_globbed = root_bundle.source_dir_globbed,
         srcs = [],
         entry_doc = "index",
@@ -872,7 +862,17 @@ def docs(
         "SOURCE_DIRECTORY": source_dir,
         "PACKAGE_DIR": native.package_name(),
         "TEST_SOURCES": str(test_sources),
-        "EXTERNAL_NEEDS_FILES": str(external_needs_labels),
+        # For ``bazel run``: where the external Needs inventories are in the
+        # runfiles. ``$(rlocationpaths <label>)`` gives the runfiles path of
+        # each file of the label, each in shell quotes, separated by spaces.
+        # The labels are in ``docs_data`` above, so the files are in the
+        # runfiles. The docs CLI splits the list and makes each path absolute.
+        # The Needs action (needs_rules.bzl) passes execroot paths in the same
+        # format.
+        "EXTERNAL_NEEDS_FILES": " ".join([
+            "$(rlocationpaths %s)" % label
+            for label in external_needs_labels
+        ]),
         # `bazel run` starts from a runfiles tree, so this logical path is
         # resolved by score_mounts through ``RUNFILES_DIR``.
         "MOUNTS_MANIFEST": "$(rlocationpath :_mounts_manifest)" if mounts_manifest else "",
@@ -953,7 +953,7 @@ def docs(
         config = sphinx_config,
         sphinx_build_deps = deps,
         sphinx_build_data = data + metamodel_label + [":docs_bundle"],
-        external_needs_labels = external_needs_labels,
+        external_needs = external_needs_labels,
         score_sourcelinks_json = ":sourcelinks_json",
         score_source_code_linker_plain_links = "1",
         mounts_manifest = mounts_manifest,

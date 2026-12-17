@@ -47,6 +47,7 @@
    :id: wp__valid
    :complies: std_req__aspice_40__iic_1
    :expect_not: aspice_40__iic
+   :expect_error_not: Workproducts may only link to ASPICE 40 IIC
 
 
 .. Positive test: workproduct with no complies link — check condition not met, no warning.
@@ -55,6 +56,7 @@
 .. workproduct:: Workproduct without complies
    :id: wp__no_impl
    :expect_not: aspice_40__iic
+   :expect_error_not: Workproducts may only link to ASPICE 40 IIC
 
 
 .. Positive test: workproduct complies with a std_wp — allowed, no warning.
@@ -64,6 +66,7 @@
    :id: wp__std_wp
    :complies: std_wp__1
    :expect_not: aspice_40__iic
+   :expect_error_not: Workproducts may only link to ASPICE 40 IIC
 
 
 .. Negative test: workproduct links to a non-IIC requirement — warning expected.
@@ -71,4 +74,4 @@
 .. workproduct:: Invalid workproduct
    :id: wp__invalid
    :complies: std_req__aspice_40__bp_1
-   :expect: Workproducts may only link to ASPICE 40 IIC
+   :expect_error: Workproducts may only link to ASPICE 40 IIC

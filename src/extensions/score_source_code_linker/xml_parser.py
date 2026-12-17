@@ -45,8 +45,7 @@ def parse_testcase_source_dirs(v: str) -> list[str]:
     """Parse the `testcase_source_dirs` config value into a list of paths.
 
     The value arrives as a `str(list)` produced by Starlark (double-quoted, i.e.
-    valid JSON), mirroring how `external_needs_source` is parsed in
-    `score_metamodel.external_needs.get_external_needs_source`.
+    valid JSON).
     """
     if v in ("[]", ""):
         return []

@@ -16,6 +16,23 @@ Conversion of documentation bundles from Bazel into mount and asset metadata.
 
 load("@score_docs_as_code//:bzl/bundle_rules.bzl", "DocsBundleInfo")
 
+def _file_location(file):
+    """Give the fields that Python uses to find and watch a file at runtime.
+
+    Assets and data files use the same fields. ``is_directory`` tells live
+    preview whether to watch the path as a folder.
+    """
+
+    # Why the same fields: then Python finds both with ``resolve_location``,
+    # in the Bazel sandbox and under ``bazel run``.
+    return {
+        "src_root": file.path,
+        "runtime_path": file.short_path,
+        "generated": not file.is_source,
+        "external": file.short_path.startswith("../"),
+        "is_directory": file.is_directory,
+    }
+
 def _composition_manifest_impl(ctx):
     """Generate the bundle composition manifest."""
     bundle_info = ctx.attr.bundle[DocsBundleInfo]
@@ -23,12 +40,6 @@ def _composition_manifest_impl(ctx):
 
     json_mounts = []
     for entry in entries:
-        # A standalone bundle's Needs action must see only the entries it owns.
-        # Composed documentation still receives every entry through the normal
-        # manifest, so this filter changes only the manifest view requested by
-        # the caller.
-        if ctx.attr.own_only and not entry.root_bundle:
-            continue
         mount = {
             "src_root": entry.src_root,
             "runtime_path": entry.runtime_path,
@@ -41,7 +52,10 @@ def _composition_manifest_impl(ctx):
             # Tell the runtime resolver whether src_root is a generated output
             # tree rather than a workspace or external-repository directory.
             "generated": entry.generated,
-            "data": [f.path for f in entry.data.to_list()],
+            # Each data file has the same location fields as an asset. Why:
+            # an external data file is in the runfiles under ``bazel run``,
+            # and its execroot path is not always available.
+            "data": [_file_location(f) for f in entry.data.to_list()],
             # Keep identity and direct-target metadata in the same manifest as
             # placement so all runtime consumers use one composition snapshot.
             "root_bundle": entry.root_bundle,
@@ -84,17 +98,9 @@ def _composition_manifest_impl(ctx):
     # same as for mounts.
     json_assets = []
 
-    assets = ctx.attr.assets_bundle[DocsBundleInfo].assets if ctx.attr.assets_bundle else bundle_info.assets
-    for asset in assets:
-        if ctx.attr.own_only and not asset.own:
-            continue
-        asset_dict = {
+    for asset in bundle_info.assets:
+        asset_dict = _file_location(asset.file) | {
             "mount_at": asset.path,
-            "src_root": asset.file.path,
-            "runtime_path": asset.file.short_path,
-            "generated": not asset.file.is_source,
-            "external": asset.file.short_path.startswith("../"),
-            "is_directory": asset.file.is_directory,
             # The bundle that mounts the asset itself, in the same shape as
             # the ``bundle`` of a mount entry. Python allows the asset only
             # for the pages of this bundle.
@@ -109,25 +115,19 @@ def _composition_manifest_impl(ctx):
 _composition_manifest = rule(
     implementation = _composition_manifest_impl,
     attrs = {
+        # The full bundle, for a composed build. Or the own-only view of a
+        # bundle, for the bundle's own Needs export: then the manifest lists
+        # only the pages and assets of this bundle, without child bundles.
         "bundle": attr.label(providers = [DocsBundleInfo]),
-        # The own-only manifest reads the source-only bundle. That bundle
-        # mounts no children, so it has no assets. This attribute points to
-        # the full bundle, which has them.
-        "assets_bundle": attr.label(providers = [DocsBundleInfo]),
-        # ``own_only`` creates the local view used by a bundle's standalone
-        # Needs export; the default keeps the complete composition unchanged.
-        "own_only": attr.bool(default = False),
     },
     doc = "Writes the bundle composition consumed by runtime documentation tools.",
 )
 
-def create_composition_manifest(name, bundle, assets_bundle = None, own_only = False, visibility = None, tags = None):
+def create_composition_manifest(name, bundle, visibility = None, tags = None):
     """Create a mount manifest for composed builds or local Needs document mapping."""
     _composition_manifest(
         name = name,
         bundle = bundle,
-        assets_bundle = assets_bundle,
-        own_only = own_only,
         visibility = visibility,
         tags = tags,
     )

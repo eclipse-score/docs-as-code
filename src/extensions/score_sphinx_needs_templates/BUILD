@@ -5,7 +5,7 @@
 # information regarding copyright ownership.
 #
 # This program and the accompanying materials are made available under the
-# terms of the Apache License 2.0 which is available at
+# terms of the Apache License Version 2.0 which is available at
 # https://www.apache.org/licenses/LICENSE-2.0
 #
 # SPDX-License-Identifier: Apache-2.0
@@ -18,6 +18,7 @@ filegroup(
     name = "all_sources",
     srcs = [
         "__init__.py",
+        "module_report.py",
         "report_charts.py",
         "verification_overview.py",
     ],
@@ -42,6 +43,7 @@ score_pytest(
     # so it needs more time than a pure Python unit test.
     size = "medium",
     srcs = [
+        "tests/test_module_report.py",
         "tests/test_needs_templates.py",
         "tests/test_report_charts.py",
         "tests/test_verification_overview.py",

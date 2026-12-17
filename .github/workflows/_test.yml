@@ -15,7 +15,7 @@ name: Run Bazel Tests
 on:
   workflow_call:
 jobs:
-  docs_bzl:
+  end_to_end:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -36,7 +36,7 @@ jobs:
           egress-policy: audit
 
       - name: Install Graphviz
-        uses: eclipse-score/apt-install@v1
+        uses: eclipse-score/apt-install@v2
         with:
           packages: graphviz
           cache: false
@@ -60,15 +60,17 @@ jobs:
           --@rules_python//python/config_settings:python_version=${{ matrix.python-version }}
           //:ide_support
 
+      # The testcase parser reads only files named test.xml. Each suite
+      # writes its report to its own folder.
       - name: Prepare test report directory
-        run: mkdir -p tests-report
+        run: mkdir -p tests-report/end_to_end/${{ matrix.suite }}
 
       - name: Run docs.bzl tests
         run: >-
           .venv_docs/bin/python -m pytest -vv
           -m "${{ matrix.marker }}"
           src/tests/end_to_end
-          --junitxml=tests-report/docs_bzl_${{ matrix.python-version }}_${{ matrix.suite }}.xml
+          --junitxml=tests-report/end_to_end/${{ matrix.suite }}/test.xml
 
       - name: Upload docs.bzl test report
         # No need to upload something that doesn't exist.
@@ -76,7 +78,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: tests-report-docs-bzl-${{ matrix.python-version }}-${{ matrix.suite }}
+          name: tests-report-end-to-end-${{ matrix.python-version }}-${{ matrix.suite }}
           path: tests-report
 
   bazel_tests:
@@ -97,35 +99,4 @@ jobs:
       bazel-args: --@rules_python//python/config_settings:python_version=${{ matrix.python-version }}
       apt-packages: graphviz
       cache-key: bazel_tests-${{ matrix.python-version }}
-      # merge_test_reports reads this report by name.
       artifact-name: tests-report-bazel-${{ matrix.python-version }}
-
-  merge_test_reports:
-    if: ${{ !cancelled() }}
-    needs: [docs_bzl, bazel_tests]
-    runs-on: ubuntu-24.04
-    steps:
-      # Both Python versions produce Bazel reports at the same paths. Download
-      # one version for documentation so concurrent artifact extraction cannot
-      # corrupt overlapping files or duplicate test cases in the documentation.
-      # Both versions remain available as separate artifacts for inspection.
-      - name: Download Bazel test reports for documentation
-        uses: actions/download-artifact@v8
-        with:
-          name: tests-report-bazel-3.12
-          path: tests-report
-
-      # The docs.bzl report filenames include their Python version and suite,
-      # so these artifacts can be merged without overlapping paths.
-      - name: Download docs.bzl test reports
-        uses: actions/download-artifact@v8
-        with:
-          pattern: tests-report-docs-bzl-*
-          path: tests-report
-          merge-multiple: true
-
-      - name: Upload merged test report
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: tests-report
-          path: tests-report
