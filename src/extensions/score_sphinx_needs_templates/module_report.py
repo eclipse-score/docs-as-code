@@ -27,6 +27,7 @@ from sphinx_needs.need_item import NeedItem
 from src.helper_lib.verification_metrics import (
     count_coverage_filtered,
     count_status_filtered,
+    title_slug,
 )
 
 from .verification_overview import SAFETY_CLASSES
@@ -34,18 +35,18 @@ from .verification_overview import SAFETY_CLASSES
 ARCHITECTURE_TYPES = ("comp_arc_sta", "comp_arc_dyn")
 
 
-def workproduct_filter(owner_id: str, slug_norm: str, workproduct_id: str) -> str:
+def workproduct_filter(owner_id: str, owner_title: str, workproduct_id: str) -> str:
     """Sphinx-Needs filter for the documents that realize a work product.
 
     A document's ``belongs_to`` link decides which Component or Feature it
-    belongs to. Only a document without that link is matched by ``slug_norm``,
-    the normalized title of the owner, in its ID.
+    belongs to. Only a document without that link is matched by the title of the
+    owner in its ID.
     """
     return (
         f'type == "document"'
         f' and "{workproduct_id}" in [r.split("[")[0] for r in realizes]'
         f' and ("{owner_id}" in [b.split("[")[0] for b in belongs_to]'
-        f' or (not belongs_to and "{slug_norm}" in id.replace("_", "").lower()))'
+        f' or (not belongs_to and "{title_slug(owner_title)}" in id.replace("_", "").lower()))'
     )
 
 
@@ -56,11 +57,6 @@ class ReportComponent:
     need: NeedItem
     requirements: list[NeedItem]
     architecture: list[NeedItem]
-
-    @property
-    def slug(self) -> str:
-        """The title as ``workproduct_filter`` looks for it in document IDs."""
-        return self.need["title"].replace("_", "").replace(" ", "").lower()
 
     @property
     def architecture_filter(self) -> str:
@@ -130,7 +126,7 @@ def _work_products(
                 document["id"]: {"status": document.get("status")}
                 for document in filter_needs(
                     workproduct_filter(
-                        component.need["id"], component.slug, workproduct_id
+                        component.need["id"], component.need["title"], workproduct_id
                     )
                 )
             },

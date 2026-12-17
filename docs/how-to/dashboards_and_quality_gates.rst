@@ -176,23 +176,6 @@ includes, limited to ``applies_to_module_version`` if it is set. It differs
 from ``verification_metrics`` in ``metrics.json``, which has neither a version
 scope nor a split by safety class.
 
-- ``valid`` and ``valid_inspected`` are counted separately for every safety
-  class. The QM charts in the HTML report show their sum as ``valid``.
-- ``code_coverage`` is ``null`` for a component without an entry in the coverage
-  summary. ``static_analysis`` is ``null`` if the build had no SARIF report or
-  the component has no source files.
-- ``testlink`` has the same text as in ``needs.json``.
-- The HTML report selects its components and requirements before ``needextend``
-  is applied, the JSON file afterwards. The JSON file can therefore list more,
-  e.g. a component that ``needextend`` adds to the ``includes`` of the module.
-
-For example, the ASIL B requirements of each component that no test covers:
-
-.. code-block:: bash
-
-   jq '.reports[].components | map_values(.requirements.statistics.ASIL_B.test_coverage.not_covered)' \
-      _build/module_verification_reports.json
-
 Inputs for Linkage Metrics
 --------------------------
 

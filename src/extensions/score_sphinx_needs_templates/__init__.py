@@ -492,11 +492,11 @@ class _WorkproductRows:
     """
 
     def __call__(
-        self, owner_id: str, slug_norm: str, workproducts: list[list[str]]
+        self, owner_id: str, owner_title: str, workproducts: list[list[str]]
     ) -> str:
         rows: list[str] = []
         for wp_id, kind in workproducts:
-            doc_filter = module_report.workproduct_filter(owner_id, slug_norm, wp_id)
+            doc_filter = module_report.workproduct_filter(owner_id, owner_title, wp_id)
             rows.append(
                 "\n".join(
                     [

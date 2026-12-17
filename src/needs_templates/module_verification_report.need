@@ -242,5 +242,5 @@ this component. A dash (``—``) means the corresponding document is missing.
         - Kind
         - Realized by
         - Status
-{{ workproduct_rows(component_id, component.slug, component_workproducts) }}
+{{ workproduct_rows(component_id, component_title, component_workproducts) }}
 {% endfor %}
