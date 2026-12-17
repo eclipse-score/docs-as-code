@@ -70,9 +70,7 @@ def setup(app: Sphinx) -> dict[str, str | bool]:
     # score_mounts resolves Bazel's JSON manifest during ``config-inited``. Run
     # afterwards and serialize its structured entries here, alongside the rest
     # of the needs-config-writer configuration.
-    app.connect(
-        "config-inited", lambda app, config: register_mounts(config), priority=500
-    )
+    app.connect("config-inited", lambda app, config: register_mounts(app), priority=500)
 
     app.config.needscfg_relative_path_fields.extend(
         [
