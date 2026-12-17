@@ -93,7 +93,23 @@ def _needs_template_folder() -> Path:
     return template_folder
 
 
-class _LinkedNeeds:
+class _StableReprHelper:
+    """Give a template helper a repr that is the same in every build.
+
+    The repr is the qualified class name, the same text that Sphinx uses to
+    hash a plain function.
+    """
+
+    def __repr__(self) -> str:
+        # Why: Sphinx hashes ``needs_render_context`` with ``str(value)`` to
+        # decide if the HTML pages are out of date. The default repr holds a
+        # memory address, so the hash changes on each run and Sphinx writes
+        # all pages again.
+        cls = type(self)
+        return f"{cls.__module__}.{cls.__qualname__}"
+
+
+class _LinkedNeeds(_StableReprHelper):
     """Provide link traversal to Need templates as a pickleable callable.
 
     Calling the object with a Need ID and a link field returns the target
@@ -176,7 +192,7 @@ class _LinkedNeeds:
 _linked_needs_callable = _LinkedNeeds()
 
 
-class _NeedsOfType:
+class _NeedsOfType(_StableReprHelper):
     """Provide all Needs of a given type to graph-driven templates."""
 
     def __call__(self, need_type: str) -> list[NeedItem]:
@@ -190,7 +206,7 @@ class _NeedsOfType:
 _needs_of_type_callable = _NeedsOfType()
 
 
-class _DocumentBazelModule:
+class _DocumentBazelModule(_StableReprHelper):
     """Provide the Bazel module of the bundle that supplied a document.
 
     A template cannot read ``bazel_module`` from its own Need: Sphinx-Needs
@@ -214,7 +230,7 @@ _document_bazel_module_callable = _DocumentBazelModule()
 _parse_version = parse_version
 
 
-class RequirementInReportVersion:
+class RequirementInReportVersion(_StableReprHelper):
     """Decide whether a requirement Need belongs to a ``report_version`` scope.
 
     ``feat_req`` (and ``stkh_req``) carry ``valid_from`` directly. ``comp_req``
@@ -254,7 +270,7 @@ req_in_report_version = RequirementInReportVersion()
 _req_in_report_version_callable = req_in_report_version
 
 
-class AnyRequirementInReportVersion:
+class AnyRequirementInReportVersion(_StableReprHelper):
     """Decide whether a Feature/Component has any requirement in scope.
 
     Used to drop an entire Feature/Component section from the report when
@@ -279,7 +295,7 @@ any_req_in_report_version = AnyRequirementInReportVersion()
 _any_req_in_report_version_callable = any_req_in_report_version
 
 
-class _ReferencedIds:
+class _ReferencedIds(_StableReprHelper):
     """Collect the IDs that in-scope lower-level requirements point at.
 
     Reference coverage asks the reverse question ("is this requirement
@@ -306,7 +322,7 @@ class _ReferencedIds:
 _referenced_ids_callable = _ReferencedIds()
 
 
-class _SplitByReference:
+class _SplitByReference(_StableReprHelper):
     """Partition requirement IDs into referenced and unreferenced ones.
 
     Doing this in Python keeps the membership tests out of the template: every
@@ -325,7 +341,7 @@ class _SplitByReference:
 _split_by_reference_callable = _SplitByReference()
 
 
-class _IdFilterList:
+class _IdFilterList(_StableReprHelper):
     """Render Need IDs as the quoted ``[...]`` literal of an ``id in`` filter."""
 
     def __call__(self, ids: list[str]) -> str:
@@ -379,7 +395,7 @@ _REFERENCE_LEGEND_GROUP = (
 )
 
 
-class _ChartLegend:
+class _ChartLegend(_StableReprHelper):
     """Render the one-line colour legend shown above each pair of charts.
 
     The legend stays a single line even though it is repeated for every
@@ -425,7 +441,7 @@ class _ChartLegend:
 _chart_legend_callable = _ChartLegend()
 
 
-class _WorkproductRows:
+class _WorkproductRows(_StableReprHelper):
     """Render work-product rows for a six-space indented ``list-table``.
 
     Each row links the work product, its kind, the realising document and its
@@ -481,7 +497,7 @@ COMPONENT_WORKPRODUCTS = [
 ]
 
 
-class _VerificationOverviewTable:
+class _VerificationOverviewTable(_StableReprHelper):
     """``verification_overview_table(report_version, docname)`` for the template."""
 
     def __call__(self, report_version: str | None, docname: str | None) -> str:
@@ -500,7 +516,7 @@ class _VerificationOverviewTable:
 _verification_overview_table_callable = _VerificationOverviewTable()
 
 
-class _SafetyChartRow:
+class _SafetyChartRow(_StableReprHelper):
     """Render one bar chart restricted to a single safety class.
 
     Shared by the module and platform verification reports, so that QM and

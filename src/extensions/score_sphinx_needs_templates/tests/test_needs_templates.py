@@ -21,6 +21,7 @@ import pytest
 import score_sphinx_needs_templates as templates
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx.testing.util import SphinxTestApp
+from sphinx.util._serialise import stable_hash  # pyright: ignore[reportPrivateUsage]
 
 
 def _section_text(page: str, section_id: str) -> str:
@@ -391,6 +392,30 @@ def test_safety_chart_row_indent_nests_every_line() -> None:
     assert nested == "".join(
         f"      {line}\n" if line else "\n" for line in flat.splitlines()
     )
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_render_context_helpers_hash_the_same_in_every_build() -> None:
+    """Each helper class gives the same Sphinx config hash for two instances."""
+    helper_classes = [
+        value
+        for value in vars(templates).values()
+        if isinstance(value, type)
+        and issubclass(value, templates._StableReprHelper)  # pyright: ignore[reportPrivateUsage]
+        and value is not templates._StableReprHelper  # pyright: ignore[reportPrivateUsage]
+    ]
+
+    assert len(helper_classes) == 12
+    for helper_class in helper_classes:
+        # Why two instances: they have different memory addresses, as the
+        # same helper has in two separate builds.
+        first, second = helper_class(), helper_class()
+        assert stable_hash(first) == stable_hash(second)
+        assert " at 0x" not in repr(first)
 
 
 @add_test_properties(
