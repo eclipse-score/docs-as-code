@@ -1,0 +1,192 @@
+{
+  "generated_by": "sphinx_build",
+  "reports": {
+    "mod_vrep__scenarios__modern_module": {
+      "applies_to_module_version": null,
+      "components": {
+        "comp__modern_component": {
+          "architecture": {
+            "items": {
+              "comp_arc_dyn__scenarios__dynamic_view": {
+                "fully_verified_by": [],
+                "partially_verified_by": [],
+                "safety": "QM",
+                "status": "valid",
+                "tags": [],
+                "testlink": "",
+                "title": "Modern component dynamic view"
+              },
+              "comp_arc_sta__scenarios__static_view": {
+                "fully_verified_by": [],
+                "partially_verified_by": [],
+                "safety": "QM",
+                "status": "valid",
+                "tags": [],
+                "testlink": "",
+                "title": "Modern component static view"
+              }
+            },
+            "statistics": {
+              "ASIL_B": {
+                "status": {
+                  "invalid": 0,
+                  "valid": 0,
+                  "valid_inspected": 0
+                },
+                "test_coverage": {
+                  "fully_covered": 0,
+                  "not_covered": 0,
+                  "partially_covered": 0
+                }
+              },
+              "QM": {
+                "status": {
+                  "invalid": 0,
+                  "valid": 2,
+                  "valid_inspected": 0
+                },
+                "test_coverage": {
+                  "fully_covered": 0,
+                  "not_covered": 2,
+                  "partially_covered": 0
+                }
+              }
+            }
+          },
+          "code_coverage": {
+            "branches": {
+              "percent": 100,
+              "total": 2
+            },
+            "files": {
+              "measured": 2,
+              "total": 6
+            },
+            "lines": {
+              "percent": 67,
+              "total": 3
+            },
+            "primary_need_id": "comp__modern_component"
+          },
+          "requirements": {
+            "items": {
+              "comp_req__modern_component__platform_feature": {
+                "fully_verified_by": [],
+                "partially_verified_by": [],
+                "safety": "QM",
+                "status": "valid",
+                "tags": [],
+                "testlink": "",
+                "title": "Modern component platform requirement"
+              },
+              "comp_req__scenarios__versioned_link": {
+                "fully_verified_by": [],
+                "partially_verified_by": [],
+                "safety": "QM",
+                "status": "valid",
+                "tags": [],
+                "testlink": "",
+                "title": "Modern component versioned requirement"
+              }
+            },
+            "statistics": {
+              "ASIL_B": {
+                "status": {
+                  "invalid": 0,
+                  "valid": 0,
+                  "valid_inspected": 0
+                },
+                "test_coverage": {
+                  "fully_covered": 0,
+                  "not_covered": 0,
+                  "partially_covered": 0
+                }
+              },
+              "QM": {
+                "status": {
+                  "invalid": 0,
+                  "valid": 2,
+                  "valid_inspected": 0
+                },
+                "test_coverage": {
+                  "fully_covered": 0,
+                  "not_covered": 2,
+                  "partially_covered": 0
+                }
+              }
+            }
+          },
+          "safety": "QM",
+          "security": "NO",
+          "static_analysis": {
+            "files": {
+              "total": 6,
+              "with_findings": 2
+            },
+            "findings": {
+              "critical": 0,
+              "high": 1,
+              "low": 0,
+              "medium": 1
+            },
+            "primary_need_id": "comp__modern_component",
+            "suppressed": 1,
+            "top_rules": [
+              {
+                "classification": "high",
+                "count": 1,
+                "rule": "bugprone-branch-clone",
+                "tool": "ClangTidy"
+              },
+              {
+                "classification": "medium",
+                "count": 1,
+                "rule": "cpp/misra/function-declarations-shall-be-prototypes",
+                "tool": "CodeQL"
+              }
+            ]
+          },
+          "status": "valid",
+          "title": "Modern linked component",
+          "work_products": {
+            "wp__requirements_inspect": {
+              "documents": {
+                "doc__modern_component_req_inspection": {
+                  "status": "valid"
+                },
+                "doc__modern_linked_component_inspection": {
+                  "status": "draft"
+                },
+                "doc__scenarios_extended_inspection": {
+                  "status": "valid"
+                }
+              },
+              "kind": "Requirements Inspection"
+            },
+            "wp__sw_arch_verification": {
+              "documents": {},
+              "kind": "Architecture Inspection"
+            },
+            "wp__sw_component_dfa": {
+              "documents": {},
+              "kind": "DFA"
+            },
+            "wp__sw_component_fmea": {
+              "documents": {},
+              "kind": "FMEA"
+            },
+            "wp__sw_implementation_inspection": {
+              "documents": {},
+              "kind": "Implementation Inspection"
+            }
+          }
+        }
+      },
+      "docname": "index",
+      "module": "mod__modern_module",
+      "status": "valid",
+      "title": "Modern module verification report"
+    }
+  },
+  "schema_version": "1"
+}

@@ -16,6 +16,12 @@
           "belongs_to": [
             "feat__modern_component"
           ],
+          "belongs_to_back": [
+            "comp_arc_dyn__scenarios__dynamic_view",
+            "comp_arc_sta__scenarios__static_view",
+            "doc__modern_component_req_inspection",
+            "doc__scenarios_extended_inspection"
+          ],
           "docname": "components/component/index",
           "external_css": "external_link",
           "id": "comp__modern_component",
@@ -25,7 +31,8 @@
           "lineno": 29,
           "safety": "QM",
           "satisfied_by_back": [
-            "comp_req__modern_component__platform_feature"
+            "comp_req__modern_component__platform_feature",
+            "comp_req__scenarios__versioned_link"
           ],
           "section_name": "S-CORE Modern Component",
           "sections": [
@@ -36,6 +43,48 @@
           "title": "Modern linked component",
           "type": "comp",
           "type_name": "Component",
+          "version": 1
+        },
+        "comp_arc_dyn__scenarios__dynamic_view": {
+          "bazel_module": "score_scenarios",
+          "belongs_to": [
+            "comp__modern_component[version==1]"
+          ],
+          "docname": "index",
+          "external_css": "external_link",
+          "id": "comp_arc_dyn__scenarios__dynamic_view",
+          "lineno": 58,
+          "safety": "QM",
+          "section_name": "S-CORE Modern Module",
+          "sections": [
+            "S-CORE Modern Module"
+          ],
+          "security": "NO",
+          "status": "valid",
+          "title": "Modern component dynamic view",
+          "type": "comp_arc_dyn",
+          "type_name": "Component Sequence Diagram",
+          "version": 1
+        },
+        "comp_arc_sta__scenarios__static_view": {
+          "bazel_module": "score_scenarios",
+          "belongs_to": [
+            "comp__modern_component"
+          ],
+          "docname": "index",
+          "external_css": "external_link",
+          "id": "comp_arc_sta__scenarios__static_view",
+          "lineno": 50,
+          "safety": "QM",
+          "section_name": "S-CORE Modern Module",
+          "sections": [
+            "S-CORE Modern Module"
+          ],
+          "security": "NO",
+          "status": "valid",
+          "title": "Modern component static view",
+          "type": "comp_arc_sta",
+          "type_name": "Component Package Diagram",
           "version": 1
         },
         "comp_req__modern_component__platform_feature": {
@@ -65,6 +114,103 @@
           "title": "Modern component platform requirement",
           "type": "comp_req",
           "type_name": "Component Requirement",
+          "version": 1
+        },
+        "comp_req__scenarios__versioned_link": {
+          "bazel_module": "score_scenarios",
+          "content": "The modern component is linked with its version.",
+          "derived_from": [
+            "feat_req__platform__feature"
+          ],
+          "docname": "index",
+          "external_css": "external_link",
+          "id": "comp_req__scenarios__versioned_link",
+          "lineno": 38,
+          "reqtype": "Functional",
+          "safety": "QM",
+          "satisfied_by": [
+            "comp__modern_component[version==1]"
+          ],
+          "section_name": "S-CORE Modern Module",
+          "sections": [
+            "S-CORE Modern Module"
+          ],
+          "security": "NO",
+          "status": "valid",
+          "title": "Modern component versioned requirement",
+          "type": "comp_req",
+          "type_name": "Component Requirement",
+          "version": 1
+        },
+        "doc__modern_component_req_inspection": {
+          "bazel_module": "score_scenarios",
+          "belongs_to": [
+            "comp__modern_component[version==1]"
+          ],
+          "docname": "index",
+          "external_css": "external_link",
+          "id": "doc__modern_component_req_inspection",
+          "lineno": 66,
+          "realizes": [
+            "wp__requirements_inspect"
+          ],
+          "safety": "QM",
+          "section_name": "S-CORE Modern Module",
+          "sections": [
+            "S-CORE Modern Module"
+          ],
+          "security": "NO",
+          "status": "valid",
+          "title": "Modern component requirements inspection",
+          "type": "document",
+          "type_name": "Generic Document",
+          "version": 1
+        },
+        "doc__modern_linked_component_inspection": {
+          "bazel_module": "score_scenarios",
+          "docname": "index",
+          "external_css": "external_link",
+          "id": "doc__modern_linked_component_inspection",
+          "lineno": 75,
+          "realizes": [
+            "wp__requirements_inspect"
+          ],
+          "safety": "QM",
+          "section_name": "S-CORE Modern Module",
+          "sections": [
+            "S-CORE Modern Module"
+          ],
+          "security": "NO",
+          "status": "draft",
+          "title": "Requirements inspection found by the component title in its ID",
+          "type": "document",
+          "type_name": "Generic Document",
+          "version": 1
+        },
+        "doc__scenarios_extended_inspection": {
+          "bazel_module": "score_scenarios",
+          "belongs_to": [
+            "comp__modern_component"
+          ],
+          "docname": "index",
+          "external_css": "external_link",
+          "id": "doc__scenarios_extended_inspection",
+          "is_modified": true,
+          "lineno": 83,
+          "modifications": 1,
+          "realizes": [
+            "wp__requirements_inspect"
+          ],
+          "safety": "QM",
+          "section_name": "S-CORE Modern Module",
+          "sections": [
+            "S-CORE Modern Module"
+          ],
+          "security": "NO",
+          "status": "valid",
+          "title": "Requirements inspection linked by needextend",
+          "type": "document",
+          "type_name": "Generic Document",
           "version": 1
         },
         "feat__modern_component": {
@@ -140,7 +286,7 @@
           "docname": "index",
           "external_css": "external_link",
           "id": "mod_vrep__scenarios__modern_module",
-          "lineno": 33,
+          "lineno": 94,
           "post_content": "\n\n.. raw:: html\n\n   <style>\n   .wp-doc-table td .needstable_wrapper,\n   .wp-doc-table td .pst-scrollable-table-container {\n       margin: 0; padding: 0; overflow: visible;\n   }\n   .wp-doc-table td table.NEEDS_TABLE,\n   .wp-doc-table td table.NEEDS_DATATABLES {\n       border: 0; margin: 0; box-shadow: none; background: transparent;\n       width: auto;\n   }\n   .wp-doc-table td table.NEEDS_TABLE thead,\n   .wp-doc-table td table.NEEDS_DATATABLES thead { display: none; }\n   .wp-doc-table td table.NEEDS_TABLE tbody tr,\n   .wp-doc-table td table.NEEDS_DATATABLES tbody tr { background: transparent; }\n   .wp-doc-table td table.NEEDS_TABLE tbody td,\n   .wp-doc-table td table.NEEDS_DATATABLES tbody td {\n       border: 0; padding: 0; background: transparent;\n   }\n   .wp-doc-table td .dataTables_wrapper .dataTables_length,\n   .wp-doc-table td .dataTables_wrapper .dataTables_filter,\n   .wp-doc-table td .dataTables_wrapper .dataTables_info,\n   .wp-doc-table td .dataTables_wrapper .dataTables_paginate { display: none; }\n\n   /* All bars of a safety class are one figure, sized for one half of the\n      ASIL B | QM pair; the cap keeps single charts at the same scale. */\n   img.score-report-bars {\n       display: block; width: 100%; max-width: 32em; height: auto;\n       margin: 0 0 0.6em 0;\n   }\n\n   p.rubric.safety-class-heading {\n       display: inline-block; margin: 0.9em 0 0.3em 0;\n       padding: 0.15em 0.9em; border-radius: 1em;\n       font-size: 0.95em; font-weight: 600; color: #ffffff;\n   }\n   p.rubric.safety-class-heading.safety-asil-b { background: #1f4e79; }\n   p.rubric.safety-class-heading.safety-qm { background: #6c757d; }\n\n   /* Stands in for the chart of a safety class without any Need. */\n   .empty-chart {\n       padding: 0.2em 0.8em; margin-bottom: 0.5em;\n       border: 2px dashed #b0b0b0; border-radius: 6px;\n       color: #6c757d; font-style: italic;\n   }\n\n   /* One-line colour legend above every chart pair; hover explains a colour,\n      the details below explain all colours for keyboard users too. */\n   .chart-legend {\n       display: flex; flex-wrap: wrap; gap: 0.3em 1.6em;\n       margin: 0.2em 0 0.2em 0; font-size: 0.85em;\n   }\n   .chart-legend-group {\n       display: inline-flex; flex-wrap: wrap; align-items: center;\n       gap: 0.2em 0.8em;\n   }\n   .chart-legend-group > span[title] { cursor: help; }\n   .chart-legend-head { font-weight: 600; }\n   .chart-legend-dot {\n       display: inline-block; width: 0.8em; height: 0.8em;\n       margin-right: 0.35em; border-radius: 50%; vertical-align: -0.05em;\n       border: 1px solid rgba(0, 0, 0, 0.25);\n   }\n   .chart-legend-details { margin: 0 0 0.4em 0; font-size: 0.85em; }\n   .chart-legend-details > summary { cursor: pointer; }\n   .chart-legend-details > p { margin: 0.4em 0 0 1em; }\n   </style>\n\n\n\n\n\nComponents\n----------\n\nComponent Overview\n~~~~~~~~~~~~~~~~~~\n\n.. needtable::\n   :filter: id in []\n   :columns: id as \"Component\";safety;security;status\n   :style: table\n   :sort: safety\n\n",
           "post_template": "module_verification_report",
           "safety": "QM",
@@ -270,7 +416,7 @@
           "version": 1
         }
       },
-      "needs_amount": 11,
+      "needs_amount": 17,
       "needs_defaults_removed": true,
       "needs_schema": {
         "$schema": "http://json-schema.org/draft-07/schema#",

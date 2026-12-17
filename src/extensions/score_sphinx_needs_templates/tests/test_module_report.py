@@ -10,13 +10,17 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
-"""Tests for the content of module verification reports."""
+"""Tests for the content of module verification reports and its JSON export."""
 
+import json
+from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 import score_sphinx_needs_templates as templates
 from score_pytest.attribute_plugin import add_test_properties
+from score_sphinx_needs_templates import report_charts
 from score_sphinx_needs_templates.module_report import ModuleReport
 
 
@@ -148,3 +152,36 @@ def test_module_report_without_link_derives_the_module_from_its_id() -> None:
     # Then the module named in the ID is used
     assert report.module_id == "mod__m"
     assert list(_selected(report)) == ["comp__a", "comp__b"]
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
+@pytest.mark.parametrize(
+    ("tools", "expected"),
+    [([{"name": "ClangTidy"}], ["comp__measured"]), ([], [])],
+    ids=["with_sarif_report", "without_sarif_report"],
+)
+def test_static_analysis_leaves_out_needs_that_were_not_analysed(
+    tmp_path: Path, tools: list[dict[str, str]], expected: list[str]
+) -> None:
+    """Zero findings of a Need that was not analysed must not look clean."""
+    # Given a summary of one Need with source files and one without
+    summary: dict[str, Any] = {
+        "tools": tools,
+        "static_analysis_summaries": [
+            {"primary_need_id": "comp__measured", "files": {"total": 2}},
+            {"primary_need_id": "comp__no_files", "files": {"total": 0}},
+        ],
+    }
+    (tmp_path / "static_analysis_summary.json").write_text(json.dumps(summary))
+
+    # When the summaries are read
+    summaries = report_charts.read_static_analysis_summaries(
+        SimpleNamespace(outdir=tmp_path)  # pyright: ignore[reportArgumentType]
+    )
+
+    # Then only Needs that a tool has analysed are listed
+    assert list(summaries) == expected

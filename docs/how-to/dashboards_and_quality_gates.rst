@@ -121,6 +121,61 @@ The exported file contains a versioned set of fields:
   invalid) and test coverage (fully_covered, partially_covered, not_covered) for
   both requirements and architecture elements, organized by component ID.
 
+Module Verification Reports as JSON
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``bazel run //:docs`` also writes ``_build/module_verification_reports.json``.
+It contains every module verification report of the documentation, i.e. every
+Need with ``:post_template: module_verification_report``, by its Need ID:
+
+.. code-block:: json
+
+   {
+     "schema_version": "1",
+     "generated_by": "sphinx_build",
+     "reports": {
+       "mod_vrep__kvs": {
+         "title": "...", "status": "valid", "docname": "index",
+         "module": "mod__kvs", "applies_to_module_version": "v1.0",
+         "components": {
+           "comp__kvs": {
+             "title": "KVS", "safety": "ASIL_B", "security": "NO", "status": "valid",
+             "requirements": {
+               "statistics": {
+                 "ASIL_B": {
+                   "status": {"valid": 1, "valid_inspected": 1, "invalid": 0},
+                   "test_coverage": {"fully_covered": 1, "partially_covered": 0, "not_covered": 1}
+                 },
+                 "QM": {"...": "same fields"}
+               },
+               "items": {
+                 "comp_req__kvs__store": {
+                   "title": "...", "safety": "ASIL_B", "status": "valid", "tags": [],
+                   "testlink": "https://github.com/...<>test_store<>passed",
+                   "fully_verified_by": ["testcase__..."], "partially_verified_by": []
+                 }
+               }
+             },
+             "architecture": {"...": "same fields as requirements"},
+             "code_coverage": {"...": "entry of coverage_summary.json"},
+             "static_analysis": {"...": "entry of static_analysis_summary.json"},
+             "work_products": {
+               "wp__requirements_inspect": {
+                 "kind": "Requirements Inspection",
+                 "documents": {"doc__kvs_req_inspection": {"status": "valid"}}
+               }
+             }
+           }
+         }
+       }
+     }
+   }
+
+The file has the same scope as the HTML report: the components the module
+includes, limited to ``applies_to_module_version`` if it is set. It differs
+from ``verification_metrics`` in ``metrics.json``, which has neither a version
+scope nor a split by safety class.
+
 Inputs for Linkage Metrics
 --------------------------
 

@@ -11,6 +11,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 import html
+import json
 from collections.abc import Mapping
 from functools import partial
 from pathlib import Path
@@ -18,7 +19,9 @@ from typing import Any, cast
 
 from sphinx.application import Sphinx
 from sphinx.environment import BuildEnvironment
+from sphinx_needs.config import NeedsSphinxConfig
 from sphinx_needs.data import SphinxNeedsData
+from sphinx_needs.filter_common import filter_needs_view
 from sphinx_needs.need_item import NeedItem
 
 from src.extensions.score_coverage import read_coverage_summaries
@@ -26,10 +29,11 @@ from src.extensions.score_mounts import get_document_bundle
 from src.helper_lib import base_need_id, config_setdefault
 from src.helper_lib.verification_metrics import parse_version
 
-from . import report_charts, verification_overview
+from . import module_report, report_charts, verification_overview
 from .module_report import ModuleReport, ReportComponent
 
-_ARCHITECTURE_TYPES = ("comp_arc_sta", "comp_arc_dyn")
+_MODULE_REPORT_TEMPLATE = "module_verification_report"
+_MODULE_REPORTS_FILE = "module_verification_reports.json"
 
 _application: Sphinx | None = None
 _build_environment: BuildEnvironment | None = None
@@ -324,7 +328,7 @@ def _module_report(report_id: str, version: str | None) -> ModuleReport:
             ReportComponent(
                 component,
                 [n for n in requirements if req_in_report_version(n, version)],
-                [n for n in elements if n["type"] in _ARCHITECTURE_TYPES],
+                [n for n in elements if n["type"] in module_report.ARCHITECTURE_TYPES],
             )
         )
     return ModuleReport(module_id, version, components)
@@ -483,23 +487,16 @@ class _WorkproductRows:
     status. Both document cells are needtables over the same filter, differing
     only in ``:columns:``, so a missing document renders as an empty cell.
 
-    A document's ``belongs_to`` link decides which owner it belongs to. Only a
-    document without that link is matched by ``slug_norm`` in its ID. Links
-    with a condition such as ``[version==1]`` match like plain ones; the same
-    rule in Python is ``verification_metrics.workproduct_document_matches``.
+    ``module_report.workproduct_filter`` selects the documents; the same rule
+    in Python is ``verification_metrics.workproduct_document_matches``.
     """
 
     def __call__(
-        self, owner_id: str, slug_norm: str, workproducts: list[list[str]]
+        self, owner_id: str, owner_title: str, workproducts: list[list[str]]
     ) -> str:
         rows: list[str] = []
         for wp_id, kind in workproducts:
-            doc_filter = (
-                f'type == "document"'
-                f' and "{wp_id}" in [r.split("[")[0] for r in realizes]'
-                f' and ("{owner_id}" in [b.split("[")[0] for b in belongs_to]'
-                f' or (not belongs_to and "{slug_norm}" in id.replace("_", "").lower()))'
-            )
+            doc_filter = module_report.workproduct_filter(owner_id, owner_title, wp_id)
             rows.append(
                 "\n".join(
                     [
@@ -549,6 +546,50 @@ class _VerificationOverviewTable:
 
 
 _verification_overview_table_callable = _VerificationOverviewTable()
+
+
+def _write_module_reports(app: Sphinx, exception: Exception | None) -> None:
+    """Write all module verification reports to one JSON file next to the HTML.
+
+    Runs after every HTML build and replaces the whole file, so incremental
+    builds leave no removed report behind. Reports of other repositories and
+    hidden ones are left out, as this build does not render them either.
+    """
+    if exception is not None or app.builder.name != "html":
+        return
+    # Completes the backlinks if nothing was written in this build.
+    needs = SphinxNeedsData(app.env).get_needs_view()
+    report_needs = [
+        need
+        for need in needs.filter_is_external(False).values()
+        if need.get("post_template") == _MODULE_REPORT_TEMPLATE and not need["hide"]
+    ]
+    reports: dict[str, Any] = {}
+    # A project without a module verification report must not need the coverage
+    # and static analysis files.
+    if report_needs:
+        # The tables of the HTML report evaluate their filters the same way.
+        filter_needs = partial(filter_needs_view, needs, NeedsSphinxConfig(app.config))
+        coverage = read_coverage_summaries(app)
+        static_analysis = report_charts.read_static_analysis_summaries(app)
+        for need in report_needs:
+            reports[need["id"]] = module_report.report_data(
+                need,
+                _module_report(need["id"], need.get("applies_to_module_version")),
+                # A project can set its own list in ``conf.py``.
+                workproducts=app.config.needs_render_context["component_workproducts"],
+                filter_needs=filter_needs,
+                coverage=coverage,
+                static_analysis=static_analysis,
+            )
+    output: dict[str, Any] = {
+        "schema_version": "1",
+        "generated_by": "sphinx_build",
+        "reports": reports,
+    }
+    Path(app.outdir, _MODULE_REPORTS_FILE).write_text(
+        json.dumps(output, indent=2) + "\n", encoding="utf-8"
+    )
 
 
 class _SafetyChartRow:
@@ -828,6 +869,7 @@ def setup(app: Sphinx) -> dict[str, object]:
     # their verification backlinks (priority 525), so report templates can
     # include those testcases in their traceability tables.
     app.connect("env-updated", _reread_post_template_pages, priority=600)
+    app.connect("build-finished", _write_module_reports)
 
     return {
         "version": "1.0.0",
