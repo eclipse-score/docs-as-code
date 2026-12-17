@@ -636,22 +636,6 @@ Need with <code class="docutils literal notranslate"><span class="pre">:post_tem
 includes, limited to <code class="docutils literal notranslate"><span class="pre">applies_to_module_version</span></code> if it is set. It differs
 from <code class="docutils literal notranslate"><span class="pre">verification_metrics</span></code> in <code class="docutils literal notranslate"><span class="pre">metrics.json</span></code>, which has neither a version
 scope nor a split by safety class.</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">valid</span></code> and <code class="docutils literal notranslate"><span class="pre">valid_inspected</span></code> are counted separately for every safety
-class. The QM charts in the HTML report show their sum as <code class="docutils literal notranslate"><span class="pre">valid</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">code_coverage</span></code> is <code class="docutils literal notranslate"><span class="pre">null</span></code> for a component without an entry in the coverage
-summary. <code class="docutils literal notranslate"><span class="pre">static_analysis</span></code> is <code class="docutils literal notranslate"><span class="pre">null</span></code> if the build had no SARIF report or
-the component has no source files.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">testlink</span></code> has the same text as in <code class="docutils literal notranslate"><span class="pre">needs.json</span></code>.</p></li>
-<li><p>The HTML report selects its components and requirements before <code class="docutils literal notranslate"><span class="pre">needextend</span></code>
-is applied, the JSON file afterwards. The JSON file can therefore list more,
-e.g. a component that <code class="docutils literal notranslate"><span class="pre">needextend</span></code> adds to the <code class="docutils literal notranslate"><span class="pre">includes</span></code> of the module.</p></li>
-</ul>
-<p>For example, the ASIL B requirements of each component that no test covers:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>jq<span class="w"> </span><span class="s1">'.reports[].components | map_values(.requirements.statistics.ASIL_B.test_coverage.not_covered)'</span><span class="w"> </span><span class="se">\</span>
-<span class="w">   </span>_build/module_verification_reports.json
-</pre></div>
-</div>
 </section>
 </section>
 <section id="inputs-for-linkage-metrics">

@@ -3866,7 +3866,7 @@
   {
     "name": "test_module_report__test_module_report_without_version_lists_every_component_once",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_module_report.py",
-    "line": "125",
+    "line": "104",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3880,7 +3880,7 @@
   {
     "name": "test_module_report__test_module_report_with_version_lists_only_requirements_in_scope",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_module_report.py",
-    "line": "145",
+    "line": "124",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3894,21 +3894,7 @@
   {
     "name": "test_module_report__test_module_report_without_link_derives_the_module_from_its_id",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_module_report.py",
-    "line": "161",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": "interface-test",
-    "DerivationTechnique": "explorative-testing",
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
-    "name": "test_module_report__test_report_data_covers_every_section_of_the_report",
-    "file": "src/extensions/score_sphinx_needs_templates/tests/test_module_report.py",
-    "line": "178",
+    "line": "140",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3922,7 +3908,7 @@
   {
     "name": "test_module_report__test_static_analysis_leaves_out_needs_that_were_not_analysed[with_sarif_report]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_module_report.py",
-    "line": "280",
+    "line": "157",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3936,7 +3922,7 @@
   {
     "name": "test_module_report__test_static_analysis_leaves_out_needs_that_were_not_analysed[without_sarif_report]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_module_report.py",
-    "line": "280",
+    "line": "157",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
