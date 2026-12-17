@@ -399,23 +399,29 @@ def test_safety_chart_row_indent_nests_every_line() -> None:
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
-def test_render_context_helpers_hash_the_same_in_every_build() -> None:
-    """Each helper class gives the same Sphinx config hash for two instances."""
-    helper_classes = [
-        value
-        for value in vars(templates).values()
-        if isinstance(value, type)
-        and issubclass(value, templates._StableReprHelper)  # pyright: ignore[reportPrivateUsage]
-        and value is not templates._StableReprHelper  # pyright: ignore[reportPrivateUsage]
-    ]
+def test_render_context_helpers_hash_the_same_in_every_build(tmp_path: Path) -> None:
+    """Every value that the extension adds to the render context has no address."""
+    (tmp_path / "conf.py").write_text(
+        'extensions = ["sphinx_needs", "score_sphinx_needs_templates"]\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "index.rst").write_text("Index\n=====\n", encoding="utf-8")
+    app = SphinxTestApp(srcdir=tmp_path, outdir=tmp_path / "_build")
+    try:
+        render_context = dict(app.config.needs_render_context)
+    finally:
+        app.cleanup()
 
-    assert len(helper_classes) == 12
-    for helper_class in helper_classes:
-        # Why two instances: they have different memory addresses, as the
-        # same helper has in two separate builds.
-        first, second = helper_class(), helper_class()
-        assert stable_hash(first) == stable_hash(second)
-        assert " at 0x" not in repr(first)
+    assert "module_report" in render_context
+    for key, value in render_context.items():
+        # Why str(): Sphinx hashes a config value with ``str(value)``. A
+        # memory address in it changes the hash on each run.
+        assert " at 0x" not in str(value), key
+    for value in render_context.values():
+        if isinstance(value, templates._StableReprHelper):  # pyright: ignore[reportPrivateUsage]
+            # Why a second instance: it has a different memory address, as the
+            # same helper has in a separate build process.
+            assert stable_hash(value) == stable_hash(type(value)())
 
 
 @add_test_properties(

@@ -12,7 +12,6 @@
 # *******************************************************************************
 import html
 from collections.abc import Mapping
-from functools import partial
 from pathlib import Path
 from typing import Any, cast
 
@@ -346,7 +345,17 @@ def _module_report(report_id: str, version: str | None) -> ModuleReport:
     return ModuleReport(module_id, version, components)
 
 
-class _ReferencedIds:
+class _ModuleReport(_StableReprHelper):
+    """Give ``_module_report`` to the Need templates as a callable."""
+
+    def __call__(self, report_id: str, version: str | None) -> ModuleReport:
+        return _module_report(report_id, version)
+
+
+_module_report_callable = _ModuleReport()
+
+
+class _ReferencedIds(_StableReprHelper):
     """Collect the IDs that in-scope lower-level requirements point at.
 
     Reference coverage asks the reverse question ("is this requirement
@@ -811,9 +820,7 @@ def setup(app: Sphinx) -> dict[str, object]:
     app.config.needs_render_context.setdefault(
         "any_req_in_report_version", _any_req_in_report_version_callable
     )
-    # Sphinx warns about plain functions in config values, and the docs builds
-    # treat warnings as errors. Sphinx accepts a function wrapped in partial().
-    app.config.needs_render_context.setdefault("module_report", partial(_module_report))
+    app.config.needs_render_context.setdefault("module_report", _module_report_callable)
     app.config.needs_render_context.setdefault(
         "referenced_ids", _referenced_ids_callable
     )
