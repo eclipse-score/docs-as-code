@@ -18,7 +18,10 @@ from typing import Any, cast
 
 from sphinx.application import Sphinx
 from sphinx.environment import BuildEnvironment
-from sphinx_needs.data import SphinxNeedsData
+from sphinx_needs.config import NeedsSphinxConfig
+from sphinx_needs.data import NeedsMutable, SphinxNeedsData
+from sphinx_needs.directives import need as need_directive
+from sphinx_needs.filter_common import quiet_filters
 from sphinx_needs.need_item import NeedItem
 
 from src.extensions.score_coverage import read_coverage_summaries
@@ -38,11 +41,9 @@ _build_environment: BuildEnvironment | None = None
 # collection has been merged.
 _RENDER_AFTER_NEEDS_COLLECTION_MARKER = "score: render-after-needs-collection"
 
-# During that second read, ``env.clear_doc()`` temporarily removes all Needs
-# belonging to the document from Sphinx's collection. Keep those temporarily
-# removed Needs available so templates can resolve links while the document is
-# reread.
-_temporarily_removed_needs: dict[str, NeedItem] = {}
+# All Needs as the templates see them during that second read, see
+# ``_extended_needs``. Empty outside of it.
+_needs_for_reread: dict[str, NeedItem] = {}
 
 
 def _find_need(needs: Mapping[str, NeedItem], need_id: str) -> NeedItem | None:
@@ -62,7 +63,9 @@ def _find_need(needs: Mapping[str, NeedItem], need_id: str) -> NeedItem | None:
 
 
 def _get_available_needs() -> Mapping[str, NeedItem]:
-    """Return the current Needs, including temporarily removed Needs."""
+    """Return the Needs a template can query in the current build phase."""
+    if _needs_for_reread:
+        return _needs_for_reread
     if _build_environment is None:
         # The render helpers are registered before ``builder-inited`` captures
         # the environment. There is no Need collection to query before then.
@@ -72,19 +75,11 @@ def _get_available_needs() -> Mapping[str, NeedItem]:
     # ``get_needs_mutable()`` raises once the Needs are frozen, which is the
     # case in the write phase (e.g. ``doctree-resolved`` handlers). Calling
     # ``get_needs_view()`` earlier would freeze them prematurely.
-    needs: Mapping[str, NeedItem] = (
+    return (
         needs_data.get_needs_view()
         if needs_data.needs_is_post_processed
         else needs_data.get_needs_mutable()
     )
-    if _temporarily_removed_needs:
-        # ``env.clear_doc()`` removes the Needs belonging to the page being
-        # reread. Preserve the live collection and overlay the saved entries
-        # so templates can resolve links during that reread without mutating
-        # Sphinx's collection while it is being rebuilt.
-        needs = dict(needs)
-        needs.update(_temporarily_removed_needs)
-    return needs
 
 
 def _needs_template_folder() -> Path:
@@ -294,6 +289,11 @@ def _module_report(report_id: str, version: str | None) -> ModuleReport:
     requirements in its scope are listed and a component without any is left
     out. Architecture elements have no version scope.
     """
+    # The template passes the version as written in the report's own Need. Only the
+    # collected Need knows a version that ``needextend`` adds.
+    report = _find_need(_get_available_needs(), report_id)
+    if not version and report is not None:
+        version = report.get("applies_to_module_version")
     version = version or None
     module_ids = [
         need["id"]
@@ -714,6 +714,34 @@ def _post_templates_requiring_reread(app: Sphinx) -> set[str]:
     }
 
 
+def _extended_needs(app: Sphinx, needs_data: SphinxNeedsData) -> dict[str, NeedItem]:
+    """Copies of all Needs with every ``needextend`` applied.
+
+    Sphinx-Needs applies ``needextend`` only after the post-templates are
+    rendered, but the tables and charts of a report are filled after that. A
+    template that selects its content from the original Needs would therefore
+    miss links that the rest of the report knows.
+
+    The originals stay unchanged, because Sphinx-Needs extends them itself later.
+    The copies also keep the Needs of a page available while ``env.clear_doc()``
+    removes the originals to reread that page.
+    """
+    needs = {
+        need_id: need.copy() for need_id, need in needs_data.get_needs_mutable().items()
+    }
+    # Problems are reported when Sphinx-Needs extends the originals.
+    with quiet_filters():
+        # Looked up in the module that Sphinx-Needs calls it from, because
+        # ``score_metamodel`` replaces it there with its own version.
+        need_directive.extend_needs_data(  # pyright: ignore[reportPrivateImportUsage]
+            NeedsMutable(needs),
+            needs_data.get_or_create_extends(),
+            NeedsSphinxConfig(app.config),
+            schema=needs_data.get_schema(),
+        )
+    return needs
+
+
 def _reread_post_template_pages(app: Sphinx, env: BuildEnvironment) -> list[str]:
     """Re-read marked post-template pages after Need environments are merged.
 
@@ -746,21 +774,19 @@ def _reread_post_template_pages(app: Sphinx, env: BuildEnvironment) -> list[str]
             post_template_docs.add(docname)
 
     pages_to_reread = sorted(post_template_docs)
-    global _temporarily_removed_needs
-    _temporarily_removed_needs = {
-        need["id"]: need
-        for need in needs_data.get_needs_mutable().values()
-        if need.get("docname") in pages_to_reread
-    }
+    if not pages_to_reread:
+        return []
+    global _needs_for_reread
+    _needs_for_reread = _extended_needs(app, needs_data)
     try:
         for docname in pages_to_reread:
             app.emit("env-purge-doc", env, docname)
             env.clear_doc(docname)
             app.builder.read_doc(docname)
     finally:
-        # Always clear the temporary snapshot, whether rereading succeeds or
-        # fails. Any reread exception still propagates after this cleanup.
-        _temporarily_removed_needs = {}
+        # Always clear the copies, whether rereading succeeds or fails. Any
+        # reread exception still propagates after this cleanup.
+        _needs_for_reread = {}
 
     return pages_to_reread
 
