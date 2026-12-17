@@ -165,7 +165,8 @@ Minimal example (root ``BUILD``)
     accepted as a deprecated form without a warning for now.
 
   The referenced Needs can then be used by this project's documentation and
-  its ``needs_json`` output.
+  its ``needs_json`` output. ``docs_bundle(external_needs = ...)`` takes the
+  same values.
 
   The same Need from two entries, or from an entry and a bundle in
   ``bundles``, fails the build as a duplicate ID. So:
@@ -245,7 +246,7 @@ site).
        visibility = ["//visibility:public"],
    )
 
-Signature: ``docs_bundle(name, source_dir = None, srcs = [], data = [], entry_doc = "index", bundles = [], code_targets = [], primary_need_id = None, root_docs = None, visibility = None)``.
+Signature: ``docs_bundle(name, source_dir = None, srcs = [], data = [], entry_doc = "index", bundles = [], code_targets = [], primary_need_id = None, root_docs = None, visibility = None, external_needs = [])``.
 
 - ``source_dir`` (string, optional)
   Directory holding the bundle's own doc sources. It is globbed the same way as
@@ -303,11 +304,9 @@ Signature: ``docs_bundle(name, source_dir = None, srcs = [], data = [], entry_do
 
 - ``needs_local`` (internal target)
   A source-bearing bundle creates ``<name>.__internal__.needs_local`` with the
-  ``needs.json`` file for Needs declared by its own sources. The standalone
-  build is intentionally self-contained in this version: references to Needs
-  defined outside the bundle remain unresolved and fail strict builds.
-  Cross-bundle imports and merged exports are planned for a later change.
-  Data-only bundles do not create a Needs target.
+  ``needs.json`` file for Needs declared by its own sources. Links to Needs
+  outside the bundle resolve only through ``external_needs``; other links fail
+  strict builds. Data-only bundles do not create a Needs target.
 
 .. note::
 
@@ -345,6 +344,18 @@ Signature: ``docs_bundle(name, source_dir = None, srcs = [], data = [], entry_do
 
   The root project's ``project_url`` is resolved for the declaring bundle by
   appending its workspace-relative Bazel package path.
+
+- ``external_needs`` (list of bazel labels, optional)
+  Needs that this bundle's pages can link to, but that other targets own;
+  the same values as :ref:`docs(external_needs) <external_needs_attribute>`.
+  Only the bundle's own Needs export (``needs_local``) loads them. They are
+  not part of that export, and their pages are not mounted. A project that
+  mounts the bundle does not get them: it must mount them too, or name them
+  in its own ``external_needs``.
+
+  Do not name the project that mounts the bundle: its published Needs already
+  contain the bundle's own Needs, so the build fails on duplicate IDs. See
+  :ref:`howto_bundle_external_needs`.
 
 .. _bundle_asset_entries:
 

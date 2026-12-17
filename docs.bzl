@@ -18,7 +18,7 @@ reusable bundle and how nested bundles are composed. Source-bearing bundles
 also create a ``<name>.__internal__.needs_local`` export containing Needs from
 their own sources. The root bundle created by ``docs()`` has none: the
 project's Needs are exported as a whole by ``needs_json``.
-``docs()`` accepts ``external_needs``: Needs of other targets that its pages
+Both macros accept ``external_needs``: Needs of other targets that their pages
 can link to. A ``docs()`` label there gives the Needs of that project as it is
 published. A ``docs_bundle`` label gives the Needs of that bundle's own
 pages. A bundle can associate itself with a
@@ -506,7 +506,8 @@ def _declare_bundle_local_needs(
         sourcelinks_json,
         mounts_manifest,
         data = [],
-        visibility = None):
+        visibility = None,
+        resolved_external_needs_labels = []):
     """Create the own Needs export of a ``docs_bundle``.
 
     The export uses Sphinx's configuration-free mode with structured baseline
@@ -514,8 +515,9 @@ def _declare_bundle_local_needs(
 
     The action reads the own-only view of the bundle, not the full bundle.
     So this inventory holds only the Needs from the bundle's own pages; each
-    child bundle has its own export. Links to Needs outside the bundle do
-    not resolve here, and fail the build.
+    child bundle has its own export. The export also loads the resolved
+    ``external_needs`` inventories, so links in the bundle's pages to those
+    Needs resolve. These Needs are not part of the export.
     """
     if not source_dir_globbed and not srcs:
         return
@@ -535,6 +537,7 @@ def _declare_bundle_local_needs(
         sphinx_build_deps = sphinx_build_deps,
         sphinx_build_data = data,
         master_doc = entry_doc,
+        external_needs = resolved_external_needs_labels,
         score_bundle_needs_export = "1",
         score_sourcelinks_json = sourcelinks_json,
         score_source_code_linker_plain_links = "1",
@@ -570,6 +573,7 @@ def docs_bundle(
         primary_need_id = None,
         root_docs = None,
         visibility = None,
+        external_needs = [],
         **kwargs):
     """Declare a reusable documentation bundle.
 
@@ -580,6 +584,11 @@ def docs_bundle(
     documentation project's structured configuration, including
     ``required_in_id``, without making it depend on the root bundle's composed
     documentation sources.
+
+    ``external_needs`` takes the same values as in ``docs()``: the pages of
+    this bundle can link to these Needs. Only the bundle's own Needs export
+    loads them; they are not part of that export, and the bundle does not
+    mount their pages.
     """
     bundle = _declare_docs_bundle(
         name = name,
@@ -607,6 +616,7 @@ def docs_bundle(
         mounts_manifest = bundle.local_manifest,
         data = data,
         visibility = visibility,
+        resolved_external_needs_labels = _resolve_external_needs_labels(external_needs),
     )
 
 def _missing_requirements(deps):

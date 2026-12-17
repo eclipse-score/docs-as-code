@@ -91,6 +91,33 @@ For nested composition, generated bundle data, bundles published by
 another Bazel module, and assets (pictures, code, generated HTML), see
 :doc:`examples`.
 
+.. _howto_bundle_external_needs:
+
+Link to Needs outside the bundle
+--------------------------------
+
+A bundle's own Needs export is built from the bundle alone. A link to a Need
+of another bundle or project fails there. Name the owner in
+``external_needs``:
+
+.. code-block:: starlark
+
+   docs_bundle(
+       name = "docs",
+       source_dir = ".",
+       external_needs = [
+           "//docs/requirements/stakeholder:docs",
+           "@score_process_description//:docs",
+       ],
+       visibility = ["//visibility:public"],
+   )
+
+Do not name the project that mounts the bundle: its published Needs already
+contain the bundle's own Needs, so the build fails on duplicate IDs. If
+mounted bundles link to Needs of their host, move those Needs into a bundle
+of their own. The host mounts it next to the others, and the other bundles
+name it in ``external_needs``.
+
 Refresh the generated project configuration
 -------------------------------------------
 
