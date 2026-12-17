@@ -369,6 +369,26 @@ def test_reports_are_linked_by_role_or_external_url() -> None:
     )
 
 
+@add_test_properties(**_PROPS, derivation_technique="equivalence-classes")
+def test_multiple_modules_render_on_separate_lines() -> None:
+    """Multiple modules appear on separate lines in the same table cell."""
+    row = overview.FeatureRow(title="Feature A")
+    row.modules["mod__b"] = ("Module B", "valid", None)
+    row.modules["mod__a"] = ("Module A", "preview", None)
+
+    cells = overview._text_cells(row, "Feature A")  # type: ignore[reportPrivateUsage]
+
+    assert cells[1] == ("Module A (preview)\n\nModule B (valid)")
+
+    rendered = overview._cell_lines(cells[1], first=False)  # type: ignore[reportPrivateUsage]
+
+    assert rendered == [
+        "     - Module A (preview)",
+        "",
+        "       Module B (valid)",
+    ]
+
+
 @add_test_properties(**_PROPS, derivation_technique="explorative-testing")
 def test_rendered_table_has_one_cell_per_header(
     platform: dict[str, FakeNeed],
