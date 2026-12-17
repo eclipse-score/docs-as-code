@@ -16,6 +16,25 @@ from dataclasses import dataclass
 
 from sphinx_needs.need_item import NeedItem
 
+from src.helper_lib.verification_metrics import title_slug
+
+ARCHITECTURE_TYPES = ("comp_arc_sta", "comp_arc_dyn")
+
+
+def workproduct_filter(owner_id: str, owner_title: str, workproduct_id: str) -> str:
+    """Sphinx-Needs filter for the documents that realize a work product.
+
+    A document's ``belongs_to`` link decides which Component or Feature it
+    belongs to. Only a document without that link is matched by the title of the
+    owner in its ID.
+    """
+    return (
+        f'type == "document"'
+        f' and "{workproduct_id}" in [r.split("[")[0] for r in realizes]'
+        f' and ("{owner_id}" in [b.split("[")[0] for b in belongs_to]'
+        f' or (not belongs_to and "{title_slug(owner_title)}" in id.replace("_", "").lower()))'
+    )
+
 
 @dataclass
 class ReportComponent:
@@ -24,6 +43,18 @@ class ReportComponent:
     need: NeedItem
     requirements: list[NeedItem]
     architecture: list[NeedItem]
+
+    @property
+    def architecture_filter(self) -> str:
+        """Sphinx-Needs filter for the rows of the architecture table.
+
+        ``architecture`` holds the same elements, except that the template reads
+        it before ``needextend`` is applied. The filter runs afterwards.
+        """
+        return (
+            f"type in {list(ARCHITECTURE_TYPES)}"
+            f' and "{self.need["id"]}" in [b.split("[")[0] for b in belongs_to]'
+        )
 
 
 @dataclass
