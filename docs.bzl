@@ -80,6 +80,7 @@ load(
 # Keep the low-level action behind this name so this macro owns the shared
 # Sphinx policy while ``needs_rules.bzl`` owns Bazel's input/output plumbing.
 load("@score_docs_as_code//:bzl/needs_rules.bzl", "sphinx_docs")
+load("@score_docs_as_code//src:requirements.bzl", "DOCS_REQUIREMENTS")
 
 def _sphinx_define(name, value):
     """Return a Sphinx ``--define`` option when ``value`` is configured."""
@@ -601,7 +602,7 @@ def _missing_requirements(deps):
     def _target_to_packagename(target):
         return str(target).split("/")[-1].split(":")[0]
 
-    all_packages = [_target_to_packagename(pkg) for pkg in all_requirements]
+    all_packages = [_target_to_packagename(pkg) for pkg in DOCS_REQUIREMENTS]
 
     def _find(pkg):
         for dep in deps:
@@ -615,9 +616,9 @@ def _missing_requirements(deps):
             found.append(pkg)
         else:
             missing.append(pkg)
-    if len(missing) == len(all_requirements):
+    if len(missing) == len(DOCS_REQUIREMENTS):
         #print("All docs-as-code dependencies are missing, adding all of them.")
-        return all_requirements
+        return DOCS_REQUIREMENTS
     if len(missing) == 0:
         #print("All docs-as-code dependencies are already included, no need to add any.")
         return []
@@ -942,7 +943,9 @@ def docs(
         venv_name = ".venv_docs",
         # Tests import score_pytest (e.g. add_test_properties), so the IDE
         # venv needs it for type checking and for running tests from the IDE.
-        deps = deps + [Label("@score_tools//score_pytest:attribute_plugin")],
+        # Why all_requirements: CI and developers run pytest and basedpyright
+        # from this venv, but the docs targets do not get these packages.
+        deps = deps + [req for req in all_requirements if req not in deps] + [Label("@score_tools//score_pytest:attribute_plugin")],
         data = data,
         package_collisions = "warning",
     )

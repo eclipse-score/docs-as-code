@@ -11,7 +11,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 load("@aspect_rules_py//py:defs.bzl", "py_library")
-load("@docs_as_code_hub_env//:requirements.bzl", "all_requirements")
+load("//src:requirements.bzl", "DOCS_REQUIREMENTS")
 
 filegroup(
     name = "all_sources",
@@ -23,7 +23,7 @@ py_library(
     name = "score_sphinx_bundle",
     srcs = [":all_sources"],
     visibility = ["//visibility:public"],
-    deps = all_requirements + [
+    deps = DOCS_REQUIREMENTS + [
         "@score_docs_as_code//src/extensions:broken_link_fix",
         "@score_docs_as_code//src/extensions:score_coverage",
         "@score_docs_as_code//src/extensions:score_plantuml",

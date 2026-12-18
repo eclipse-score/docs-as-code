@@ -13,6 +13,7 @@
 load("@aspect_rules_py//py:defs.bzl", "py_library")
 load("@docs_as_code_hub_env//:requirements.bzl", "all_requirements")
 load("@score_tools//score_pytest:pytest.bzl", "score_pytest")
+load("//src:requirements.bzl", "DOCS_REQUIREMENTS")
 
 filegroup(
     name = "all_sources",
@@ -27,7 +28,7 @@ py_library(
     visibility = ["//visibility:public"],
     deps = [
         "@rules_python//python/runfiles",
-    ] + all_requirements,
+    ] + DOCS_REQUIREMENTS,
 )
 
 score_pytest(

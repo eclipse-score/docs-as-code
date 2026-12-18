@@ -12,8 +12,8 @@
 # *******************************************************************************
 
 load("@aspect_rules_py//py:defs.bzl", "py_library")
-load("@docs_as_code_hub_env//:requirements.bzl", "all_requirements")
 load("@score_tools//score_pytest:pytest.bzl", "score_pytest")
+load("//src:requirements.bzl", "DOCS_REQUIREMENTS")
 
 py_library(
     name = "score_plantuml",
@@ -38,7 +38,7 @@ py_library(
     srcs = ["score_coverage.py"],
     imports = ["."],
     visibility = ["//visibility:public"],
-    deps = all_requirements + ["@score_docs_as_code//src/helper_lib"],
+    deps = DOCS_REQUIREMENTS + ["@score_docs_as_code//src/helper_lib"],
 )
 
 score_pytest(

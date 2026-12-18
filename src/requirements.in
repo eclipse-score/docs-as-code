@@ -2,6 +2,7 @@
 # Regenerate BOTH lockfiles whenever this file or a pinned dependency changes:
 #   bazel run //src:requirements.update
 #   bazel run --@rules_python//python/config_settings:python_version=3.14 //src:requirements_py314.update
+# Add each new package that a docs build uses to DOCS_PACKAGES in src/requirements.bzl.
 
 # Hint: Sphinx 9.2.0 dropped support for Python 3.12
 Sphinx

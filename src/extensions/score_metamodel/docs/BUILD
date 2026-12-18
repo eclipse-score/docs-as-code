@@ -12,8 +12,8 @@
 # *******************************************************************************
 
 load("@aspect_rules_py//py:defs.bzl", "py_binary")
-load("@docs_as_code_hub_env//:requirements.bzl", "all_requirements")
 load("//:docs.bzl", "docs_bundle")
+load("//src:requirements.bzl", "DOCS_REQUIREMENTS")
 
 genrule(
     name = "generate_metamodel_rst",
@@ -37,7 +37,7 @@ py_binary(
     srcs = ["generate_metamodel_rst.py"],
     main = "generate_metamodel_rst.py",
     visibility = ["//visibility:public"],  # public to be reuseable for other metamodels
-    deps = all_requirements,
+    deps = DOCS_REQUIREMENTS,
 )
 
 docs_bundle(
