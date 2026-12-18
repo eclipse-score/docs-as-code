@@ -21,6 +21,7 @@ from sphinx.environment import BuildEnvironment
 from sphinx_needs.config import NeedsSphinxConfig
 from sphinx_needs.data import NeedsMutable, SphinxNeedsData
 from sphinx_needs.directives import need as need_directive
+from sphinx_needs.exceptions import NeedsInvalidFilter
 from sphinx_needs.filter_common import quiet_filters
 from sphinx_needs.need_item import NeedItem
 
@@ -278,7 +279,7 @@ any_req_in_report_version = AnyRequirementInReportVersion()
 _any_req_in_report_version_callable = any_req_in_report_version
 
 
-def _module_report(report_id: str, version: str | None) -> ModuleReport:
+def _module_report(report_id: str, written_version: str | None) -> ModuleReport:
     """Select the content of a module verification report.
 
     The module is the report's ``belongs_to`` target. A ``document`` may also
@@ -288,13 +289,18 @@ def _module_report(report_id: str, version: str | None) -> ModuleReport:
     The components are those the module ``includes``. With a version, only
     requirements in its scope are listed and a component without any is left
     out. Architecture elements have no version scope.
+
+    The version is the report's ``applies_to_module_version``. The collected
+    report Need has every ``needextend`` applied, so its value counts. Only
+    while the report Need is not collected yet, e.g. in the first read of its
+    page, the template's ``written_version`` (the value as written in the Need)
+    is used. Without a version the report is not limited to one.
     """
-    # The template passes the version as written in the report's own Need. Only the
-    # collected Need knows a version that ``needextend`` adds.
     report = _find_need(_get_available_needs(), report_id)
-    if not version and report is not None:
-        version = report.get("applies_to_module_version")
-    version = version or None
+    if report is not None:
+        version = report.get("applies_to_module_version") or None
+    else:
+        version = written_version or None
     module_ids = [
         need["id"]
         for need in _linked_needs_callable(report_id, "belongs_to")
@@ -730,15 +736,21 @@ def _extended_needs(app: Sphinx, needs_data: SphinxNeedsData) -> dict[str, NeedI
         need_id: need.copy() for need_id, need in needs_data.get_needs_mutable().items()
     }
     # Problems are reported when Sphinx-Needs extends the originals.
-    with quiet_filters():
-        # Looked up in the module that Sphinx-Needs calls it from, because
-        # ``score_metamodel`` replaces it there with its own version.
-        need_directive.extend_needs_data(  # pyright: ignore[reportPrivateImportUsage]
-            NeedsMutable(needs),
-            needs_data.get_or_create_extends(),
-            NeedsSphinxConfig(app.config),
-            schema=needs_data.get_schema(),
-        )
+    try:
+        with quiet_filters():
+            # Looked up in the module that Sphinx-Needs calls it from, because
+            # ``score_metamodel`` replaces it there with its own version.
+            need_directive.extend_needs_data(  # pyright: ignore[reportPrivateImportUsage]
+                NeedsMutable(needs),
+                needs_data.get_or_create_extends(),
+                NeedsSphinxConfig(app.config),
+                schema=needs_data.get_schema(),
+            )
+    except NeedsInvalidFilter:
+        # A ``:strict:`` needextend whose ID matches no Need. Sphinx-Needs raises
+        # the same error when it extends the originals and stops the build there.
+        # Until then the reports are rendered from partly extended copies.
+        pass
     return needs
 
 

@@ -84,9 +84,9 @@ def needs(monkeypatch: pytest.MonkeyPatch) -> dict[str, FakeNeed]:
     return by_id
 
 
-def _module_report(report_id: str, version: str | None) -> ModuleReport:
+def _module_report(report_id: str, written_version: str | None) -> ModuleReport:
     """Select a report's content like the template does."""
-    return templates._module_report(report_id, version)  # pyright: ignore[reportPrivateUsage]
+    return templates._module_report(report_id, written_version)  # pyright: ignore[reportPrivateUsage]
 
 
 def _selected(report: ModuleReport) -> dict[str, list[str]]:
@@ -117,20 +117,65 @@ def test_module_report_without_version_lists_every_component_once() -> None:
     }
 
 
-@pytest.mark.usefixtures("needs")
 @add_test_properties(
     partially_verifies=[],
     test_type="interface-test",
     derivation_technique="equivalence-classes",
 )
-def test_module_report_with_version_lists_only_requirements_in_scope() -> None:
+def test_module_report_with_version_lists_only_requirements_in_scope(
+    needs: dict[str, FakeNeed],
+) -> None:
     """Architecture elements have no version and therefore always stay listed."""
-    # Given requirements from v1.0 and v2.0, those of ``comp__b`` only from v2.0
-    # When the report applies to v1.0
+    # Given requirements from v1.0 and v2.0, those of ``comp__b`` only from v2.0,
+    # and a report that applies to v1.0
+    needs["mod_vrep__m"]["applies_to_module_version"] = "v1.0"
+
+    # When its content is selected
     report = _module_report("mod_vrep__m", "v1.0")
 
     # Then newer requirements and the component without any other are left out
     assert _selected(report) == {"comp__a": ["comp_req__a_old", "comp_arc_sta__a"]}
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_module_report_takes_version_from_collected_need(
+    needs: dict[str, FakeNeed],
+) -> None:
+    """A version set by ``needextend`` is only in the collected Need.
+
+    The template passes the version as written in the report Need, which does
+    not know about ``needextend``.
+    """
+    # Given a collected report Need whose version a needextend set to v1.0
+    needs["mod_vrep__m"]["applies_to_module_version"] = "v1.0"
+
+    # When the template passes the version as written, i.e. none
+    report = _module_report("mod_vrep__m", "")
+
+    # Then the report is limited to v1.0 like the rest of the report
+    assert report.version == "v1.0"
+    assert _selected(report) == {"comp__a": ["comp_req__a_old", "comp_arc_sta__a"]}
+
+
+@pytest.mark.usefixtures("needs")
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_module_report_uses_written_version_before_need_is_collected() -> None:
+    """In the first read of a page, its report Need is not collected yet."""
+    # Given a report Need that is not in the collection
+    # When the template passes the version written in it
+    report = _module_report("doc__m_verification_report", "v1.0")
+
+    # Then that version limits the report
+    assert report.version == "v1.0"
+    assert list(_selected(report)) == ["comp__a"]
 
 
 @pytest.mark.usefixtures("needs")

@@ -31,7 +31,8 @@ The extension provides:
   template is rendered;
 * the `module_report(id, applies_to_module_version)` helper, which selects the
   module, components, requirements and architecture elements of a module
-  verification report;
+  verification report. The version of the collected report Need, including one
+  set by `needextend`, takes precedence over the passed one;
 * the `id_filter_list`, `workproduct_rows`, `safety_chart_row` and
   `chart_legend` helpers, which render RST fragments shared by several report
   templates;
