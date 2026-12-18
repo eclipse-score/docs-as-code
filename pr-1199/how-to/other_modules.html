@@ -515,11 +515,12 @@ There are multiple ways to do this depending on how you manage third-party/local
 <section id="a-import-the-other-module-s-built-inventory">
 <h3>2a) Import the other module’s built inventory<a class="headerlink" href="#a-import-the-other-module-s-built-inventory" title="Link to this heading">#</a></h3>
 <p>The documentation build is exposed via a Bazel macro that accepts an
-<code class="docutils literal notranslate"><span class="pre">external_needs</span></code> parameter. Prefer another module’s public <code class="docutils literal notranslate"><span class="pre">:docs</span></code> or
-<code class="docutils literal notranslate"><span class="pre">:docs_bundle</span></code> target. <code class="docutils literal notranslate"><span class="pre">docs()</span></code> resolves that label to the target’s locally
-owned Needs inventory. The <code class="docutils literal notranslate"><span class="pre">:needs_json</span></code> label remains accepted as a
-deprecated form without a warning for now. <code class="docutils literal notranslate"><span class="pre">:needs_json_file</span></code> remains a
-supported way to name an inventory file directly. Reserve <code class="docutils literal notranslate"><span class="pre">data</span></code> for
+<code class="docutils literal notranslate"><span class="pre">external_needs</span></code> parameter. Prefer another module’s public <code class="docutils literal notranslate"><span class="pre">:docs</span></code> target:
+it gives all Needs of that module as they are published, including those of
+the bundles that the module mounts. <code class="docutils literal notranslate"><span class="pre">:needs_json_file</span></code> gives the same Needs
+and is still accepted. The <code class="docutils literal notranslate"><span class="pre">:needs_json</span></code> label remains accepted as a
+deprecated form without a warning for now. <code class="docutils literal notranslate"><span class="pre">docs_bundle()</span></code> accepts
+<code class="docutils literal notranslate"><span class="pre">external_needs</span></code> as well; see <a class="reference internal" href="bundles/index.html#howto-bundle-external-needs"><span class="std std-ref">Link to Needs outside the bundle</span></a>. Reserve <code class="docutils literal notranslate"><span class="pre">data</span></code> for
 non-needs runfiles such as custom tool outputs; a Needs inventory in <code class="docutils literal notranslate"><span class="pre">data</span></code>
 fails the build.</p>
 <div class="admonition-migrating-from-data admonition">

@@ -566,10 +566,7 @@ in that child’s <code class="docutils literal notranslate"><span class="pre">d
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>To reference Needs owned by another documentation project, use
-<code class="docutils literal notranslate"><span class="pre">external_needs</span></code> with that project’s public <code class="docutils literal notranslate"><span class="pre">:docs</span></code> target or a
-public <code class="docutils literal notranslate"><span class="pre">:docs_bundle</span></code> target. The <code class="docutils literal notranslate"><span class="pre">:needs_json</span></code> label remains accepted
-as a deprecated form without a warning for now. <code class="docutils literal notranslate"><span class="pre">:needs_json_file</span></code> is
-also supported for directly naming an inventory file.</p>
+<code class="docutils literal notranslate"><span class="pre">external_needs</span></code>; see below.</p>
 </div>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">bundles</span></code> (list of placement dicts)
@@ -596,14 +593,35 @@ build.</p></li>
 ID of the Sphinx-Needs item that represents the primary subject of this
 documentation project. A project may contain many other Needs; when this
 value is set, bundle-level target metadata is written only to this Need.</p></li>
+</ul>
+<ul id="external-needs-attribute">
 <li><p><code class="docutils literal notranslate"><span class="pre">external_needs</span></code> (list of bazel labels)
-Public <code class="docutils literal notranslate"><span class="pre">:docs</span></code> or <code class="docutils literal notranslate"><span class="pre">:docs_bundle</span></code> targets from other modules or
-repositories. <code class="docutils literal notranslate"><span class="pre">docs()</span></code> maps each label to that target’s locally owned
-Needs inventory, so imported descendants are not treated as part of the
-target’s own inventory. The referenced Needs can then be used by this
-project’s documentation and its <code class="docutils literal notranslate"><span class="pre">needs_json</span></code> output. The <code class="docutils literal notranslate"><span class="pre">:needs_json</span></code>
-label remains accepted as a deprecated form without a warning for now;
-<code class="docutils literal notranslate"><span class="pre">:needs_json_file</span></code> remains supported as a direct inventory-file target.</p></li>
+Needs that this project’s pages can link to, but that other targets own.
+Each entry is one of:</p>
+<ul class="simple">
+<li><p>A public <code class="docutils literal notranslate"><span class="pre">docs()</span></code> target (<code class="docutils literal notranslate"><span class="pre">:docs</span></code>, or its <code class="docutils literal notranslate"><span class="pre">:docs_bundle</span></code>). It gives
+the Needs of the whole project as it is published, including the bundles
+that it mounts. Links to them go to the pages where they are published.</p></li>
+<li><p>A public <code class="docutils literal notranslate"><span class="pre">docs_bundle</span></code> target. It gives the Needs of that bundle’s own
+pages, not those of the bundles mounted below it. A bundle is not
+published by itself, so links to its Needs can not go to the page where
+a project mounts it. Prefer the <code class="docutils literal notranslate"><span class="pre">docs()</span></code> target of the project that
+publishes them.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">:needs_json_file</span></code> of a <code class="docutils literal notranslate"><span class="pre">docs()</span></code> project: the same Needs as its
+<code class="docutils literal notranslate"><span class="pre">:docs</span></code>. Still accepted; prefer <code class="docutils literal notranslate"><span class="pre">:docs</span></code>. <code class="docutils literal notranslate"><span class="pre">:needs_json</span></code> remains
+accepted as a deprecated form without a warning for now.</p></li>
+</ul>
+<p>The referenced Needs can then be used by this project’s documentation and
+its <code class="docutils literal notranslate"><span class="pre">needs_json</span></code> output. <code class="docutils literal notranslate"><span class="pre">docs_bundle(external_needs</span> <span class="pre">=</span> <span class="pre">...)</span></code> takes the
+same values.</p>
+<p>The same Need from two entries, or from an entry and a bundle in
+<code class="docutils literal notranslate"><span class="pre">bundles</span></code>, fails the build as a duplicate ID. So:</p>
+<ul class="simple">
+<li><p>When you mount only some bundles of a project, do not name its <code class="docutils literal notranslate"><span class="pre">:docs</span></code>:
+name the bundles that you need instead.</p></li>
+<li><p>When one project mounts another, name only the outer one.</p></li>
+</ul>
+</li>
 <li><p><code class="docutils literal notranslate"><span class="pre">metamodel</span></code> (bazel label, optional)
 Path to a custom <code class="docutils literal notranslate"><span class="pre">metamodel.yaml</span></code> file.
 When set, the <code class="docutils literal notranslate"><span class="pre">score_metamodel</span></code> extension loads <strong>this file instead of</strong> the default metamodel.
@@ -666,7 +684,7 @@ site).</p>
 <span class="p">)</span>
 </pre></div>
 </div>
-<p>Signature: <code class="docutils literal notranslate"><span class="pre">docs_bundle(name,</span> <span class="pre">source_dir</span> <span class="pre">=</span> <span class="pre">None,</span> <span class="pre">srcs</span> <span class="pre">=</span> <span class="pre">[],</span> <span class="pre">data</span> <span class="pre">=</span> <span class="pre">[],</span> <span class="pre">entry_doc</span> <span class="pre">=</span> <span class="pre">&quot;index&quot;,</span> <span class="pre">bundles</span> <span class="pre">=</span> <span class="pre">[],</span> <span class="pre">code_targets</span> <span class="pre">=</span> <span class="pre">[],</span> <span class="pre">primary_need_id</span> <span class="pre">=</span> <span class="pre">None,</span> <span class="pre">root_docs</span> <span class="pre">=</span> <span class="pre">None,</span> <span class="pre">visibility</span> <span class="pre">=</span> <span class="pre">None)</span></code>.</p>
+<p>Signature: <code class="docutils literal notranslate"><span class="pre">docs_bundle(name,</span> <span class="pre">source_dir</span> <span class="pre">=</span> <span class="pre">None,</span> <span class="pre">srcs</span> <span class="pre">=</span> <span class="pre">[],</span> <span class="pre">data</span> <span class="pre">=</span> <span class="pre">[],</span> <span class="pre">entry_doc</span> <span class="pre">=</span> <span class="pre">&quot;index&quot;,</span> <span class="pre">bundles</span> <span class="pre">=</span> <span class="pre">[],</span> <span class="pre">code_targets</span> <span class="pre">=</span> <span class="pre">[],</span> <span class="pre">primary_need_id</span> <span class="pre">=</span> <span class="pre">None,</span> <span class="pre">root_docs</span> <span class="pre">=</span> <span class="pre">None,</span> <span class="pre">visibility</span> <span class="pre">=</span> <span class="pre">None,</span> <span class="pre">external_needs</span> <span class="pre">=</span> <span class="pre">[])</span></code>.</p>
 <ul>
 <li><p><code class="docutils literal notranslate"><span class="pre">source_dir</span></code> (string, optional)
 Directory holding the bundle’s own doc sources. It is globbed the same way as
@@ -720,11 +738,9 @@ error. See <a class="reference internal" href="../how-to/bundles/index.html#howt
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">needs_local</span></code> (internal target)
 A source-bearing bundle creates <code class="docutils literal notranslate"><span class="pre">&lt;name&gt;.__internal__.needs_local</span></code> with the
-<code class="docutils literal notranslate"><span class="pre">needs.json</span></code> file for Needs declared by its own sources. The standalone
-build is intentionally self-contained in this version: references to Needs
-defined outside the bundle remain unresolved and fail strict builds.
-Cross-bundle imports and merged exports are planned for a later change.
-Data-only bundles do not create a Needs target.</p></li>
+<code class="docutils literal notranslate"><span class="pre">needs.json</span></code> file for Needs declared by its own sources. Links to Needs
+outside the bundle resolve only through <code class="docutils literal notranslate"><span class="pre">external_needs</span></code>; other links fail
+strict builds. Data-only bundles do not create a Needs target.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -766,6 +782,17 @@ This includes the effective <code class="docutils literal notranslate"><span cla
 with root docs cannot override it locally. A <code class="docutils literal notranslate"><span class="pre">conf.py</span></code> is never inherited.</p>
 <p>The root project’s <code class="docutils literal notranslate"><span class="pre">project_url</span></code> is resolved for the declaring bundle by
 appending its workspace-relative Bazel package path.</p>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">external_needs</span></code> (list of bazel labels, optional)
+Needs that this bundle’s pages can link to, but that other targets own;
+the same values as <a class="reference internal" href="#external-needs-attribute"><span class="std std-ref">docs(external_needs)</span></a>.
+Only the bundle’s own Needs export (<code class="docutils literal notranslate"><span class="pre">needs_local</span></code>) loads them. They are
+not part of that export, and their pages are not mounted. A project that
+mounts the bundle does not get them: it must mount them too, or name them
+in its own <code class="docutils literal notranslate"><span class="pre">external_needs</span></code>.</p>
+<p>Do not name the project that mounts the bundle: its published Needs already
+contain the bundle’s own Needs, so the build fails on duplicate IDs. See
+<a class="reference internal" href="../how-to/bundles/index.html#howto-bundle-external-needs"><span class="std std-ref">Link to Needs outside the bundle</span></a>.</p>
 </li>
 </ul>
 </section>

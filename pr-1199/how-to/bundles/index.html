@@ -551,6 +551,28 @@ defaults to <code class="docutils literal notranslate"><span class="pre">index</
 another Bazel module, and assets (pictures, code, generated HTML), see
 <a class="reference internal" href="examples.html"><span class="doc">Bundle examples</span></a>.</p>
 </section>
+<section id="link-to-needs-outside-the-bundle">
+<span id="howto-bundle-external-needs"></span><h2>Link to Needs outside the bundle<a class="headerlink" href="#link-to-needs-outside-the-bundle" title="Link to this heading">#</a></h2>
+<p>A bundle’s own Needs export is built from the bundle alone. A link to a Need
+of another bundle or project fails there. Name the owner in
+<code class="docutils literal notranslate"><span class="pre">external_needs</span></code>:</p>
+<div class="highlight-starlark notranslate"><div class="highlight"><pre><span></span><span class="n">docs_bundle</span><span class="p">(</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"docs"</span><span class="p">,</span>
+    <span class="n">source_dir</span> <span class="o">=</span> <span class="s2">"."</span><span class="p">,</span>
+    <span class="n">external_needs</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="s2">"//docs/requirements/stakeholder:docs"</span><span class="p">,</span>
+        <span class="s2">"@score_process_description//:docs"</span><span class="p">,</span>
+    <span class="p">],</span>
+    <span class="n">visibility</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"//visibility:public"</span><span class="p">],</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>Do not name the project that mounts the bundle: its published Needs already
+contain the bundle’s own Needs, so the build fails on duplicate IDs. If
+mounted bundles link to Needs of their host, move those Needs into a bundle
+of their own. The host mounts it next to the others, and the other bundles
+name it in <code class="docutils literal notranslate"><span class="pre">external_needs</span></code>.</p>
+</section>
 <section id="refresh-the-generated-project-configuration">
 <h2>Refresh the generated project configuration<a class="headerlink" href="#refresh-the-generated-project-configuration" title="Link to this heading">#</a></h2>
 <p>After changing <code class="docutils literal notranslate"><span class="pre">bundles</span></code>, run either command once:</p>
@@ -627,6 +649,7 @@ assets, and the declaration for a bundle exported by another Bazel module.</p>
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#declare-a-bundle">Declare a bundle</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mount-a-bundle-in-a-project">Mount a bundle in a project</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#link-to-needs-outside-the-bundle">Link to Needs outside the bundle</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#refresh-the-generated-project-configuration">Refresh the generated project configuration</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#further-examples">Further Examples</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#further-reading">Further reading</a></li>
