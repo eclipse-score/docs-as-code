@@ -2772,9 +2772,9 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_mounts__test_materialize_mounts_omits_default_fields",
+    "name": "test_mounts__test_materialize_mounts_writes_the_same_path_on_each_run",
     "file": "src/extensions/score_sync_toml/test_mounts.py",
-    "line": "53",
+    "line": "54",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -2786,7 +2786,7 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_mounts__test_materialize_mounts_maps_external_runfiles_path_to_bazel_bin",
+    "name": "test_mounts__test_materialize_mounts_omits_default_fields",
     "file": "src/extensions/score_sync_toml/test_mounts.py",
     "line": "71",
     "result": "passed",
@@ -2800,9 +2800,23 @@
     "FullyVerifies": null
   },
   {
+    "name": "test_mounts__test_materialize_mounts_maps_external_runfiles_path_to_bazel_bin",
+    "file": "src/extensions/score_sync_toml/test_mounts.py",
+    "line": "90",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": "interface-test",
+    "DerivationTechnique": "explorative-testing",
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
     "name": "test_mounts__test_materialize_mounts_preserves_explicit_source_files",
     "file": "src/extensions/score_sync_toml/test_mounts.py",
-    "line": "101",
+    "line": "121",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -2816,7 +2830,7 @@
   {
     "name": "test_mounts__test_setup_skips_toml_sync_without_git_worktree",
     "file": "src/extensions/score_sync_toml/test_mounts.py",
-    "line": "134",
+    "line": "155",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3908,7 +3922,7 @@
   {
     "name": "test_needs_templates__test_backlinks_merge_indexed_and_new_outgoing_links",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "75",
+    "line": "76",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3922,7 +3936,7 @@
   {
     "name": "test_needs_templates__test_get_available_needs_works_before_and_after_freeze[False]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "115",
+    "line": "116",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3936,7 +3950,7 @@
   {
     "name": "test_needs_templates__test_get_available_needs_works_before_and_after_freeze[True]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "115",
+    "line": "116",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3950,7 +3964,7 @@
   {
     "name": "test_needs_templates__test_parse_version_pads_missing_patch",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "136",
+    "line": "137",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3964,7 +3978,7 @@
   {
     "name": "test_needs_templates__test_req_in_report_version_unscoped_report_version_always_true",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "148",
+    "line": "149",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3978,7 +3992,7 @@
   {
     "name": "test_needs_templates__test_req_in_report_version_direct_valid_from_boundary",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "161",
+    "line": "162",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3992,7 +4006,7 @@
   {
     "name": "test_needs_templates__test_req_in_report_version_malformed_valid_from_is_excluded",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "176",
+    "line": "177",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4006,7 +4020,7 @@
   {
     "name": "test_needs_templates__test_req_in_report_version_missing_valid_from_without_derived_from_is_excluded",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "189",
+    "line": "190",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4020,7 +4034,7 @@
   {
     "name": "test_needs_templates__test_req_in_report_version_comp_req_inherits_via_derived_from",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "206",
+    "line": "207",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4034,7 +4048,7 @@
   {
     "name": "test_needs_templates__test_any_req_in_report_version_unscoped_true_even_for_empty_list",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "226",
+    "line": "227",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4048,7 +4062,7 @@
   {
     "name": "test_needs_templates__test_any_req_in_report_version_scoped_empty_list_is_excluded",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "236",
+    "line": "237",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4062,7 +4076,7 @@
   {
     "name": "test_needs_templates__test_any_req_in_report_version_true_if_at_least_one_requirement_matches",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "246",
+    "line": "247",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4076,7 +4090,7 @@
   {
     "name": "test_needs_templates__test_any_req_in_report_version_false_if_no_requirement_matches",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "261",
+    "line": "262",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4090,7 +4104,7 @@
   {
     "name": "test_needs_templates__test_safety_chart_row_qm_counts_inspected_as_valid",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "276",
+    "line": "277",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4104,7 +4118,7 @@
   {
     "name": "test_needs_templates__test_safety_chart_row_empty_class_renders_one_slim_placeholder",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "299",
+    "line": "300",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4118,7 +4132,7 @@
   {
     "name": "test_needs_templates__test_safety_chart_row_reference_bar_only_on_request",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "314",
+    "line": "315",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4132,7 +4146,7 @@
   {
     "name": "test_needs_templates__test_chart_legend_is_one_raw_line_with_reference_on_request",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "339",
+    "line": "340",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4146,7 +4160,7 @@
   {
     "name": "test_needs_templates__test_chart_legend_explains_every_colour_without_a_tooltip",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "359",
+    "line": "360",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4160,7 +4174,21 @@
   {
     "name": "test_needs_templates__test_safety_chart_row_indent_nests_every_line",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "379",
+    "line": "380",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": "interface-test",
+    "DerivationTechnique": "explorative-testing",
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
+    "name": "test_needs_templates__test_render_context_helpers_hash_the_same_in_every_build",
+    "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
+    "line": "397",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4174,7 +4202,7 @@
   {
     "name": "test_needs_templates__test_id_filter_list_renders_quoted_literal",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "396",
+    "line": "427",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4188,7 +4216,7 @@
   {
     "name": "test_needs_templates__test_workproduct_rows_filter_by_owner_then_slug",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "409",
+    "line": "440",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4202,7 +4230,7 @@
   {
     "name": "test_needs_templates__test_workproduct_rows_filter_prefers_belongs_to_over_id",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "434",
+    "line": "465",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4216,7 +4244,7 @@
   {
     "name": "test_needs_templates__test_tool_qualification_matrix_groups_shared_requirements",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "465",
+    "line": "496",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4230,7 +4258,7 @@
   {
     "name": "test_needs_templates__test_platform_report_gap_table_is_report_version_scoped",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "636",
+    "line": "667",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4244,7 +4272,7 @@
   {
     "name": "test_needs_templates__test_tool_qualification_report_without_detection_assessment_is_open",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "813",
+    "line": "844",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4258,7 +4286,7 @@
   {
     "name": "test_needs_templates__test_tool_qualification_report_keeps_unassessed_requirements_open",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "851",
+    "line": "882",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
