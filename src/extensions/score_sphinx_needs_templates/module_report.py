@@ -28,11 +28,14 @@ def workproduct_filter(owner_id: str, owner_title: str, workproduct_id: str) -> 
     belongs to. Only a document without that link is matched by the title of the
     owner in its ID.
     """
+    realizes_workproduct = f'"{workproduct_id}" in [r.split("[")[0] for r in realizes]'
+    linked_to_owner = f'"{owner_id}" in [b.split("[")[0] for b in belongs_to]'
+    named_after_owner = (
+        f'not belongs_to and "{title_slug(owner_title)}" in id.replace("_", "").lower()'
+    )
     return (
-        f'type == "document"'
-        f' and "{workproduct_id}" in [r.split("[")[0] for r in realizes]'
-        f' and ("{owner_id}" in [b.split("[")[0] for b in belongs_to]'
-        f' or (not belongs_to and "{title_slug(owner_title)}" in id.replace("_", "").lower()))'
+        f'type == "document" and {realizes_workproduct}'
+        f" and ({linked_to_owner} or ({named_after_owner}))"
     )
 
 
@@ -52,8 +55,7 @@ class ReportComponent:
         it before ``needextend`` is applied. The filter runs afterwards.
         """
         return (
-            f"type in {list(ARCHITECTURE_TYPES)}"
-            f' and "{self.need["id"]}" in [b.split("[")[0] for b in belongs_to]'
+            f'type in {list(ARCHITECTURE_TYPES)} and "{self.need["id"]}" in belongs_to'
         )
 
 
