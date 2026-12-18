@@ -38,6 +38,14 @@ def return_html_theme_options(app: Sphinx) -> dict[str, Any]:
             "image_light": logo_path,
             "image_dark": dark_logo_path,
             "alt_text": "Eclipse S-CORE documentation - Home",
+            "text": " | ".join(
+                value
+                for value in (
+                    app.config.score_doc_name,
+                    app.config.score_doc_ref,
+                )
+                if value
+            ),
         },
     }
 

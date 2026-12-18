@@ -36,7 +36,10 @@ SCENARIOS_ROOT = TEST_ROOT / "scenarios"
 # the same repository identity locally makes generated GitHub links (such as
 # "Edit on GitHub") and the Sphinx theme configuration match CI.
 GITHUB_REPOSITORY = "eclipse-score/docs-as-code"
-GITHUB_ENV = {"GITHUB_REPOSITORY": GITHUB_REPOSITORY}
+GITHUB_ENV = {
+    "GITHUB_REPOSITORY": GITHUB_REPOSITORY,
+    "SCORE_DOC_REF": "main",
+}
 # Edit links of a build run with ``GITHUB_ENV``; docs_cli pins the branch to main.
 GITHUB_EDIT_URL = f"https://github.com/{GITHUB_REPOSITORY}/edit/main"
 
