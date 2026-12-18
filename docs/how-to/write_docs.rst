@@ -89,6 +89,20 @@ The feature part is validated by checking that at least one of the following is 
 * The feature part contains the name of the Bazel module that declares the document's ``docs_bundle``, without its first prefix.
   The IDs of a bundle from ``score_baselibs`` may contain ``baselibs`` in any documentation build that mounts it.
 
+For a document of a ``docs_bundle``, the directory path is
+the bundle's Bazel package followed by the document's directory within the bundle,
+for example ``docs/features/memory/requirements``.
+This path does not depend on where a documentation build mounts the bundle.
+
+.. note::
+
+   For backward compatibility, the check also accepts two legacy paths
+   that the process requirements do not cover:
+   the document's directory in the documentation build, which depends on where the bundle is mounted,
+   and the name of a top-level document.
+   They will be removed in a future major release
+   (`#1166 <https://github.com/eclipse-score/docs-as-code/issues/1166>`__).
+
 **Examples** — given a requirement in ``internals/safety/fmea/requirements.rst``:
 
 .. list-table::
