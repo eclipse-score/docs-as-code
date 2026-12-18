@@ -26,10 +26,8 @@ from src.extensions.score_mounts import get_document_bundle
 from src.helper_lib import base_need_id, config_setdefault
 from src.helper_lib.verification_metrics import parse_version
 
-from . import report_charts, verification_overview
+from . import module_report, report_charts, verification_overview
 from .module_report import ModuleReport, ReportComponent
-
-_ARCHITECTURE_TYPES = ("comp_arc_sta", "comp_arc_dyn")
 
 _application: Sphinx | None = None
 _build_environment: BuildEnvironment | None = None
@@ -324,7 +322,7 @@ def _module_report(report_id: str, version: str | None) -> ModuleReport:
             ReportComponent(
                 component,
                 [n for n in requirements if req_in_report_version(n, version)],
-                [n for n in elements if n["type"] in _ARCHITECTURE_TYPES],
+                [n for n in elements if n["type"] in module_report.ARCHITECTURE_TYPES],
             )
         )
     return ModuleReport(module_id, version, components)
@@ -483,23 +481,16 @@ class _WorkproductRows:
     status. Both document cells are needtables over the same filter, differing
     only in ``:columns:``, so a missing document renders as an empty cell.
 
-    A document's ``belongs_to`` link decides which owner it belongs to. Only a
-    document without that link is matched by ``slug_norm`` in its ID. Links
-    with a condition such as ``[version==1]`` match like plain ones; the same
-    rule in Python is ``verification_metrics.workproduct_document_matches``.
+    ``module_report.workproduct_filter`` selects the documents; the same rule
+    in Python is ``verification_metrics.workproduct_document_matches``.
     """
 
     def __call__(
-        self, owner_id: str, slug_norm: str, workproducts: list[list[str]]
+        self, owner_id: str, owner_title: str, workproducts: list[list[str]]
     ) -> str:
         rows: list[str] = []
         for wp_id, kind in workproducts:
-            doc_filter = (
-                f'type == "document"'
-                f' and "{wp_id}" in [r.split("[")[0] for r in realizes]'
-                f' and ("{owner_id}" in [b.split("[")[0] for b in belongs_to]'
-                f' or (not belongs_to and "{slug_norm}" in id.replace("_", "").lower()))'
-            )
+            doc_filter = module_report.workproduct_filter(owner_id, owner_title, wp_id)
             rows.append(
                 "\n".join(
                     [

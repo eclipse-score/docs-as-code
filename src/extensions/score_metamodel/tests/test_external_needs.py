@@ -184,7 +184,7 @@ def test_unpublished_bundle_export_gets_the_reserved_host(
 ) -> None:
     """A bundle's own Needs export without a project URL gets a reserved host."""
     json_file = _write_inventory(
-        tmp_path / "docs.__internal__.needs_local" / "needs.json",
+        tmp_path / "feature.__internal__.needs_local" / "needs.json",
         project_url=None,
         need_ids=["REQ-A"],
     )

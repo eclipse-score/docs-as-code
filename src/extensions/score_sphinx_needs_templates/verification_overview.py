@@ -350,12 +350,11 @@ def _add_component(
     )
     row.lines.add(summary.get("lines", {}))
     row.branches.add(summary.get("branches", {}))
-    # Same slug as module_verification_report.need for documents without owner.
-    slug = str(component["title"]).replace("_", "").replace(" ", "").lower()
+    component_title = str(component["title"])
     row.workproducts_expected += len(workproducts)
     row.workproducts_found += sum(
         any(
-            workproduct_document_matches(doc, wp, component_id, slug)
+            workproduct_document_matches(doc, wp, component_id, component_title)
             for doc in index.documents
         )
         for wp in workproducts
