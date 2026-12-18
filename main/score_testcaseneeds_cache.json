@@ -9450,6 +9450,20 @@
     "FullyVerifies": null
   },
   {
+    "name": "test_external_needs_inputs__test_docs_bundle_resolves_needs_of_a_producer_and_its_bundle",
+    "file": "src/tests/end_to_end/test_external_needs_inputs.py",
+    "line": "51",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": null,
+    "DerivationTechnique": null,
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
     "name": "test_nested_bundles__test_nested_needs_are_exported_once_below_the_parent_mount",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
     "line": "199",
@@ -9562,21 +9576,7 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_nested_bundles__test_own_only_manifests_skip_assets_of_child_bundles[parent.__internal__.local_manifest]",
-    "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "310",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": null,
-    "DerivationTechnique": null,
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
-    "name": "test_nested_bundles__test_own_only_manifests_skip_assets_of_child_bundles[docs_bundle.__internal__.local_manifest]",
+    "name": "test_nested_bundles__test_own_only_manifest_skips_assets_of_child_bundles",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
     "line": "310",
     "result": "passed",
@@ -9592,7 +9592,7 @@
   {
     "name": "test_nested_bundles__test_needs_builds_read_the_assets_they_own[needs_json-True]",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "327",
+    "line": "324",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9606,7 +9606,7 @@
   {
     "name": "test_nested_bundles__test_needs_builds_read_the_assets_they_own[child.__internal__.needs_local_builder-True]",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "327",
+    "line": "324",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9620,7 +9620,7 @@
   {
     "name": "test_nested_bundles__test_needs_builds_read_the_assets_they_own[parent.__internal__.needs_local_builder-False]",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "327",
+    "line": "324",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9634,7 +9634,7 @@
   {
     "name": "test_nested_bundles__test_generated_assets_are_in_the_runfiles[docs]",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "353",
+    "line": "350",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9648,7 +9648,7 @@
   {
     "name": "test_nested_bundles__test_generated_assets_are_in_the_runfiles[live_preview]",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "353",
+    "line": "350",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9716,20 +9716,6 @@
     "FullyVerifies": null
   },
   {
-    "name": "test_scenario_expected_outputs__test_scenario_expected_output[reference_integration[root_needs_local]]",
-    "file": "src/tests/end_to_end/test_scenario_expected_outputs.py",
-    "line": "51",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": null,
-    "DerivationTechnique": null,
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
     "name": "test_scenario_expected_outputs__test_scenario_expected_output[reference_integration/modern_module[needs_json]]",
     "file": "src/tests/end_to_end/test_scenario_expected_outputs.py",
     "line": "51",
@@ -9774,35 +9760,7 @@
   {
     "name": "test_subdirectory_bundle__test_docs_targets_build_with_a_bundle_in_a_subdirectory",
     "file": "src/tests/end_to_end/test_subdirectory_bundle.py",
-    "line": "95",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": null,
-    "DerivationTechnique": null,
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
-    "name": "test_subdirectory_bundle__test_parent_needs_export_reads_no_file_of_the_mounted_child[docs.__internal__.needs_local_builder-False]",
-    "file": "src/tests/end_to_end/test_subdirectory_bundle.py",
-    "line": "123",
-    "result": "passed",
-    "repo_name": "score_docs_as_code",
-    "hash": "",
-    "url": "",
-    "TestType": null,
-    "DerivationTechnique": null,
-    "result_text": "",
-    "PartiallyVerifies": null,
-    "FullyVerifies": null
-  },
-  {
-    "name": "test_subdirectory_bundle__test_parent_needs_export_reads_no_file_of_the_mounted_child[needs_json-True]",
-    "file": "src/tests/end_to_end/test_subdirectory_bundle.py",
-    "line": "123",
+    "line": "93",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9816,7 +9774,7 @@
   {
     "name": "test_subdirectory_bundle__test_producer_exports_its_own_and_embedded_needs",
     "file": "src/tests/end_to_end/test_subdirectory_bundle.py",
-    "line": "154",
+    "line": "121",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9830,7 +9788,7 @@
   {
     "name": "test_subdirectory_bundle__test_consumer_exports_the_mounted_producer_needs_below_its_mount",
     "file": "src/tests/end_to_end/test_subdirectory_bundle.py",
-    "line": "166",
+    "line": "133",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9844,7 +9802,7 @@
   {
     "name": "test_subdirectory_bundle__test_consumer_resolves_links_of_mounted_needs",
     "file": "src/tests/end_to_end/test_subdirectory_bundle.py",
-    "line": "180",
+    "line": "147",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10194,7 +10152,35 @@
   {
     "name": "test_external_needs_inputs__test_public_docs_bundle_and_needs_json_file_inputs_resolve_needs",
     "file": "src/tests/end_to_end/test_external_needs_inputs.py",
-    "line": "20",
+    "line": "23",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": null,
+    "DerivationTechnique": null,
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
+    "name": "test_external_needs_inputs__test_docs_label_gives_the_needs_of_bundles_that_the_project_mounts",
+    "file": "src/tests/end_to_end/test_external_needs_inputs.py",
+    "line": "34",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": null,
+    "DerivationTechnique": null,
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
+    "name": "test_external_needs_inputs__test_docs_bundle_without_external_needs_has_unresolved_links",
+    "file": "src/tests/end_to_end/test_external_needs_inputs.py",
+    "line": "72",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10558,7 +10544,7 @@
   {
     "name": "test_nested_bundles__test_docs_check_passes_with_assets_in_a_mounted_page",
     "file": "src/tests/end_to_end/test_nested_bundles.py",
-    "line": "382",
+    "line": "379",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10698,7 +10684,7 @@
   {
     "name": "test_subdirectory_bundle__test_consumer_can_render_and_run_documentation_checks",
     "file": "src/tests/end_to_end/test_subdirectory_bundle.py",
-    "line": "208",
+    "line": "175",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
