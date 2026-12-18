@@ -45,6 +45,11 @@ def test_unknown_directive_in_template_fails_needs_build(needs_stderr: str):
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_unknown_directive_in_template_fails_html_build():
     """The same problem must fail the interactive HTML build as well."""
     result = run_scenario("run", SCENARIO, ":docs", expect_error=True)

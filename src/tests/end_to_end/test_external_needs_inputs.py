@@ -13,11 +13,17 @@
 """Coverage for public bundle labels and direct Needs inventory inputs."""
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
 
 from src.tests.end_to_end.helpers import run_scenario
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_public_docs_bundle_and_needs_json_file_inputs_resolve_needs():
     """The consumer resolves Needs from docs(), docs_bundle(), and a JSON file."""
     result = run_scenario("run", "external_needs_inputs", ":docs")

@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
 
 from src.tests.end_to_end.helpers import (
     assert_no_compatibility_findings,
@@ -40,6 +41,11 @@ def build_dir() -> Path:
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_project_attributes_replace_a_missing_conf_py(needs_dir: Path):
     """Without docs/conf.py, project and project_url come from the macro."""
     data = load_needs_json(needs_dir / "needs.json")
@@ -51,6 +57,11 @@ def test_project_attributes_replace_a_missing_conf_py(needs_dir: Path):
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_consumer_without_needs_exports_no_needs(needs_dir: Path):
     """The scenario defines no Needs, so nothing (defaults, imported or
     docs-as-code Needs) may leak into its export."""
@@ -58,11 +69,22 @@ def test_consumer_without_needs_exports_no_needs(needs_dir: Path):
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_needs_build_reports_no_compatibility_findings(needs_dir: Path):
+    """The Needs build finds no compatibility problem in external Needs."""
     assert_no_compatibility_findings(needs_dir)
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_root_data_file_is_available_to_literalinclude(build_dir: Path):
     """A file passed through docs(data=...) is readable by the rendered pages."""
     html = (build_dir / "index.html").read_text(encoding="utf-8")
@@ -73,5 +95,11 @@ def test_root_data_file_is_available_to_literalinclude(build_dir: Path):
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_docs_build_reports_no_compatibility_findings(build_dir: Path):
+    """The HTML build finds no compatibility problem in external Needs."""
     assert_no_compatibility_findings(build_dir)

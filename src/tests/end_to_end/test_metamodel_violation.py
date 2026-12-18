@@ -38,7 +38,13 @@ def stderr() -> str:
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_metamodel_violation_fails_build(stderr: str):
+    """A Need without the required status stops the build."""
     # Match the need ID: test_req__needextend_delete also loses its status.
     assert "test_req__demo_missing: is missing required attribute: `status`." in stderr
 

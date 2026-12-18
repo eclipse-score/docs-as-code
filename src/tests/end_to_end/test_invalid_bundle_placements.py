@@ -26,12 +26,19 @@
 import shutil
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
 
 from src.tests.end_to_end.helpers import TEST_ROOT, run_scenario, scenario_package
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_invalid_bundle_placements_are_rejected_during_analysis():
+    """The build fails for each bundle with an invalid placement."""
     run_scenario("build", "invalid_bundle_placements", ":bad", expect_error=True)
     run_scenario(
         "build", "invalid_bundle_placements", ":bad_attach_to", expect_error=True
@@ -67,6 +74,11 @@ def test_invalid_bundle_placements_are_rejected_during_analysis():
         (":bad_asset_mount_at_empty_part", 'mount_at "x//y" has an empty'),
     ],
 )
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_invalid_asset_entries_are_rejected_during_analysis(target: str, message: str):
     """Each invalid asset entry fails with its own message, not a random error."""
     result = run_scenario(
@@ -76,6 +88,11 @@ def test_invalid_asset_entries_are_rejected_during_analysis(target: str, message
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_asset_that_overwrites_a_page_stops_the_html_build():
     """The asset ``assets/index.html`` mounted at ``x`` has the output path of
     the page ``x/assets/index``. It would overwrite the page, so the HTML
@@ -96,7 +113,13 @@ def test_asset_that_overwrites_a_page_stops_the_html_build():
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_source_dir_and_srcs_are_rejected_during_loading():
+    """A bundle with both source_dir and srcs stops the build."""
     scenario_dir = TEST_ROOT / scenario_package("invalid_source_combination")
     build_file = scenario_dir / "BUILD"
     fixture = scenario_dir / "BUILD.negative"

@@ -16,6 +16,7 @@
 import json
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
 
 from src.tests.end_to_end.helpers import (
     bazel_package,
@@ -28,6 +29,11 @@ from src.tests.end_to_end.helpers import (
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_nested_component_package_is_mounted_by_its_module():
     """Mounted component pages retain navigation and filter source controls."""
     result = run_scenario("run", "reference_integration/modern_module", ":docs")
@@ -57,6 +63,11 @@ def test_nested_component_package_is_mounted_by_its_module():
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_linked_component_requires_parent_context():
     """A linked component cannot build standalone without its external Needs."""
     # The linked component intentionally omits that external Needs input. The
@@ -72,6 +83,11 @@ def test_linked_component_requires_parent_context():
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=["tool_req__docs_dd_link_source_code_link"],
+    test_type="requirements-based",
+    derivation_technique="requirements-analysis",
+)
 def test_reference_integration_builds_with_platform_requirements():
     """Mount modules and render nested component source-code links."""
     result = run_scenario("run", "reference_integration", ":docs")
@@ -109,6 +125,11 @@ def test_reference_integration_builds_with_platform_requirements():
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_bundle_metadata_is_added_to_the_explicit_primary_need():
     """A component bundle contributes its direct Bazel targets to its Need.
 
@@ -169,6 +190,11 @@ def test_bundle_metadata_is_added_to_the_explicit_primary_need():
             id="explicit_sibling_api_excludes_its_sibling_implementation",
         ),
     ],
+)
+@add_test_properties(
+    partially_verifies=["tool_req__docs_dd_link_source_code_link"],
+    test_type="requirements-based",
+    derivation_technique="requirements-analysis",
 )
 def test_component_files_and_sourcelinks_share_the_component_boundary(
     bundle_name: str,

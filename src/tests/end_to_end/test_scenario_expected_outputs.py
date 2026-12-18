@@ -13,6 +13,7 @@
 """Golden-output integration tests for public ``docs.bzl`` scenarios."""
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
 
 from src.tests.end_to_end.expected_outputs import (
     ExpectedOutput,
@@ -49,6 +50,11 @@ def _expected_output_test_cases() -> list[object]:
 
 
 @pytest.mark.parametrize(("scenario", "expected_output"), _expected_output_test_cases())
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_scenario_expected_output(scenario: str, expected_output: ExpectedOutput):
     """Check one generated public-scenario output against its checked-in contract."""
     update_expected_output(scenario, expected_output)

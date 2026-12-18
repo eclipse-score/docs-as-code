@@ -17,6 +17,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
 
 from src.docs_cli.lcov_summary import (
     load_code_file_lists,
@@ -47,9 +48,15 @@ def workflow_coverage() -> Iterator[Path]:
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_coverage_summary_uses_existing_bounded_implementation_files(
     workflow_coverage: Path,
 ):
+    """The coverage summary counts only the code files of the component."""
     scenario = "reference_integration/modern_module"
     run_scenario("build", scenario, ":docs_bundle.__internal__.code_file_lists")
     folder = scenario_package(scenario)
@@ -99,6 +106,11 @@ def test_coverage_summary_uses_existing_bounded_implementation_files(
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_primary_need_types_empty_files_and_explicit_external_targets():
     """A module primary Need and a component primary Need both retain code ownership."""
     scenario = "coverage_summary"
@@ -137,7 +149,13 @@ def test_primary_need_types_empty_files_and_explicit_external_targets():
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_conflicting_primary_need_ids_fail_instead_of_overwriting_membership():
+    """The build fails if one primary Need ID belongs to multiple bundles."""
     result = run_scenario(
         "build",
         "coverage_summary",
@@ -148,6 +166,11 @@ def test_conflicting_primary_need_ids_fail_instead_of_overwriting_membership():
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_docs_use_summary_and_reuse_cache_for_equivalent_measurements(
     workflow_coverage: Path,
 ):
@@ -197,6 +220,11 @@ def test_docs_use_summary_and_reuse_cache_for_equivalent_measurements(
 
 @pytest.mark.bazel_cached
 @pytest.mark.parametrize("target", ["needs_json", "docs_check", "docs_link_check"])
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_documentation_checks_do_not_consume_coverage_file_lists(target: str):
     """Coverage metadata is used only by the rendering CLI, outside the Needs graph."""
     package = bazel_package(scenario_package("reference_integration/modern_module"))
@@ -211,6 +239,11 @@ def test_documentation_checks_do_not_consume_coverage_file_lists(target: str):
 
 
 @pytest.mark.bazel_slow
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_optional_workflow_report_tracks_appearance_changes_and_removal(
     workflow_coverage: Path,
 ):

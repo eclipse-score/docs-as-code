@@ -15,6 +15,7 @@
 from pathlib import Path
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
 
 import src.tests.end_to_end.expected_outputs as expected_outputs
 from src.tests.end_to_end.expected_outputs import (
@@ -54,6 +55,11 @@ def _stub_expected_output_execution(
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_changed_expected_output_is_reported_with_diff(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -73,6 +79,11 @@ def test_changed_expected_output_is_reported_with_diff(
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_unchanged_expected_output_is_accepted_without_writing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -96,6 +107,11 @@ def test_unchanged_expected_output_is_accepted_without_writing(
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_html_comparison_normalizes_wrapper_uuids_and_preserves_need_content(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -134,6 +150,11 @@ def test_html_comparison_normalizes_wrapper_uuids_and_preserves_need_content(
 
 
 @pytest.mark.bazel_cached
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_html_source_links_ignore_checkout_metadata_but_preserve_link_targets(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
