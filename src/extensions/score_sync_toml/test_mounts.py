@@ -27,7 +27,7 @@ from src.extensions.score_sync_toml._mounts import materialize_mounts
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
-def test_materialize_mounts_serializes_structured_entries():
+def test_materialize_mounts_serializes_structured_entries(tmp_path: Path) -> None:
     """Test materialize mounts serializes structured entries."""
     fragment = materialize_mounts(
         [
@@ -37,7 +37,8 @@ def test_materialize_mounts_serializes_structured_entries():
                 "attach_to": "index",
                 "entry_doc": "start",
             }
-        ]
+        ],
+        tmp_path / "doctrees",
     )
 
     assert fragment is not None
@@ -55,10 +56,28 @@ def test_materialize_mounts_serializes_structured_entries():
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
-def test_materialize_mounts_omits_default_fields():
+def test_materialize_mounts_writes_the_same_path_on_each_run(tmp_path: Path) -> None:
+    """Two runs write one file at the same path, so the config hash is stable."""
+    outdir = tmp_path / "doctrees"
+    entries = [{"dir": "docs", "mount_at": "guide"}]
+
+    first = materialize_mounts(entries, outdir)
+    second = materialize_mounts(entries, outdir)
+
+    assert first == second == outdir / "score_mounts.toml"
+    assert [path.name for path in outdir.iterdir()] == ["score_mounts.toml"]
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_materialize_mounts_omits_default_fields(tmp_path: Path) -> None:
     """Test materialize mounts omits default fields."""
     fragment = materialize_mounts(
-        [{"dir": "docs", "mount_at": "guide", "attach_to": None, "entry_doc": "index"}]
+        [{"dir": "docs", "mount_at": "guide", "attach_to": None, "entry_doc": "index"}],
+        tmp_path / "doctrees",
     )
 
     assert fragment is not None
@@ -89,7 +108,8 @@ def test_materialize_mounts_maps_external_runfiles_path_to_bazel_bin(
                 "dir": str(walk_dir),
                 "mount_at": "process",
             }
-        ]
+        ],
+        tmp_path / "doctrees",
     )
 
     assert fragment is not None
@@ -120,7 +140,8 @@ def test_materialize_mounts_preserves_explicit_source_files(
                 ],
                 "mount_at": "generated",
             }
-        ]
+        ],
+        tmp_path / "doctrees",
     )
 
     assert fragment is not None

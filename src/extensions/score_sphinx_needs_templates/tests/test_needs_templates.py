@@ -21,6 +21,7 @@ import pytest
 import score_sphinx_needs_templates as templates
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx.testing.util import SphinxTestApp
+from sphinx.util._serialise import stable_hash  # pyright: ignore[reportPrivateUsage]
 
 
 def _section_text(page: str, section_id: str) -> str:
@@ -391,6 +392,36 @@ def test_safety_chart_row_indent_nests_every_line() -> None:
     assert nested == "".join(
         f"      {line}\n" if line else "\n" for line in flat.splitlines()
     )
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
+def test_render_context_helpers_hash_the_same_in_every_build(tmp_path: Path) -> None:
+    """Every value that the extension adds to the render context has no address."""
+    (tmp_path / "conf.py").write_text(
+        'extensions = ["sphinx_needs", "score_sphinx_needs_templates"]\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "index.rst").write_text("Index\n=====\n", encoding="utf-8")
+    app = SphinxTestApp(srcdir=tmp_path, outdir=tmp_path / "_build")
+    try:
+        render_context = dict(app.config.needs_render_context)
+    finally:
+        app.cleanup()
+
+    assert "module_report" in render_context
+    for key, value in render_context.items():
+        # Why str(): Sphinx hashes a config value with ``str(value)``. A
+        # memory address in it changes the hash on each run.
+        assert " at 0x" not in str(value), key
+    for value in render_context.values():
+        if isinstance(value, templates._StableReprHelper):  # pyright: ignore[reportPrivateUsage]
+            # Why a second instance: it has a different memory address, as the
+            # same helper has in a separate build process.
+            assert stable_hash(value) == stable_hash(type(value)())
 
 
 @add_test_properties(
