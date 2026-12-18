@@ -12,6 +12,7 @@
 # *******************************************************************************
 
 load("@aspect_rules_py//py:defs.bzl", "py_library")
+load("@docs_as_code_dev_hub_env//:requirements.bzl", dev_requirement = "requirement")
 load("@docs_as_code_hub_env//:requirements.bzl", "requirement")
 load("@score_tools//score_pytest:pytest.bzl", "score_pytest")
 
@@ -62,7 +63,7 @@ score_pytest(
     pytest_config = "//:pyproject.toml",
     deps = [
         requirement("debugpy"),
-        requirement("pyfakefs"),
+        dev_requirement("pyfakefs"),
         requirement("sphinx-autobuild"),
         ":lcov_summary_lib",
         "//src/extensions/score_mounts",
@@ -82,7 +83,7 @@ score_pytest(
     pytest_config = "//:pyproject.toml",
     deps = [
         requirement("debugpy"),
-        requirement("pyfakefs"),
+        dev_requirement("pyfakefs"),
         requirement("sphinx-autobuild"),
         ":lcov_summary_lib",
         "//src/extensions/score_mounts",

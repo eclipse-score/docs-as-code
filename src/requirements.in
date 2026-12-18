@@ -2,7 +2,8 @@
 # Regenerate BOTH lockfiles whenever this file or a pinned dependency changes:
 #   bazel run //src:requirements.update
 #   bazel run --@rules_python//python/config_settings:python_version=3.14 //src:requirements_py314.update
-# Add each new package that a docs build uses to DOCS_PACKAGES in src/requirements.bzl.
+# This file holds the packages that a docs build uses.
+# Packages for tests and the IDE go in src/requirements_dev.in.
 
 # Hint: Sphinx 9.2.0 dropped support for Python 3.12
 Sphinx
@@ -17,7 +18,7 @@ myst-parser
 PyGithub
 sphinxcontrib.mermaid
 
-# Although not required in all targets, we want pytest within ide_support to run tests from the IDE.
+# src/docs_cli/cli.py imports debugpy for its --debug option.
 debugpy
 rich
 
@@ -33,8 +34,3 @@ sphinx-mounts<0.5
 
 # Need this to enable non bazel execution
 bazel-runfiles
-
-# Local development
-pytest
-pyfakefs
-basedpyright

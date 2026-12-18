@@ -1,0 +1,11 @@
+# Packages for tests and the IDE venv (ide_support). Docs targets do not use them.
+# Keep src/requirements_dev.txt and src/requirements_dev_py314.txt in lockstep.
+# Regenerate BOTH lockfiles whenever this file or src/requirements.txt changes:
+#   bazel run //src:requirements_dev.update
+#   bazel run --@rules_python//python/config_settings:python_version=3.14 //src:requirements_dev_py314.update
+# Each lock uses the docs lock of the same Python version as constraint,
+# so shared packages get the same version in both pip hubs.
+
+pytest
+pyfakefs
+basedpyright

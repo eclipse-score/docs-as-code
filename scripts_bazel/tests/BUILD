@@ -11,7 +11,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 
-load("@docs_as_code_hub_env//:requirements.bzl", "requirement")
+load("@docs_as_code_dev_hub_env//:requirements.bzl", dev_requirement = "requirement")
 load("@score_tools//score_pytest:pytest.bzl", "score_pytest")
 
 score_pytest(
@@ -21,7 +21,7 @@ score_pytest(
     deps = [
         "//scripts_bazel:generate_sourcelinks",
         "//src/extensions/score_source_code_linker",
-        requirement("pyfakefs"),
+        dev_requirement("pyfakefs"),
     ],
 )
 
@@ -31,7 +31,7 @@ score_pytest(
     pytest_config = "//:pyproject.toml",
     deps = [
         "//scripts_bazel:merge_sourcelinks",
-        requirement("pyfakefs"),
+        dev_requirement("pyfakefs"),
     ],
 )
 
@@ -41,7 +41,7 @@ score_pytest(
     pytest_config = "//:pyproject.toml",
     deps = [
         "//scripts_bazel:merge_needs_json",
-        requirement("pyfakefs"),
+        dev_requirement("pyfakefs"),
     ],
 )
 

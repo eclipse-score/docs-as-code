@@ -24,10 +24,6 @@ babel==2.19.0 \
     # via
     #   pydata-sphinx-theme
     #   sphinx
-basedpyright==1.40.2 \
-    --hash=sha256:3a53aeb93a86675ded0e12bc27bd8476c1742356de07ad8cab67bff18110c690 \
-    --hash=sha256:d4db36d095230379acc66c7e5fba7e4b50ca902f6e803d696782dd031cb8d7d7
-    # via -r src/requirements.in
 bazel-runfiles==2.5.2 \
     --hash=sha256:7fbed4623180272c3bb13ff97b71f044517a5aa8066cce3ae543f383007a3db4
     # via -r src/requirements.in
@@ -504,6 +500,7 @@ docutils==0.23.1 \
     #   myst-parser
     #   pydata-sphinx-theme
     #   sphinx
+    #   sphinx-mounts
     #   sphinx-needs
 fonttools==4.69.1 \
     --hash=sha256:017ef6361db599dd1f16c6508cc929607d690abdb66824997582819a21457b9d \
@@ -693,10 +690,6 @@ imagesize==2.0.1 \
     --hash=sha256:b2ba6a4dea487a7ebcd53248d3476aca449d30db12a2dde5e0c5ca9624fd77e5 \
     --hash=sha256:ea0c9a0384df69ed86a943a15cde37d0360b82491b3910dc2215e202e62b5b02
     # via sphinx
-iniconfig==2.3.1 \
-    --hash=sha256:67f4b9c50da0dedf52af349e7749a80a9057a5031199791b906c3bb3ae878960 \
-    --hash=sha256:9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7
-    # via pytest
 jinja2==3.1.6 \
     --hash=sha256:0137fb05990d35f1275a587e9aee6d56da821fc83491a0fb838183be43f66d6d \
     --hash=sha256:85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67
@@ -705,45 +698,38 @@ jinja2==3.1.6 \
     #   pydata-sphinx-theme
     #   sphinx
     #   sphinxcontrib-mermaid
-jsonschema-rs==0.64.1 \
-    --hash=sha256:063a6ec37c7519117a5b971453db9f8a71e18df63f4ef28184cf02d988f940ed \
-    --hash=sha256:070bde71532aaa26968daa27782debedc6b8a63ecf99aee5068c04f8ac7bcc72 \
-    --hash=sha256:0ba84cdc5d6b96c0848d5ce4895c1004ae8ec540c4693ab1de759e782cd41fe3 \
-    --hash=sha256:103d25f84c94a30dba146ee60235da6bd30cf946d987acfb6194a858c99fb029 \
-    --hash=sha256:1a9b7f600a650805c197fbd51b61be5cc120379d5a8f68327c043b26586795f8 \
-    --hash=sha256:1cb36da6f0b2e503daeb4f76153b7799f94b5bf6a8b7bf15e674228e21483e6b \
-    --hash=sha256:2ed65c3047305dea238e5c3a52dc3d9d78bc9114b6a12dac64b259516fce491c \
-    --hash=sha256:3741f055d6ee23073a57aa36db3739df4ea12e169ba4a7a7602f5d02f53ca659 \
-    --hash=sha256:38a8960a2d05a0522e800a0addb485fe8bfa730c8225d8c7fadeefb532b787b7 \
-    --hash=sha256:39bd147118018fae207e545aec9d754b5a15ba345095c67b257590f1933f1940 \
-    --hash=sha256:3cd772ca5de01c018c73a171b60927a863c56b573fed8d9229ba23109d61178f \
-    --hash=sha256:3ee6284aea1d8b85092d6ef93a678f4de6e0d6d2ab7fc22ac9e44ef7d6b8a62a \
-    --hash=sha256:3f1d965f56190b68514527e96a428b63209f6a1f3396beecd7d17987337ce937 \
-    --hash=sha256:41425d337b65548dc6201b04b820425221514ae7463474793e707ba08e2e08f9 \
-    --hash=sha256:479ef131b75a44740556712219059167403d2f2ba225a09bd1611bc1b0f7d965 \
-    --hash=sha256:5056841d1c2d98e2767ce2b0344db9933d20a08a824386971540855bc8b73b4a \
-    --hash=sha256:5852fdc25ca8cebd04a2f2e7af0b4ef79fe37adbde0ebcd536170ae47251b3ea \
-    --hash=sha256:6c3525b7fb5785ffc2ca3c92ca8dc821bbf7f2b847b3138ed9494aedbccef124 \
-    --hash=sha256:75e0bb74573621e16a28912e2c84b61f5c1eb4784b4ddeae43554c78469523cb \
-    --hash=sha256:873108933d85539100cc6d7bffa764db645a590c830c999037fe9671f23a9ec6 \
-    --hash=sha256:8e827ae79ce55d8f83445dbaa071c11471fca9750779f6381f91d5c6b8dcece5 \
-    --hash=sha256:8ed326953d6cd8db32750f0a9bfee769ce38c66758502c0db6666210be3c51bd \
-    --hash=sha256:91284cc9f43c3d5d9dc3715d7e8b0c2a988ec01439bc5c8439a8ae32dac873fc \
-    --hash=sha256:937d08f8a27ae6341660bd8deb43e9bf0be5ab2eaa0737bdd9317c9cd2f68807 \
-    --hash=sha256:989bbfc723a0831062ef97eef7d2e44cc02f10e85420b8790da1dd6369b49597 \
-    --hash=sha256:acf909d5d5d6c9ba74543199b22710202fa807660637a40f1e1463d88cfa9b60 \
-    --hash=sha256:acff1a3da0a85826c995024f23b3e65ebbaa51b738aae8525eaa1ecd46f1c566 \
-    --hash=sha256:b373f234366d83a9f6c0f49628d4631341fee94b0588c94feef6c1245a7eadda \
-    --hash=sha256:ccbe761784adb1a54fcb3f04950035e2b8937c5319a00dc39794dfdd49487e95 \
-    --hash=sha256:d33fd2808c5eb58578222979bec136e33541213dbebcd43c71fef94a296d97f0 \
-    --hash=sha256:d75191da433887e3753f06101d5c16d964f3ba126e7045ead8cc145959b7ec03 \
-    --hash=sha256:e2649160ef155d7f3131929fb549d2d31d666f9c5268e4dc744e3f41b44d5338 \
-    --hash=sha256:e66f2b174f0af0cbbcc82e18b983ec78b845f5d1be8e3ffee42a42a80286a8b7 \
-    --hash=sha256:ea708a14959bf02ce29011b17fded96af7d706f2a309db7feaafa82f1563e755 \
-    --hash=sha256:ea9c1ecaeab3ba3a266e2d6769095c689e13dcd84904043195a6ce443fdf5d6e \
-    --hash=sha256:ed0aa47499ba4b11692b8d90fbfe82a40814472779bb2938a43715095325fe3d \
-    --hash=sha256:f35e5f3f90e0437bdbe12a33cfcd62a7c82ed13cdbd6d9ce428c3a250c229dff \
-    --hash=sha256:fc2e50690f5629f245d8ff30086f7dcbb6bc04216024597cc8c59135b1a4f4e2
+jsonschema-rs==0.58.6 \
+    --hash=sha256:0277a263f0f2afd2bd8f82fd270be16d9d39d82142ccb312236a118581b3f29d \
+    --hash=sha256:067140dbbb0e94106212c23ad26c41aff4f5558dbc340b4416b57c1a4f3c537a \
+    --hash=sha256:0e56428f4803dfbe6dee4f1d07e1710b5af377ed769275df256b81c1eb4178ea \
+    --hash=sha256:148c5e7ae2bb83dc686d3ec04c296b6ad2d935ffa36e47d444b716b9c5c92243 \
+    --hash=sha256:246b3320b8907aeeb4248cc1fe48cc524656679211094d8a8aa85ae3e0d74507 \
+    --hash=sha256:31befcd1ae15e6f517c1768e8c2f065ca72d195f8e91962768e922d863cb518b \
+    --hash=sha256:3cb41efd8dad3410d28e5572281bae0b76284e750300db4b4bb9caa6994f4740 \
+    --hash=sha256:47f7b591ff171cf8d8caeb916018382fc495fe300357d569f93b3da3422ccf7a \
+    --hash=sha256:48525cc837bff2d6c2bb14a8f5cbd5600732a0d232a9d394aae3ea97ba7ee53e \
+    --hash=sha256:49da4c9f35074aafbcffcd71da631b9302e5cc6671b3d61922da09ca7dbb9ecb \
+    --hash=sha256:4e26411c92fdee54816b7f3d2cb0890a5e37ca898dfeeb09376f7cefbfaf9d8d \
+    --hash=sha256:6055deca791084f521cf58fb1467eb03c426874f744041a998d2688d508ae8d6 \
+    --hash=sha256:622049b2f6e53d72e57a34405072b08872f6779478315058d9246b9c2c7deb83 \
+    --hash=sha256:66e5a6d8accf3cdeae26cfa1a181f511463116b7ffb3219b7d1fa6c2c606c875 \
+    --hash=sha256:6c76575bcfbab9407f447a21c6d038db61ced6553a1d09d6f3ea02117a1544cd \
+    --hash=sha256:758b00cd6255680cc7996b8aca7b1ecc4d97d366d2e33435c2b3cfe5026102fd \
+    --hash=sha256:9db39368a1c450f029e6ec12fa7737aec80c2cb9b5f86a42dabed20d84a05dcf \
+    --hash=sha256:9df8a54ee953197307875a725161033e9ce9a979da33ce0bd2c0740daaa0444a \
+    --hash=sha256:a1f6b08b75691a136a7edc0ef2caf748c65d0d2b22016993ff510004e53bcf33 \
+    --hash=sha256:a99a8e44daa7b05b1a20920d851cf6d651d060d17f76559c7a2dd2c466ba976c \
+    --hash=sha256:b4319d634748d57a21017753838a663e08f58b69227170b994ac2da07677c519 \
+    --hash=sha256:cd0e96dd34bf76fe173a887aa7a7e8f12fdaec196f679caf9e432c3a7384188e \
+    --hash=sha256:d5cb4c3782a9e75a9fafc5170669f798719cd9953a8cea18cac72274575a9518 \
+    --hash=sha256:d9353bc8bb1148771321825acd913b00ef49acce8cce68ddc24bc93d8745c10b \
+    --hash=sha256:dab3b9011b870f76879ad58de3b79a7a414ca1fbf9a912b6d374bee814e32260 \
+    --hash=sha256:e69400a4e34e652a5710c0d85adf713112fd32c57aa86f2c0e61477d4d8fd26e \
+    --hash=sha256:eabc742dde55a445f49f6fbe0ab5cd8a58abd71b4337a7acd61dc7876b22b6a7 \
+    --hash=sha256:ed7d2f9d1725d4b44d79a20feab3c1a9fb546e8826c78602c36ae9edb364ec2d \
+    --hash=sha256:edfcb5bb91f175323eff988ac110d50b385975bd3a8de7b7aff62b6cc48923f8 \
+    --hash=sha256:f1999f1a964e17e1f5bfcdd3cc0c3a0445f1ea2110e2757c2e29b9992ecc9b33 \
+    --hash=sha256:f212f654ca8fd5664d8367d5d03fc78853688affaf9564d91c28fc87dd7984c2
     # via sphinx-needs
 kiwisolver==1.5.1 \
     --hash=sha256:007a5553dfc4f4e8d184f588a0200e2cd4b63a59cc8796df3c39909e679dc7a0 \
@@ -1157,17 +1143,6 @@ needs-config-writer==0.2.4 \
     --hash=sha256:0f0702574081bb8ed7d896aadfb73c0e48af099dc0d4227cc2bac957ed8ea4f6 \
     --hash=sha256:7c89375848c822e891b3cca48783f3cc3f7cbd3c02cba19418de146ca077f212
     # via -r src/requirements.in
-nodejs-wheel-binaries==24.19.0 \
-    --hash=sha256:1c890adf4b7e6556ccc1ca66c866bb81884b6c9a581dee4e530dc7f78fb9d514 \
-    --hash=sha256:28d078b2ced9e2069516e652dc4b1380e7a1a7f2d3934eccd1611586d283ba4c \
-    --hash=sha256:352e048ab4dd35e7de5f338d1cc4fcbf77a0e93da30bf7336a8217ee246b31d7 \
-    --hash=sha256:4196a947bcc883f2003ab101762d729f3e99b5e86b75bd09151563403e2eceb8 \
-    --hash=sha256:4e029dadfae1295876063c96b236f673487e8c27379fe146c1e2250283520227 \
-    --hash=sha256:67e3abeb9c3830cae8c8487ae8a2af7cc27dfa75af06145cee5ca7d1857c81bd \
-    --hash=sha256:d9074c665ea68b04e183d82482c86dc907d3a9bd15eb6cf85542cb785266bb36 \
-    --hash=sha256:db217eef8cab8551667863379b08db4d9067403f6cbbe87481eb40edceb8aa9b \
-    --hash=sha256:e12cbfd69089504e42fb14194ce734a9dcf3eb38c820ca63dd511d36fb964e9c
-    # via basedpyright
 numpy==2.5.5 \
     --hash=sha256:08f1b9abf1707fa89c125aaa17e78389c063fb20ce37a141b47821e996f4a1db \
     --hash=sha256:095113ee2ceab6a9501b184eff5ea806973d3a63d74a8cbc15e4911e754da9c1 \
@@ -1243,7 +1218,6 @@ packaging==26.4 \
     --hash=sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a
     # via
     #   matplotlib
-    #   pytest
     #   sphinx
 pillow==13.0.0 \
     --hash=sha256:02464da86f561f410e13b061ec37c3068a9cb557a095494157742d07b3c24a27 \
@@ -1330,10 +1304,6 @@ pillow==13.0.0 \
     --hash=sha256:ff3fe9eb621fbb9db4c4be33ab946f6bac5f98ab50ca8d3260503653656c961b \
     --hash=sha256:ffea6b2986a797c84b6d1d27d4f43e0b83c73fc16281a930891cd237cf0d08fe
     # via matplotlib
-pluggy==1.7.0 \
-    --hash=sha256:7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec \
-    --hash=sha256:d1eaa46ebb595891b860ab086b4d09c8588af65ebd4361b8e8f4bb8920b90ba8
-    # via pytest
 pycparser==3.12 \
     --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e \
     --hash=sha256:f03387877eab82ce01bbdfd0ba7252ee55a90b1c708d5129e2ce915475cf1db6
@@ -1341,10 +1311,6 @@ pycparser==3.12 \
 pydata-sphinx-theme==0.24.0 \
     --hash=sha256:195bc167ab1dcf0b31037e26f145f60461dc9cbb1eb2011283565567ee4fb6e5 \
     --hash=sha256:bc9050daac696ab62c817e324ef29ee43720c2e6068fde809c76a52d4c788ac2
-    # via -r src/requirements.in
-pyfakefs==6.3.2 \
-    --hash=sha256:20b9889981459dde1fe1548b0e6c298a72c373951f9bd81a3c397ddda8591c55 \
-    --hash=sha256:7c67bdf4c11b42903c7cb6c74fa63432485afc697ad6f89ecce6fb0a4e4f24ed
     # via -r src/requirements.in
 pygithub==2.11.0 \
     --hash=sha256:0e6889aacd0eafc1dae4bf704bd6fa00710ff3070bf554ba69b6c4ff2c964a89 \
@@ -1356,7 +1322,6 @@ pygments==2.21.0 \
     # via
     #   accessible-pygments
     #   pydata-sphinx-theme
-    #   pytest
     #   rich
     #   sphinx
 pyjwt[crypto]==2.15.1 \
@@ -1394,10 +1359,6 @@ pyparsing==3.3.3 \
     --hash=sha256:928ae7e20211f3b6f3915a72f06a0cfd29ab9d24279dd6346b6b1a7146397d36 \
     --hash=sha256:ece8c00a69cf01b45d0b1dedabb469c90d8caf996d4fda40f147627a122849a4
     # via matplotlib
-pytest==9.2.0 \
-    --hash=sha256:07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588 \
-    --hash=sha256:97c4f3b1f3c7414aa36465e09b8220f1d03627993bd51b1282e193753c80557b
-    # via -r src/requirements.in
 python-dateutil==4.0.0 \
     --hash=sha256:a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c \
     --hash=sha256:d7295ff14fdc0f92f662100bfb6c551d160ca090f2939f1ec5b9794265c03f06
@@ -1670,7 +1631,6 @@ typing-extensions==4.16.0 \
     # via
     #   anyio
     #   beautifulsoup4
-    #   pygithub
     #   sphinx-needs
 tzdata==2026.6 \
     --hash=sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec \
@@ -1683,7 +1643,9 @@ ub-needs-exchange==1.2.0 \
 ub-project==1.3.0 \
     --hash=sha256:17ac4adfceddb3256dd671ae75f804233641c3f3efa44bc1195f47d93a0c371f \
     --hash=sha256:fe849be49ef57ae9d85de2a84875fec65032d3600fb8c94bf4b94eb0d6a1388a
-    # via sphinx-needs
+    # via
+    #   sphinx-mounts
+    #   sphinx-needs
 urllib3==2.8.0 \
     --hash=sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3 \
     --hash=sha256:63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63
