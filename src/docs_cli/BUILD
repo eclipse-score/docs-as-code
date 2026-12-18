@@ -12,7 +12,7 @@
 # *******************************************************************************
 
 load("@aspect_rules_py//py:defs.bzl", "py_library")
-load("@docs_as_code_hub_env//:requirements.bzl", "all_requirements")
+load("@docs_as_code_hub_env//:requirements.bzl", "requirement")
 load("@score_tools//score_pytest:pytest.bzl", "score_pytest")
 
 # docs.bzl passes this entry script as the source of each interactive binary.
@@ -60,7 +60,10 @@ score_pytest(
         "dirty_build_test.py",
     ],
     pytest_config = "//:pyproject.toml",
-    deps = all_requirements + [
+    deps = [
+        requirement("debugpy"),
+        requirement("pyfakefs"),
+        requirement("sphinx-autobuild"),
         ":lcov_summary_lib",
         "//src/extensions/score_mounts",
         "//src/helper_lib",
@@ -77,7 +80,10 @@ score_pytest(
         "main_test.py",
     ],
     pytest_config = "//:pyproject.toml",
-    deps = all_requirements + [
+    deps = [
+        requirement("debugpy"),
+        requirement("pyfakefs"),
+        requirement("sphinx-autobuild"),
         ":lcov_summary_lib",
         "//src/extensions/score_mounts",
         "//src/helper_lib",

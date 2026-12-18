@@ -11,7 +11,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 load("@aspect_rules_py//py:defs.bzl", "py_library")
-load("//src:requirements.bzl", "DOCS_REQUIREMENTS")
+load("@docs_as_code_hub_env//:requirements.bzl", "requirement")
 
 filegroup(
     name = "all_sources",
@@ -24,6 +24,8 @@ py_library(
     srcs = [":all_sources"],
     imports = ["."],
     visibility = ["//visibility:public"],
-    # TODO: Figure out if all requirements are needed or if we can break it down a bit
-    deps = DOCS_REQUIREMENTS,
+    deps = [
+        requirement("sphinx"),
+        requirement("sphinx-needs"),
+    ],
 )

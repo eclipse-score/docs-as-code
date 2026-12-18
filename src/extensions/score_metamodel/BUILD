@@ -12,8 +12,8 @@
 # *******************************************************************************
 
 load("@aspect_rules_py//py:defs.bzl", "py_library")
+load("@docs_as_code_hub_env//:requirements.bzl", "requirement")
 load("@score_tools//score_pytest:pytest.bzl", "score_pytest")
-load("//src:requirements.bzl", "DOCS_REQUIREMENTS")
 
 filegroup(
     name = "sources",
@@ -54,8 +54,11 @@ py_library(
     srcs = [":sources"],
     imports = ["."],
     visibility = ["//visibility:public"],
-    # TODO: Figure out if all requirements are needed or if we can break it down a bit
-    deps = DOCS_REQUIREMENTS + [
+    deps = [
+        requirement("docutils"),
+        requirement("ruamel.yaml"),
+        requirement("sphinx"),
+        requirement("sphinx-needs"),
         "@score_docs_as_code//src/extensions/score_cross_module_compatibility",
         "@score_docs_as_code//src/extensions/score_metrics",
         "@score_docs_as_code//src/extensions/score_mounts",

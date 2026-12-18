@@ -11,8 +11,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 load("@aspect_rules_py//py:defs.bzl", "py_library")
+load("@docs_as_code_hub_env//:requirements.bzl", "requirement")
 load("@score_tools//score_pytest:pytest.bzl", "score_pytest")
-load("//src:requirements.bzl", "DOCS_REQUIREMENTS")
 
 filegroup(
     name = "all_sources",
@@ -30,7 +30,13 @@ py_library(
     srcs = [":all_sources"],
     data = ["@score_docs_as_code//src/needs_templates:files"],
     visibility = ["//visibility:public"],
-    deps = DOCS_REQUIREMENTS + [
+    deps = [
+        requirement("docutils"),
+        requirement("matplotlib"),
+        requirement("sphinx"),
+        requirement("sphinx-needs"),
+        # Why: the .need templates in src/needs_templates use sphinx-design directives.
+        requirement("sphinx-design"),
         "//src/extensions:score_coverage",
         "//src/extensions/score_mounts",
         "@score_docs_as_code//src/helper_lib",

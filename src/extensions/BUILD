@@ -12,15 +12,20 @@
 # *******************************************************************************
 
 load("@aspect_rules_py//py:defs.bzl", "py_library")
+load("@docs_as_code_hub_env//:requirements.bzl", "requirement")
 load("@score_tools//score_pytest:pytest.bzl", "score_pytest")
-load("//src:requirements.bzl", "DOCS_REQUIREMENTS")
 
 py_library(
     name = "score_plantuml",
     srcs = ["@score_docs_as_code//src/extensions:score_plantuml.py"],
     imports = ["."],
     visibility = ["//visibility:public"],
-    deps = ["@score_docs_as_code//src/helper_lib"],
+    deps = [
+        requirement("docutils"),
+        requirement("sphinx"),
+        requirement("sphinxcontrib-plantuml"),
+        "@score_docs_as_code//src/helper_lib",
+    ],
 )
 
 py_library(
@@ -28,7 +33,11 @@ py_library(
     srcs = ["@score_docs_as_code//src/extensions:broken_link_fix.py"],
     imports = ["."],
     visibility = ["//visibility:public"],
-    deps = ["@score_docs_as_code//src/helper_lib"],
+    deps = [
+        requirement("docutils"),
+        requirement("sphinx"),
+        "@score_docs_as_code//src/helper_lib",
+    ],
 )
 
 # Coverage exposes prepared JSON summaries and renders Need metadata. Report
@@ -38,7 +47,12 @@ py_library(
     srcs = ["score_coverage.py"],
     imports = ["."],
     visibility = ["//visibility:public"],
-    deps = DOCS_REQUIREMENTS + ["@score_docs_as_code//src/helper_lib"],
+    deps = [
+        requirement("docutils"),
+        requirement("sphinx"),
+        requirement("sphinx-needs"),
+        "@score_docs_as_code//src/helper_lib",
+    ],
 )
 
 score_pytest(

@@ -12,7 +12,6 @@
 # *******************************************************************************
 
 load("@aspect_rules_py//py:defs.bzl", "py_binary")
-load("//src:requirements.bzl", "DOCS_REQUIREMENTS")
 
 filegroup(
     name = "sources",
@@ -30,7 +29,7 @@ py_binary(
     visibility = ["//visibility:public"],
     deps = [
         "//src/extensions/score_source_code_linker",
-    ] + DOCS_REQUIREMENTS,
+    ],
 )
 
 py_binary(

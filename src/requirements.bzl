@@ -11,11 +11,12 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 
-"""Pip dependency list for the docs targets of docs-as-code.
+"""Pip dependency list for the docs binaries that docs() declares.
 
 Each name is a direct dependency from //src:requirements.in.
 The pip hub adds the transitive dependencies of each package.
-Tests and the IDE venv use all_requirements of the pip hub.
+Libraries, tools and tests list only the packages that they import.
+The IDE venv uses all_requirements of the pip hub.
 """
 
 load("@docs_as_code_hub_env//:requirements.bzl", "requirement")
