@@ -119,9 +119,6 @@ Component Overview
 {% for component in report.components %}
 {% set component_id = component.need["id"] %}
 {% set component_title = component.need["title"] %}
-{# Work-product documents are matched by ``belongs_to``; the title slug only
-   matches documents without that link. It also gives the navigation anchor. #}
-{% set component_slug_norm = component_title|replace("_", "")|replace(" ", "")|lower %}
 {% set component_anchor = component_title|replace("_", "-")|replace(" ", "-")|lower %}
 
 .. _comp-{{ component_anchor }}:
@@ -203,7 +200,7 @@ status have not yet been inspected.
    :animate: fade-in
 
    .. needtable::
-      :filter: type in ["comp_arc_sta", "comp_arc_dyn"] and "{{ component_id }}" in belongs_to
+      :filter: {{ component.architecture_filter }}
       :style: table
       :columns: id;title;safety;status;tags
       :colwidths: 25,30,10,15,20
@@ -247,5 +244,5 @@ this component. A dash (``—``) means the corresponding document is missing.
         - Kind
         - Realized by
         - Status
-{{ workproduct_rows(component_id, component_slug_norm, component_workproducts) }}
+{{ workproduct_rows(component_id, component_title, component_workproducts) }}
 {% endfor %}

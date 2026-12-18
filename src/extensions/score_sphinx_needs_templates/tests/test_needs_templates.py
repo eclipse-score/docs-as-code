@@ -416,7 +416,7 @@ def test_workproduct_rows_filter_by_owner_then_slug() -> None:
     workproduct_rows = vars(templates)["_WorkproductRows"]()
 
     rows = workproduct_rows(
-        "comp__my_comp", "mycomp", [["wp__dfa", "DFA"], ["wp__fmea", "FMEA"]]
+        "comp__my_comp", "My_Comp", [["wp__dfa", "DFA"], ["wp__fmea", "FMEA"]]
     )
 
     assert rows.count("      * - :need:`") == 2
@@ -439,7 +439,7 @@ def test_workproduct_rows_filter_by_owner_then_slug() -> None:
 def test_workproduct_rows_filter_prefers_belongs_to_over_id() -> None:
     """A matching belongs_to value wins over the id-slug fallback."""
     rows = vars(templates)["_WorkproductRows"]()(
-        "comp__engine_core", "enginecore", [["wp__dfa", "DFA"]]
+        "comp__engine_core", "Engine Core", [["wp__dfa", "DFA"]]
     )
     doc_filter = rows.split(":filter: ", 1)[1].split("\n", 1)[0]
 

@@ -52,20 +52,29 @@ def link_targets(need: NeedItem | Mapping[str, Any], field: str) -> list[str]:
     return [base_need_id(str(link)) for link in value]
 
 
+def title_slug(title: str) -> str:
+    """The title of a Component or Feature as it appears in document IDs.
+
+    Document IDs are compared without underscores and in lower case, so that
+    e.g. ``doc__my_component_fmea`` contains the slug of "My Component".
+    """
+    return title.replace("_", "").replace(" ", "").lower()
+
+
 def workproduct_document_matches(
-    doc: NeedItem | Mapping[str, Any], wp_id: str, owner_id: str, slug_norm: str
+    doc: NeedItem | Mapping[str, Any], wp_id: str, owner_id: str, owner_title: str
 ) -> bool:
     """The document filter of ``workproduct_rows`` for code outside needtables.
 
     A document realizing ``wp_id`` belongs to the owner it ``belongs_to``; only
-    a document without that link is matched by ``slug_norm`` in its ID.
+    a document without that link is matched by the owner's title in its ID.
     """
     if doc.get("type") != "document" or wp_id not in link_targets(doc, "realizes"):
         return False
     owners = link_targets(doc, "belongs_to")
     if owners:
         return owner_id in owners
-    return slug_norm in str(doc["id"]).replace("_", "").lower()
+    return title_slug(owner_title) in str(doc["id"]).replace("_", "").lower()
 
 
 def is_need_in_component(need: NeedItem, component_id: str, category: str) -> bool:
