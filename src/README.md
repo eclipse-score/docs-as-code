@@ -108,7 +108,7 @@ Find everything related to testing and how to add your own test suite [here](/sr
 
 ## Updating dependencies
 
-The file [requirements.in](./requirements.in) is a [PIP requirements file](https://pip.pypa.io/en/stable/reference/requirements-file-format/) that describe first level dependencies.
+The file [requirements.in](./requirements.in) is a [PIP requirements file](https://pip.pypa.io/en/stable/reference/requirements-file-format/) that describes the first level dependencies of a docs build.
 
 The files [requirements.txt](./requirements.txt) and
 [requirements_py314.txt](./requirements_py314.txt) are [pip-compile lock
@@ -136,6 +136,23 @@ To upgrade the Python 3.14 dependency tree, run:
 
 ```bash
 bazel run --@rules_python//python/config_settings:python_version=3.14 //src:requirements_py314.update -- --upgrade
+```
+
+### Dev dependencies
+
+The file [requirements_dev.in](./requirements_dev.in) holds the packages for
+tests and the IDE venv (`ide_support`): pytest, pyfakefs and basedpyright.
+Docs targets do not get these packages.
+
+The files [requirements_dev.txt](./requirements_dev.txt) and
+[requirements_dev_py314.txt](./requirements_dev_py314.txt) are its lock files.
+They feed the pip hub `docs_as_code_dev_hub_env`.
+Each one uses the docs lock of the same Python version as constraint.
+So regenerate them after each change to a docs lock:
+
+```bash
+bazel run //src:requirements_dev.update
+bazel run --@rules_python//python/config_settings:python_version=3.14 //src:requirements_dev_py314.update
 ```
 
 ## Best Practices

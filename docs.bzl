@@ -53,6 +53,7 @@ composed content.
 # For user-facing documentation, refer to `/README.md`.
 
 load("@aspect_rules_py//py:defs.bzl", "py_binary", "py_venv")
+load("@docs_as_code_dev_hub_env//:requirements.bzl", dev_requirements = "all_requirements")
 load("@docs_as_code_hub_env//:requirements.bzl", "all_requirements")
 load(
     "@score_docs_as_code//:bzl/basics.bzl",
@@ -966,7 +967,9 @@ def docs(
         venv_name = ".venv_docs",
         # Tests import score_pytest (e.g. add_test_properties), so the IDE
         # venv needs it for type checking and for running tests from the IDE.
-        deps = deps + [Label("@score_tools//score_pytest:attribute_plugin")],
+        # Why dev_requirements: CI and developers run pytest and basedpyright
+        # from this venv, but the docs targets do not get these packages.
+        deps = deps + dev_requirements + [Label("@score_tools//score_pytest:attribute_plugin")],
         data = data,
         package_collisions = "warning",
     )

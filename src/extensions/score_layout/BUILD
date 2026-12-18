@@ -47,6 +47,7 @@ py_library(
     imports = ["."],
     visibility = ["//visibility:public"],
     deps = [
+        requirement("pydata-sphinx-theme"),
         requirement("sphinx"),
         "//src/helper_lib",
     ],

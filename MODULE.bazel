@@ -66,7 +66,23 @@ pip.parse(
     python_version = ADDITIONAL_PYTHON_VERSION,
     requirements_lock = "//src:requirements_py314.txt",
 )
-use_repo(pip, "docs_as_code_hub_env")
+
+# Tests and the IDE venv (ide_support) use this hub in addition to the docs hub.
+pip.parse(
+    envsubst = ["PIP_INDEX_URL"],
+    extra_pip_args = ["--index-url=${PIP_INDEX_URL:-https://pypi.org/simple/}"],
+    hub_name = "docs_as_code_dev_hub_env",
+    python_version = DEFAULT_PYTHON_VERSION,
+    requirements_lock = "//src:requirements_dev.txt",
+)
+pip.parse(
+    envsubst = ["PIP_INDEX_URL"],
+    extra_pip_args = ["--index-url=${PIP_INDEX_URL:-https://pypi.org/simple/}"],
+    hub_name = "docs_as_code_dev_hub_env",
+    python_version = ADDITIONAL_PYTHON_VERSION,
+    requirements_lock = "//src:requirements_dev_py314.txt",
+)
+use_repo(pip, "docs_as_code_dev_hub_env", "docs_as_code_hub_env")
 
 # Additional Python rules provided by aspect, e.g. an improved version of
 bazel_dep(name = "aspect_rules_py", version = "1.4.0")
