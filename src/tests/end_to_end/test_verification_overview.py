@@ -64,10 +64,10 @@ def test_overview_lists_every_feature_with_its_modules_and_report():
         "Component requirement test coverage Line coverage Branch coverage "
         "Work products",
         "Modern component feature Modern module (preview) 1 — — 100% valid "
-        "0% fully, 0% partly 67% 100% 0/5",
+        "0% fully, 0% partly 67% 100% 1/5",
         "Platform feature — 0 100% valid 0% fully, 0% partly — — — — —",
         "All features 1 100% valid 0% fully, 0% partly 100% valid "
-        "0% fully, 0% partly 67% 100% 0/5",
+        "0% fully, 0% partly 67% 100% 1/5",
     ]
     assert re.search(
         r'<a class="reference internal" href="modules/modern_module/index.html">'

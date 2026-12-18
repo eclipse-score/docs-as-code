@@ -14,6 +14,7 @@
 """Reference integration scenario for the public docs() API."""
 
 import json
+import re
 
 import pytest
 
@@ -54,6 +55,30 @@ def test_nested_component_package_is_mounted_by_its_module():
     generated_html = generated_page.read_text(encoding="utf-8")
     assert 'aria-label="On this page"' in generated_html
     assert "Edit on GitHub" not in generated_html
+
+
+@pytest.mark.bazel_slow
+def test_module_report_lists_needs_that_needextend_links_to_a_component():
+    """Tables and charts of the report count the same Needs."""
+    # Given a component with two direct requirements, and with a requirement and
+    # all its architecture elements linked by ``needextend``
+    # When the documentation of its module is built
+    result = run_scenario("run", "reference_integration/modern_module", ":docs")
+
+    # Then the requirements table lists all requirements
+    html = (result.build_dir / "index.html").read_text(encoding="utf-8")
+    requirements = html.split('<section id="component-requirements">')[1].split(
+        '<section id="component-architecture">'
+    )[0]
+    assert set(re.findall(r'href="[^"]*#(comp_req__\w+)"', requirements)) == {
+        "comp_req__modern_component__platform_feature",
+        "comp_req__scenarios__extended",
+        "comp_req__scenarios__versioned_link",
+    }
+
+    # And the charts count them and the architecture elements
+    assert "Requirements (QM) — Status: valid 3, invalid 0" in html
+    assert "Architecture Elements (QM) — Status: valid 2, invalid 0" in html
 
 
 @pytest.mark.bazel_slow
