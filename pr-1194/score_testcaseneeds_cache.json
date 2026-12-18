@@ -3892,9 +3892,37 @@
     "FullyVerifies": null
   },
   {
+    "name": "test_module_report__test_module_report_takes_version_from_collected_need",
+    "file": "src/extensions/score_sphinx_needs_templates/tests/test_module_report.py",
+    "line": "140",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": "interface-test",
+    "DerivationTechnique": "explorative-testing",
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
+    "name": "test_module_report__test_module_report_uses_written_version_before_need_is_collected",
+    "file": "src/extensions/score_sphinx_needs_templates/tests/test_module_report.py",
+    "line": "164",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": "interface-test",
+    "DerivationTechnique": "explorative-testing",
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
     "name": "test_module_report__test_module_report_without_link_derives_the_module_from_its_id",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_module_report.py",
-    "line": "136",
+    "line": "181",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
