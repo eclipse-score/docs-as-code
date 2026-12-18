@@ -15,12 +15,10 @@ sphinx-design
 sphinx-autobuild
 ruamel.yaml
 myst-parser
-PyGithub
 sphinxcontrib.mermaid
 
 # src/docs_cli/cli.py imports debugpy for its --debug option.
 debugpy
-rich
 
 # write out dynamically assembled Sphinx-Needs configuration in TOML format
 needs-config-writer
