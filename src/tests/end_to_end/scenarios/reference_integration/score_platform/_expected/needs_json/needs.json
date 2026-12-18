@@ -6,7 +6,7 @@
     "0.0.0": {
       "creator": {
         "program": "sphinx_needs",
-        "version": "9.3.0"
+        "version": "9.4.0"
       },
       "needs": {
         "feat__platform_feature": {
