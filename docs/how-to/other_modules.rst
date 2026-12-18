@@ -46,7 +46,8 @@ The documentation build is exposed via a Bazel macro that accepts an
 it gives all Needs of that module as they are published, including those of
 the bundles that the module mounts. ``:needs_json_file`` gives the same Needs
 and is still accepted. The ``:needs_json`` label remains accepted as a
-deprecated form without a warning for now. Reserve ``data`` for
+deprecated form without a warning for now. ``docs_bundle()`` accepts
+``external_needs`` as well; see :ref:`howto_bundle_external_needs`. Reserve ``data`` for
 non-needs runfiles such as custom tool outputs; a Needs inventory in ``data``
 fails the build.
 
