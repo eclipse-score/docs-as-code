@@ -16,6 +16,8 @@ import pytest
 
 from src.tests.end_to_end.helpers import run_scenario
 
+CONSUMERS = "external_needs_inputs/consumers"
+
 
 @pytest.mark.bazel_slow
 def test_public_docs_bundle_and_needs_json_file_inputs_resolve_needs():
@@ -26,3 +28,20 @@ def test_public_docs_bundle_and_needs_json_file_inputs_resolve_needs():
     assert "#feat_req__platform__feature" in html
     assert "#gd_req__external_bundle" in html
     assert "#gd_req__producer_root" in html
+
+
+@pytest.mark.bazel_slow
+def test_docs_label_gives_the_needs_of_bundles_that_the_project_mounts():
+    """A project names a producer's :docs.
+
+    It links to a Need of the producer's own pages and to one of a bundle
+    that the producer mounts: :docs gives both. The build is strict, so an
+    unresolved link fails it. Each link goes to the page where the producer
+    publishes the Need; the mounted bundle's page is below its mount point.
+    """
+    result = run_scenario("run", f"{CONSUMERS}/names_producer", ":docs")
+    html = (result.build_dir / "index.html").read_text(encoding="utf-8")
+
+    producer = "https://example.invalid/subdirectory-bundle-producer/main"
+    assert f"{producer}/index.html#wf__test_producer_root" in html
+    assert f"{producer}/embedded/index.html#wf__test_embedded" in html
