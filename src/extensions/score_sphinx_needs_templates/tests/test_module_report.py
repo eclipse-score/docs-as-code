@@ -84,9 +84,9 @@ def needs(monkeypatch: pytest.MonkeyPatch) -> dict[str, FakeNeed]:
     return by_id
 
 
-def _module_report(report_id: str, written_version: str | None) -> ModuleReport:
+def _module_report(report_id: str) -> ModuleReport:
     """Select a report's content like the template does."""
-    return templates._module_report(report_id, written_version)  # pyright: ignore[reportPrivateUsage]
+    return templates._module_report(report_id)  # pyright: ignore[reportPrivateUsage]
 
 
 def _selected(report: ModuleReport) -> dict[str, list[str]]:
@@ -107,7 +107,7 @@ def test_module_report_without_version_lists_every_component_once() -> None:
     """An empty version means the report is not limited to a version."""
     # Given a module that includes ``comp__a`` twice (see ``needs``)
     # When its report has no version
-    report = _module_report("mod_vrep__m", "")
+    report = _module_report("mod_vrep__m")
 
     # Then all Needs are listed, and no component is repeated
     assert (report.module_id, report.version) == ("mod__m", None)
@@ -131,7 +131,7 @@ def test_module_report_with_version_lists_only_requirements_in_scope(
     needs["mod_vrep__m"]["applies_to_module_version"] = "v1.0"
 
     # When its content is selected
-    report = _module_report("mod_vrep__m", "v1.0")
+    report = _module_report("mod_vrep__m")
 
     # Then newer requirements and the component without any other are left out
     assert _selected(report) == {"comp__a": ["comp_req__a_old", "comp_arc_sta__a"]}
@@ -142,40 +142,26 @@ def test_module_report_with_version_lists_only_requirements_in_scope(
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
-def test_module_report_takes_version_from_collected_need(
+def test_module_report_ignores_a_version_passed_by_the_template(
     needs: dict[str, FakeNeed],
 ) -> None:
-    """A version set by ``needextend`` is only in the collected Need.
+    """Templates that still pass the version as second argument keep working.
 
-    The template passes the version as written in the report Need, which does
-    not know about ``needextend``.
+    Only the collected report Need knows a version that ``needextend`` sets.
     """
-    # Given a collected report Need whose version a needextend set to v1.0
+    # Given a collected report Need that applies to v1.0
     needs["mod_vrep__m"]["applies_to_module_version"] = "v1.0"
 
-    # When the template passes the version as written, i.e. none
-    report = _module_report("mod_vrep__m", "")
+    # When templates pass a different version, by position or by name
+    reports = [
+        templates._module_report("mod_vrep__m", "v2.0"),  # pyright: ignore[reportPrivateUsage]
+        templates._module_report("mod_vrep__m", version="v2.0"),  # pyright: ignore[reportPrivateUsage]
+    ]
 
-    # Then the report is limited to v1.0 like the rest of the report
-    assert report.version == "v1.0"
-    assert _selected(report) == {"comp__a": ["comp_req__a_old", "comp_arc_sta__a"]}
-
-
-@pytest.mark.usefixtures("needs")
-@add_test_properties(
-    partially_verifies=[],
-    test_type="interface-test",
-    derivation_technique="explorative-testing",
-)
-def test_module_report_uses_written_version_before_need_is_collected() -> None:
-    """In the first read of a page, its report Need is not collected yet."""
-    # Given a report Need that is not in the collection
-    # When the template passes the version written in it
-    report = _module_report("doc__m_verification_report", "v1.0")
-
-    # Then that version limits the report
-    assert report.version == "v1.0"
-    assert list(_selected(report)) == ["comp__a"]
+    # Then the version of the Need limits each report
+    for report in reports:
+        assert report.version == "v1.0"
+        assert _selected(report) == {"comp__a": ["comp_req__a_old", "comp_arc_sta__a"]}
 
 
 @pytest.mark.usefixtures("needs")
@@ -188,7 +174,7 @@ def test_module_report_without_link_derives_the_module_from_its_id() -> None:
     """A generic ``document`` may name its module only in its own ID."""
     # Given a report ID without any ``belongs_to`` link
     # When its content is selected
-    report = _module_report("doc__m_verification_report", None)
+    report = _module_report("doc__m_verification_report")
 
     # Then the module named in the ID is used
     assert report.module_id == "mod__m"

@@ -21,11 +21,11 @@
   work — and real headings are what give the report its TOC entries and
   per-component navigation.
 #}
-{# Unset/empty ``applies_to_module_version`` keeps the report unscoped (all
-   components and requirements shown), which is what the "_latest" report
-   relies on. ``module_report`` prefers the collected value, which includes a
-   version set by ``needextend``; the one passed here is only its fallback. #}
-{% set report = module_report(id, applies_to_module_version|default(None, true)) %}
+{# ``module_report`` takes the version from the report Need's
+   ``applies_to_module_version``, including one set by ``needextend``.
+   Unset/empty keeps the report unscoped (all components and requirements
+   shown), which is what the "_latest" report relies on. #}
+{% set report = module_report(id) %}
 
 {#- ``workproduct_rows``, ``id_filter_list``, ``safety_chart_row`` and the
     ``component_workproducts`` list are render helpers shared with the

@@ -29,10 +29,11 @@ The extension provides:
   that supplied a document. A template passes its own `docname` to scope a
   report to its module; its own `bazel_module` field is still empty while the
   template is rendered;
-* the `module_report(id, applies_to_module_version)` helper, which selects the
-  module, components, requirements and architecture elements of a module
-  verification report. The version of the collected report Need, including one
-  set by `needextend`, takes precedence over the passed one;
+* the `module_report(id)` helper, which selects the module, components,
+  requirements and architecture elements of a module verification report. It
+  takes the version from the report Need's `applies_to_module_version`,
+  including one set by `needextend`. A version passed as second argument is
+  accepted and ignored;
 * the `id_filter_list`, `workproduct_rows`, `safety_chart_row` and
   `chart_legend` helpers, which render RST fragments shared by several report
   templates;

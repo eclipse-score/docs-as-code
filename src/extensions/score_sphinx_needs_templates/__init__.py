@@ -279,7 +279,7 @@ any_req_in_report_version = AnyRequirementInReportVersion()
 _any_req_in_report_version_callable = any_req_in_report_version
 
 
-def _module_report(report_id: str, written_version: str | None) -> ModuleReport:
+def _module_report(report_id: str, version: str | None = None) -> ModuleReport:
     """Select the content of a module verification report.
 
     The module is the report's ``belongs_to`` target. A ``document`` may also
@@ -290,17 +290,22 @@ def _module_report(report_id: str, written_version: str | None) -> ModuleReport:
     requirements in its scope are listed and a component without any is left
     out. Architecture elements have no version scope.
 
-    The version is the report's ``applies_to_module_version``. The collected
-    report Need has every ``needextend`` applied, so its value counts. Only
-    while the report Need is not collected yet, e.g. in the first read of its
-    page, the template's ``written_version`` (the value as written in the Need)
-    is used. Without a version the report is not limited to one.
+    The version is the ``applies_to_module_version`` of the collected report
+    Need, which includes a version that ``needextend`` sets. Without one the
+    report is not limited to a version. When a page is read for the first time,
+    its report Need is not collected yet, so that read gives an unlimited
+    report; the HTML build reads report pages again once all Needs are
+    collected (see ``_reread_post_template_pages``).
+
+    Templates may still pass the version, as second argument or as
+    ``version=``. It is ignored, so that such templates keep working.
     """
+    del version
     report = _find_need(_get_available_needs(), report_id)
     if report is not None:
-        version = report.get("applies_to_module_version") or None
+        report_version = report.get("applies_to_module_version") or None
     else:
-        version = written_version or None
+        report_version = None
     module_ids = [
         need["id"]
         for need in _linked_needs_callable(report_id, "belongs_to")
@@ -323,17 +328,17 @@ def _module_report(report_id: str, written_version: str | None) -> ModuleReport:
             for need in _linked_needs_callable(component_id, "satisfied_by_back")
             if need["type"] == "comp_req"
         ]
-        if not any_req_in_report_version(requirements, version):
+        if not any_req_in_report_version(requirements, report_version):
             continue
         elements = _linked_needs_callable(component_id, "belongs_to_back")
         components.append(
             ReportComponent(
                 component,
-                [n for n in requirements if req_in_report_version(n, version)],
+                [n for n in requirements if req_in_report_version(n, report_version)],
                 [n for n in elements if n["type"] in _ARCHITECTURE_TYPES],
             )
         )
-    return ModuleReport(module_id, version, components)
+    return ModuleReport(module_id, report_version, components)
 
 
 class _ReferencedIds:
