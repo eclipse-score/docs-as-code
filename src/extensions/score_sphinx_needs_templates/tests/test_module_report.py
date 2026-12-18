@@ -142,20 +142,25 @@ def test_module_report_with_version_lists_only_requirements_in_scope(
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
-def test_module_report_ignores_a_version_passed_by_the_template(
+def test_module_report_takes_the_version_only_from_the_report_need(
     needs: dict[str, FakeNeed],
 ) -> None:
-    """Templates that still pass the version as second argument keep working.
+    """Templates call ``module_report`` with or without a version and get the same report.
 
-    Only the collected report Need knows a version that ``needextend`` sets.
+    Only the collected report Need knows a version that ``needextend`` sets,
+    so a version passed by an older template is ignored. The calls go through
+    the callable registered in ``needs_render_context``, which is what the
+    templates see.
     """
     # Given a collected report Need that applies to v1.0
     needs["mod_vrep__m"]["applies_to_module_version"] = "v1.0"
+    module_report = templates._module_report_callable  # pyright: ignore[reportPrivateUsage]
 
-    # When templates pass a different version, by position or by name
+    # When templates pass no version, or a different one by position or by name
     reports = [
-        templates._module_report("mod_vrep__m", "v2.0"),  # pyright: ignore[reportPrivateUsage]
-        templates._module_report("mod_vrep__m", version="v2.0"),  # pyright: ignore[reportPrivateUsage]
+        module_report("mod_vrep__m"),
+        module_report("mod_vrep__m", "v2.0"),
+        module_report("mod_vrep__m", version="v2.0"),
     ]
 
     # Then the version of the Need limits each report
