@@ -225,6 +225,7 @@ def test_load_bundle_metadata_and_direct_targets(tmp_path: Path) -> None:
                         "label": "@@//pkg:memory",
                         "name": "memory",
                         "bazel_module": "score_memory",
+                        "package": "pkg",
                         "primary_need_id": "comp__memory",
                         "code_targets": [
                             {"label": "@@//pkg:memory_core", "type": "cc_library"},
@@ -243,6 +244,7 @@ def test_load_bundle_metadata_and_direct_targets(tmp_path: Path) -> None:
         label="@@//pkg:memory",
         name="memory",
         bazel_module="score_memory",
+        package="pkg",
         primary_need_id="comp__memory",
         code_targets=(
             BazelTarget(label="@@//pkg:memory_core", type="cc_library"),

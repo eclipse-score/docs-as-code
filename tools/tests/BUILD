@@ -11,7 +11,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 
-load("@docs_as_code_hub_env//:requirements.bzl", "all_requirements")
 load("@score_tools//score_pytest:pytest.bzl", "score_pytest")
 
 score_pytest(
@@ -21,5 +20,5 @@ score_pytest(
     deps = [
         "//src/helper_lib",
         "//tools:module_verification_reports",
-    ] + all_requirements,
+    ],
 )

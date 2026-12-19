@@ -12,6 +12,7 @@
 # *******************************************************************************
 import os
 import re
+from pathlib import PurePosixPath
 
 from score_metamodel import (
     CheckLogger,
@@ -20,7 +21,20 @@ from score_metamodel import (
 from sphinx.application import Sphinx
 from sphinx_needs.need_item import NeedItem
 
-from src.extensions.score_mounts import get_document_bundle
+from src.extensions.score_mounts import get_document_bundle, get_document_source_path
+
+
+def _legacy_path(docname: str) -> str:
+    """LEGACY COMPATIBILITY: the path this check used before bundle paths.
+
+    Not backed by tool_req__docs_common_attr_id_scheme. Accepted only so that
+    existing IDs keep passing; remove it with the next major release (#1166).
+
+    - The docname's directory depends on where a composition mounts a bundle,
+      so the same ID can pass mounted and fail in the bundle's own build.
+    - A top-level document has no directory and falls back to its own name.
+    """
+    return os.path.dirname(docname) or docname
 
 
 # req-Id: tool_req__docs_common_attr_id_scheme
@@ -48,23 +62,27 @@ def id_contains_feature(app: Sphinx, need: NeedItem, log: CheckLogger):
         return
     featureparts = re.split(r"[_-]", feature)
 
-    dir_docname = os.path.dirname(str(need.get("docname", "")))
-
-    # If the 'rst' file is not in a directory, the above expression will be "".
-    # Even if the need itself has a docname. That's why we have this logic here.
-    # NOTE: This does not match the process requirements
-    docname = dir_docname if dir_docname else need.get("docname", "")
+    # Look for the feature in the bundle's Bazel package followed by the
+    # document's path within the bundle. Unlike the docname, which depends on
+    # where the bundle is mounted, this path is the same whether the bundle is
+    # built by itself or mounted elsewhere.
+    docname = str(need.get("docname") or "")
+    source = get_document_source_path(app, docname) or PurePosixPath(docname)
+    # A top-level document has no directory.
+    path = "" if source.parent == PurePosixPath(".") else source.parent.as_posix()
+    paths = [p.lower() for p in (path, _legacy_path(docname)) if p]
 
     # allow if any feature part is contained in UID
     foundfeatpart = any(
-        featurepart.lower() in docname.lower()
+        featurepart.lower() in p
+        for p in paths
         for featurepart in featureparts
-        if featureparts and featurepart and docname
+        if featurepart
     )
     allowed_parts = list(app.config.required_in_id)
     # docs() allows X in score_X's own build. Keep allowing it wherever another
     # module mounts score_X's bundle.
-    bundle = get_document_bundle(app, str(need.get("docname") or ""))
+    bundle = get_document_bundle(app, docname)
     if bundle and bundle.bazel_module:
         allowed_parts.append(bundle.bazel_module.split("_", 1)[-1])
     found_allowed_part = any(
@@ -75,12 +93,13 @@ def id_contains_feature(app: Sphinx, need: NeedItem, log: CheckLogger):
     initials = (
         "".join(fp[0].lower() for fp in featureparts) if len(featureparts) > 1 else ""
     )
-    foundinitials = bool(initials) and docname and initials in docname.lower()
+    foundinitials = bool(initials) and any(initials in p for p in paths)
     if not (foundfeatpart or foundinitials or found_allowed_part):
         parts_display = ", ".join(f"'{p}'" for p in featureparts)
         config_display = ", ".join(f"'{p}'" for p in app.config.required_in_id) or "[]"
 
-        fix_options = [f"rename the feature part to match a segment of '{docname}'"]
+        shown_path = path or _legacy_path(docname)
+        fix_options = [f"rename the feature part to match a segment of '{shown_path}'"]
         if initials:
             fix_options.append(f"use correct abbreviation '{initials}'")
         fix_options.append(
@@ -88,7 +107,7 @@ def id_contains_feature(app: Sphinx, need: NeedItem, log: CheckLogger):
         )
 
         combined_msg = (
-            f"Feature part {parts_display} not found in path '{docname}'. "
+            f"Feature part {parts_display} not found in path '{shown_path}'. "
             "\nHow can you fix this:\n=>"
             f"{'\n=> '.join(fix_options)}.\n"
         )

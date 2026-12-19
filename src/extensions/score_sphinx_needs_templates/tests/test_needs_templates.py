@@ -21,6 +21,7 @@ import pytest
 import score_sphinx_needs_templates as templates
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx.testing.util import SphinxTestApp
+from sphinx.util._serialise import stable_hash  # pyright: ignore[reportPrivateUsage]
 
 
 def _section_text(page: str, section_id: str) -> str:
@@ -398,6 +399,36 @@ def test_safety_chart_row_indent_nests_every_line() -> None:
     test_type="interface-test",
     derivation_technique="explorative-testing",
 )
+def test_render_context_helpers_hash_the_same_in_every_build(tmp_path: Path) -> None:
+    """Every value that the extension adds to the render context has no address."""
+    (tmp_path / "conf.py").write_text(
+        'extensions = ["sphinx_needs", "score_sphinx_needs_templates"]\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "index.rst").write_text("Index\n=====\n", encoding="utf-8")
+    app = SphinxTestApp(srcdir=tmp_path, outdir=tmp_path / "_build")
+    try:
+        render_context = dict(app.config.needs_render_context)
+    finally:
+        app.cleanup()
+
+    assert "module_report" in render_context
+    for key, value in render_context.items():
+        # Why str(): Sphinx hashes a config value with ``str(value)``. A
+        # memory address in it changes the hash on each run.
+        assert " at 0x" not in str(value), key
+    for value in render_context.values():
+        if isinstance(value, templates._StableReprHelper):  # pyright: ignore[reportPrivateUsage]
+            # Why a second instance: it has a different memory address, as the
+            # same helper has in a separate build process.
+            assert stable_hash(value) == stable_hash(type(value)())
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="explorative-testing",
+)
 def test_id_filter_list_renders_quoted_literal() -> None:
     """The id filter list is rendered as a quoted JSON-like literal."""
     id_filter_list = vars(templates)["_IdFilterList"]()
@@ -416,7 +447,7 @@ def test_workproduct_rows_filter_by_owner_then_slug() -> None:
     workproduct_rows = vars(templates)["_WorkproductRows"]()
 
     rows = workproduct_rows(
-        "comp__my_comp", "mycomp", [["wp__dfa", "DFA"], ["wp__fmea", "FMEA"]]
+        "comp__my_comp", "My_Comp", [["wp__dfa", "DFA"], ["wp__fmea", "FMEA"]]
     )
 
     assert rows.count("      * - :need:`") == 2
@@ -439,7 +470,7 @@ def test_workproduct_rows_filter_by_owner_then_slug() -> None:
 def test_workproduct_rows_filter_prefers_belongs_to_over_id() -> None:
     """A matching belongs_to value wins over the id-slug fallback."""
     rows = vars(templates)["_WorkproductRows"]()(
-        "comp__engine_core", "enginecore", [["wp__dfa", "DFA"]]
+        "comp__engine_core", "Engine Core", [["wp__dfa", "DFA"]]
     )
     doc_filter = rows.split(":filter: ", 1)[1].split("\n", 1)[0]
 

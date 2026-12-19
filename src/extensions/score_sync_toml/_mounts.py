@@ -14,11 +14,10 @@
 
 from __future__ import annotations
 
-import tempfile
 from pathlib import Path
 from typing import Any
 
-from sphinx.config import Config
+from sphinx.application import Sphinx
 
 from src.helper_lib import find_git_root, get_runfiles_dir
 
@@ -51,8 +50,8 @@ def _toml_dir(entry: dict[str, Any]) -> str:
     return _toml_path(Path(entry["dir"]))
 
 
-def materialize_mounts(entries: list[dict[str, Any]]) -> Path | None:
-    """Write resolved mounts as a temporary, Git-root-relative TOML merge file."""
+def materialize_mounts(entries: list[dict[str, Any]], outdir: Path) -> Path | None:
+    """Write resolved mounts as a Git-root-relative TOML merge file in ``outdir``."""
     if not entries:
         return None
     lines: list[str] = []
@@ -79,14 +78,19 @@ def materialize_mounts(entries: list[dict[str, Any]]) -> Path | None:
         if entry.get("entry_doc", "index") != "index":
             lines.append(f"entry_doc = {_toml_string(entry['entry_doc'])}")
         lines.append("")
-    outdir = Path(tempfile.mkdtemp(prefix="score_sync_toml_"))
+    # Why a fixed path: Sphinx hashes ``needscfg_merge_toml_files`` to decide
+    # if the HTML pages are out of date. A new temporary folder on each run
+    # changes that hash, so Sphinx writes all pages again.
+    outdir.mkdir(parents=True, exist_ok=True)
     fragment = outdir / "score_mounts.toml"
     fragment.write_text("\n".join(lines), encoding="utf-8")
     return fragment
 
 
-def register_mounts(config: Config) -> None:
+def register_mounts(app: Sphinx) -> None:
     """Merge configured mount entries into the generated ``ubproject.toml``."""
-    fragment = materialize_mounts(config.mounts)
+    # Why the doctree folder: it belongs to this build and has the same path
+    # on each run. The HTML output folder would publish the file.
+    fragment = materialize_mounts(app.config.mounts, Path(app.doctreedir))
     if fragment is not None:
-        config.needscfg_merge_toml_files.append(str(fragment))
+        app.config.needscfg_merge_toml_files.append(str(fragment))

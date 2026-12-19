@@ -108,8 +108,7 @@ def _needs_json_path(path: Path) -> Path:
 
     The deprecated ``needs_json`` target gives a directory, with needs.json
     in it. Every other inventory target (``needs_json_file``, the own Needs
-    export of ``docs()`` or a ``docs_bundle``) gives the needs.json file
-    itself.
+    export of a ``docs_bundle``) gives the needs.json file itself.
     """
     return path / "needs.json" if path.is_dir() else path
 
