@@ -31,7 +31,7 @@
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/score.css?v=7323143a" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/score.css?v=a34e2d4f" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/score_needs.css?v=6a6a7ab0" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/score_design.css?v=f381fa98" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
@@ -149,7 +149,7 @@
     <img src="../../_static/Eclipse-S-CORE-dark.png" class="logo__image only-dark pst-js-only" alt="Eclipse S-CORE documentation - Home"/>
   
   
-    <p class="title logo__title">docs-as-code</p>
+    <p class="title logo__title">docs-as-code | feat/logo-version</p>
   
 </a></div>
     
@@ -556,6 +556,12 @@ bundle-owned source roots. This avoids assigning a bundle to skipped,
 conflicting, or data-only mounts. The bundle metadata pass in
 <code class="docutils literal notranslate"><span class="pre">score_metamodel</span></code> consumes this mapping without inspecting paths or mount
 configuration.</p>
+<p>For the same docnames, <code class="docutils literal notranslate"><span class="pre">get_document_source_path(app,</span> <span class="pre">docname)</span></code> returns the
+bundle’s Bazel package followed by the document’s path within the bundle.
+Bazel writes the package into the manifest’s bundle metadata. This
+path is the same whether the bundle is built by itself or mounted,
+so the <code class="docutils literal notranslate"><span class="pre">id_contains_feature</span></code> check uses it. The check still accepts the
+docname’s directory as a marked legacy fallback.</p>
 <p>The rule rejects conflicting final placements before Sphinx starts. A mount
 without <code class="docutils literal notranslate"><span class="pre">attach_to</span></code> is attached to the <code class="docutils literal notranslate"><span class="pre">index</span></code> document beside its
 <code class="docutils literal notranslate"><span class="pre">mount_at</span></code>; <code class="docutils literal notranslate"><span class="pre">attach_to</span></code> overrides that target. The Python
