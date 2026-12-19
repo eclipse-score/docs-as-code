@@ -88,10 +88,14 @@ def update_config(app: Sphinx, _config: Any):
     default_theme_options = html_options.return_html_theme_options(app)
     user_theme_options = app.config.html_theme_options
 
-    logo_options = {
-        **default_theme_options.get("logo", {}),
-        **user_theme_options.get("logo", {}),
-    }
+    if "logo" in user_theme_options:
+        logo_options = user_theme_options["logo"].copy()
+        logo_options.setdefault(
+            "text",
+            default_theme_options.get("logo", {}).get("text", ""),
+        )
+    else:
+        logo_options = default_theme_options.get("logo", {}).copy()
 
     app.config.html_theme_options = {
         **default_theme_options,

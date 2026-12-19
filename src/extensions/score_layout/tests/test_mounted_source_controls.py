@@ -64,7 +64,7 @@ def test_default_logo_assets_are_available() -> None:
 def test_logo_override_preserves_documentation_metadata(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A custom logo image must not remove the documentation name and version."""
+    """A custom logo preserves its fields and receives documentation metadata."""
 
     # Arrange
     custom_logo = "custom-logo.png"
@@ -110,9 +110,62 @@ def test_logo_override_preserves_documentation_metadata(
     logo = config.html_theme_options["logo"]
 
     assert logo["image_light"] == custom_logo
-    assert Path(logo["image_dark"]).name == "Eclipse-S-CORE-dark.png"
+    assert "image_dark" not in logo
+    assert "alt_text" not in logo
     assert logo["text"] == "score | main"
-    assert logo["alt_text"] == "Eclipse S-CORE documentation - Home"
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
+def test_logo_override_preserves_explicit_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Explicitly configured logo text must not be overwritten."""
+
+    config = SimpleNamespace(
+        needs_layouts={},
+        needs_default_layout="",
+        html_theme="",
+        html_context={
+            "github_user": "dummy",
+            "github_repo": "dummy",
+        },
+        html_theme_options={
+            "logo": {
+                "image_light": "custom-logo.png",
+                "text": "Custom documentation",
+            },
+        },
+        html_static_path=[],
+        needs_flow_configs={},
+        score_doc_name="score",
+        score_doc_ref="main",
+    )
+
+    app = cast(
+        Sphinx,
+        SimpleNamespace(
+            config=config,
+            add_css_file=Mock(),
+        ),
+    )
+
+    monkeypatch.setattr(
+        "src.extensions.score_layout.config_setdefault",
+        lambda config, name, value: None,
+    )
+
+    update_config(app, config)
+
+    logo = config.html_theme_options["logo"]
+
+    assert logo["image_light"] == "custom-logo.png"
+    assert logo["text"] == "Custom documentation"
+    assert "image_dark" not in logo
+    assert "alt_text" not in logo
 
 
 def test_version_switcher_is_not_fetched_at_build_time() -> None:

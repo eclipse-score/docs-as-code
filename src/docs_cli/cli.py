@@ -225,16 +225,17 @@ def resolve_documentation_metadata(
     else:
         doc_name = ""
 
-    # Explicit publication metadata takes precedence.
-    doc_ref = env.get("SCORE_DOC_REF", "").strip()
+    github_head_ref = env.get("GITHUB_HEAD_REF", "").strip()
+    github_ref = env.get("GITHUB_REF", "").strip()
 
-    if not doc_ref:
-        github_ref = env.get("GITHUB_REF", "")
-
-        if github_ref.startswith("refs/tags/"):
-            doc_ref = github_ref.removeprefix("refs/tags/")
-        elif github_ref == "refs/heads/main":
-            doc_ref = "main"
+    if github_head_ref and github_ref.startswith("refs/pull/"):
+        doc_ref = github_head_ref
+    elif github_ref.startswith("refs/tags/"):
+        doc_ref = github_ref.removeprefix("refs/tags/")
+    elif github_ref.startswith("refs/heads/"):
+        doc_ref = github_ref.removeprefix("refs/heads/")
+    else:
+        doc_ref = ""
 
     if not doc_ref and git_root:
         tag = subprocess.run(
