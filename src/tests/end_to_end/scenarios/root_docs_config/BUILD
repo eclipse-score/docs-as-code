@@ -13,6 +13,8 @@
 
 load("@score_docs_as_code//:docs.bzl", "docs", "docs_bundle")
 
+exports_files(["metamodel.yaml"])
+
 # The root documentation target owns the structured configuration. Its legacy
 # conf.py deliberately contains a value that must not cross the root-docs
 # configuration boundary.
@@ -32,8 +34,27 @@ docs(
 # through the independent internal config target.
 docs_bundle(
     name = "component",
+    bundles = [{
+        "bundle": ":nested_component",
+        "mount_at": "published-child",
+    }],
     root_docs = "//root_docs_config:docs",
     source_dir = "component",
+    visibility = ["//visibility:public"],
+)
+
+docs_bundle(
+    name = "nested_component",
+    root_docs = "//root_docs_config:docs",
+    source_dir = "nested_component",
+    visibility = ["//visibility:public"],
+)
+
+# Reuse a published bundle's sources under a different, unpublished label.
+docs_bundle(
+    name = "unmounted_component",
+    root_docs = "//root_docs_config:docs",
+    source_dir = "nested_component",
 )
 
 # This bundle's Need ID is valid only when the root's legacy conf.py is

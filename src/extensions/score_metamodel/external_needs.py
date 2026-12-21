@@ -116,9 +116,9 @@ def _needs_json_path(path: Path) -> Path:
 def _base_url(json_file: Path, needs_json_data: dict[str, object]) -> str:
     """Return the base URL passed to Sphinx-Needs for this inventory.
 
-    The URL is the ``project_url`` that the producing build wrote into its
-    needs.json, plus ``/main``. A trailing ``/`` of ``project_url`` is
-    dropped, so ``https://x/`` and ``https://x`` give the same URL.
+    The base is the producing project's URL plus the published version,
+    currently ``/main``. A standalone bundle additionally supplies the path
+    where its root project publishes its pages.
 
     The own Needs export of a ``docs_bundle`` without ``project_url`` gets
     the reserved ``_UNPUBLISHED_BASE_URL``. Any other inventory without
@@ -128,7 +128,9 @@ def _base_url(json_file: Path, needs_json_data: dict[str, object]) -> str:
     if not project_url and json_file.parent.name.endswith(_BUNDLE_EXPORT_DIR_SUFFIX):
         project_url = _UNPUBLISHED_BASE_URL
     # The version part is always "main" for now.
-    return project_url + "/main"
+    published_mount = cast(str, needs_json_data.get("published_mount", ""))
+    base_url = project_url + "/main"
+    return f"{base_url}/{published_mount}" if published_mount else base_url
 
 
 def _read_inventory(json_file: Path) -> dict[str, object] | None:
@@ -154,13 +156,15 @@ def connect_external_needs(app: Sphinx, config: Config):
     example in a plain ``sphinx-build`` run), the value is empty and no
     external Needs are loaded.
     """
-    # Export each bundle's resolved project URL. The Bazel bundle provider
-    # supplies the package-relative value, so inventories from different
-    # bundles retain stable links to their own documentation roots.
+    # Standalone exports keep bundle-relative docnames. Record their published
+    # mount separately from the project URL to reconstruct external links.
     bundle_export = bool(config.score_bundle_needs_export)
+    export_fields = ["project_url"]
+    if bundle_export and config.published_mount:
+        export_fields.append("published_mount")
     extend_needs_json_exporter(
         config,
-        ["project_url"],
+        export_fields,
         log_missing=not bundle_export,
     )
 

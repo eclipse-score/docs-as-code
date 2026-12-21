@@ -182,17 +182,6 @@ def _parent_index_docname(mount_at):
     parent = mount_at.rsplit("/", 1)[0] if "/" in mount_at else ""
     return join_path(parent, "index")
 
-def _package_relative_project_url(base_url, package_path):
-    """Append a bundle's workspace-relative Bazel package to its project URL.
-
-    ``project_url`` identifies the documentation root represented by the
-    bundle. A bundle declared from a nested Bazel package therefore needs a
-    package-specific URL, while an empty root package keeps the configured URL
-    unchanged. The base URL is retained separately in ``DocsBundleInfo`` so a
-    child of a child does not append all ancestor package paths repeatedly.
-    """
-    return join_path(base_url, package_path)
-
 def sphinx_config_options(project, project_url = "", required_in_id = ""):
     """Serialize semantic bundle configuration for the Sphinx action boundary."""
     options = [
@@ -210,7 +199,7 @@ def _docs_config_impl(ctx):
     """Publish the structured configuration for one ``docs()`` root."""
     return [DocsConfigInfo(values = struct(
         project = ctx.attr.project,
-        project_url_base = ctx.attr.project_url,
+        project_url = ctx.attr.project_url,
         required_in_id = ctx.attr.required_in_id,
         metamodel = ctx.file.metamodel,
     ))]
@@ -751,21 +740,9 @@ def _docs_bundle_impl(ctx):
     # later by the Needs action.
     if ctx.attr.root_docs_config:
         root_config = ctx.attr.root_docs_config[DocsConfigInfo].values
-        project_url = root_config.project_url_base
-        if not ctx.attr.is_root_bundle:
-            # A reusable bundle represents the package in which it is
-            # declared, so its local Needs inventory gets a package-relative
-            # URL. The root bundle itself represents the configured project;
-            # keeping its canonical URL unchanged is required by consumers
-            # that import the root inventory as external Needs.
-            project_url = _package_relative_project_url(
-                root_config.project_url_base,
-                ctx.label.package,
-            )
         bundle_config = struct(
             project = root_config.project,
-            project_url = project_url,
-            project_url_base = root_config.project_url_base,
+            project_url = root_config.project_url,
             required_in_id = root_config.required_in_id,
             metamodel = root_config.metamodel,
         )
@@ -778,7 +755,6 @@ def _docs_bundle_impl(ctx):
         bundle_config = struct(
             project = ctx.attr.project_name or ctx.label.name,
             project_url = "",
-            project_url_base = "",
             required_in_id = "",
             metamodel = ctx.file.metamodel,
         )
@@ -838,10 +814,6 @@ _docs_bundle = rule(
             default = Label("@score_docs_as_code//src/extensions/score_metamodel:metamodel_yaml"),
         ),
         "root_docs_config": attr.label(providers = [DocsConfigInfo]),
-        # ``docs()`` marks its own bundle so its exported project URL stays at
-        # the configured canonical root. Standalone docs_bundle targets use
-        # their Bazel package as the relative URL suffix.
-        "is_root_bundle": attr.bool(default = False),
         # True for the own-only view of a bundle: its own pages, data and
         # assets, without child bundles and their files. The bundle's own
         # Needs build reads this view, so it exports only the bundle's own
@@ -864,7 +836,6 @@ def create_bundle(
         code_targets = [],
         code_files = None,
         root_docs_config = None,
-        is_root_bundle = False,
         project_name = None,
         own_only = False,
         visibility = None,
@@ -908,7 +879,6 @@ def create_bundle(
         code_targets = code_targets,
         code_files = code_files,
         root_docs_config = root_docs_config,
-        is_root_bundle = is_root_bundle,
         own_only = own_only,
         visibility = visibility,
         **kwargs

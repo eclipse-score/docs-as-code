@@ -59,11 +59,33 @@ def _sphinx_docs_impl(ctx):
         # ``required_in_id`` is the effective value from the bundle provider;
         # the bundle's root-docs association has already supplied it when this
         # is a child bundle.
+        project_url = bundle_config.project_url
+        published_mount = ""
+        if ctx.attr.publishing_bundle:
+            # The own-only bundle entry has the public bundle's label. The
+            # publisher's entries already contain fully rebased mount paths,
+            # including all intermediate mounts. Read only the scalar path
+            # here, without adding the publisher's source files to the action.
+            bundle_label = bundle.entries[0].bundle_label
+            matches = [
+                entry.mount_at
+                for entry in ctx.attr.publishing_bundle[DocsBundleInfo].entries
+                if entry.bundle_label == bundle_label
+            ]
+            if matches:
+                published_mount = matches[0]
+            else:
+                # A bundle can inherit project configuration without being
+                # mounted by that project. It has no published URL in that case.
+                project_url = ""
+
         config_options = sphinx_config_options(
             project = bundle_config.project,
-            project_url = bundle_config.project_url,
+            project_url = project_url,
             required_in_id = bundle_config.required_in_id,
         )
+        if project_url and published_mount:
+            config_options.append("--define=published_mount=" + published_mount)
 
         # Configuration-free actions need a concrete metamodel input. Use an
         # explicitly supplied label first, then the bundle's inherited default.
@@ -137,6 +159,8 @@ sphinx_docs = rule(
     implementation = _sphinx_docs_impl,
     attrs = {
         "bundle": attr.label(providers = [DocsBundleInfo], mandatory = True),
+        # Placement metadata only. The action never reads the root's sources.
+        "publishing_bundle": attr.label(providers = [DocsBundleInfo]),
         "config": attr.label(allow_single_file = True),
         "data": attr.label_list(allow_files = True),
         "tools": attr.label_list(allow_files = True),
