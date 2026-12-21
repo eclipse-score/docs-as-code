@@ -204,9 +204,9 @@ def test_optional_workflow_report_tracks_appearance_changes_and_removal(
     """Each CLI invocation reads the report even when Bazel inputs are unchanged."""
     summaries = {
         state: modern_module_renders[state].first_coverage_summary()
-        for state in ("sarif_only", "baseline", "changed", "no_reports")
+        for state in ("before_coverage", "baseline", "changed", "no_reports")
     }
-    assert summaries["sarif_only"]["files"] == {"total": 6, "measured": 0}
+    assert summaries["before_coverage"]["files"] == {"total": 6, "measured": 0}
     assert summaries["baseline"]["lines"]["percent"] == 67
     assert summaries["changed"]["lines"]["percent"] == 33
     assert summaries["no_reports"]["files"] == {"total": 6, "measured": 0}

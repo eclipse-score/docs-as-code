@@ -34,7 +34,14 @@ _PACKAGE_DIR = TEST_ROOT / scenario_package(SCENARIO)
 
 # The order of the states. Each state changes the staged reports of the state
 # before it, so the tests also see how a render reacts to a changed report.
-STATES = ("sarif_only", "baseline", "equivalent", "changed", "no_reports")
+STATES = (
+    "sarif_only",
+    "before_coverage",
+    "baseline",
+    "equivalent",
+    "changed",
+    "no_reports",
+)
 
 
 class _CoverageCharts(HTMLParser):
@@ -125,6 +132,11 @@ def render_all_states() -> Renders:
         report.unlink()
         with staged_static_analysis_report(_PACKAGE_DIR / "static_analysis.sarif"):
             states["sarif_only"] = _render()
+
+        # Why this render has no reports: from here to "baseline" only the
+        # coverage report changes, so a test can show that this change alone
+        # updates the summary.
+        states["before_coverage"] = _render()
 
         report.write_bytes(original)
         states["baseline"] = _render()
