@@ -29,7 +29,7 @@
 # its entries are consumed by the mounts manifest action. Keeping both consumers
 # on this provider ensures that source ownership and runtime placement agree.
 
-load("@score_docs_as_code//:bzl/basics.bzl", "get_relative_path", "join_path", "require_bazel_module_name", "visible_through")
+load("@score_docs_as_code//:bzl/basics.bzl", "bundle_provenance_name", "get_relative_path", "join_path", "visible_through")
 
 # Internal data passed between bundle targets and eventually consumed by an
 # adapter such as the Sphinx mounts manifest. Users configure bundles through
@@ -894,7 +894,7 @@ def create_bundle(
         sourcelinks_json = sourcelinks_json,
         source_dir = source_dir if source_dir != None else "",
         entry_doc = entry_doc,
-        bazel_module = require_bazel_module_name(),
+        bazel_module = bundle_provenance_name(),
         primary_need_id = normalized_primary_need_id,
         bundles = [bundle.bundle for bundle in parsed_bundles],
         bundle_mount_ats = [bundle.mount_at for bundle in parsed_bundles],
@@ -1005,7 +1005,7 @@ def merge_bundle_sourcelinks(name, bundle, known_good = None, visibility = None)
     _merge_bundle_sourcelinks(
         name = name,
         bundle = bundle,
-        bazel_module = require_bazel_module_name(),
+        bazel_module = bundle_provenance_name(),
         known_good = known_good,
         visibility = visibility,
     )
@@ -1052,7 +1052,7 @@ def generate_code_target_sourcelinks(name, code_files, visibility = None):
     _code_targets_sourcelinks(
         name = name,
         code_files = code_files,
-        bazel_module = require_bazel_module_name(),
+        bazel_module = bundle_provenance_name(),
         visibility = visibility,
     )
     return ":" + name
