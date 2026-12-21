@@ -357,7 +357,7 @@ def _module_report(report_id: str, version: str | None = None) -> ModuleReport:
 class _ModuleReport(_StableReprHelper):
     """Give ``_module_report`` to the Need templates as a callable."""
 
-    def __call__(self, report_id: str, version: str | None) -> ModuleReport:
+    def __call__(self, report_id: str, version: str | None = None) -> ModuleReport:
         return _module_report(report_id, version)
 
 
