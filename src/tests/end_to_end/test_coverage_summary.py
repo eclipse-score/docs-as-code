@@ -32,6 +32,7 @@ from src.tests.end_to_end.helpers import (
     scenario_package,
     staged_coverage_report,
 )
+from src.tests.end_to_end.modern_module_renders import Renders
 
 
 @pytest.fixture
@@ -149,50 +150,36 @@ def test_conflicting_primary_need_ids_fail_instead_of_overwriting_membership():
 
 @pytest.mark.bazel_slow
 def test_docs_use_summary_and_reuse_cache_for_equivalent_measurements(
-    workflow_coverage: Path,
+    modern_module_renders: Renders, workflow_coverage: Path
 ):
     """An ordinary docs() consumer needs only its completed coverage report."""
-    scenario = "reference_integration/modern_module"
-    package = TEST_ROOT / scenario_package(scenario)
-    report = workflow_coverage
-    original = report.read_bytes()
-    output = package / "_build"
-    summary_path = package / "_build/coverage_summary.json"
-    try:
-        run_scenario("run", scenario, ":docs")
-        summary = summary_path.read_bytes()
-        component_page = output / "components/component/index.html"
-        html = component_page.read_text()
-        assert html.count("score-coverage") == 1
-        assert "67%" in html and "100%" in html
-        assert "files 2/6" in html
-        unselected = (output / "components/unlinked_component/index.html").read_text()
-        assert "score-coverage" not in unselected
-        witness = output / "coverage-cache-witness"
-        witness.touch()
-        # A different positive execution counter leaves every summarized item unchanged.
-        report.write_bytes(original.replace(b"DA:1,2", b"DA:1,900", 1))
-        run_scenario("run", scenario, ":docs")
-        assert summary_path.read_bytes() == summary
-        assert witness.exists(), (
-            "Equivalent rounded results must preserve the docs cache"
-        )
+    baseline = modern_module_renders["baseline"]
+    html = baseline.component_html
+    assert html.count("score-coverage") == 1
+    assert "67%" in html and "100%" in html
+    assert "files 2/6" in html
+    assert "score-coverage" not in baseline.unlinked_component_html
 
-        # Removing the only hit for this line changes 2/3 covered lines to 1/3.
-        report.write_bytes(original.replace(b"DA:1,2", b"DA:1,0", 1))
-        run_scenario("run", scenario, ":docs")
-        assert not witness.exists(), "Changed coverage must invalidate the docs cache"
-        changed = json.loads(summary_path.read_text())
-        assert changed["coverage_summaries"][0]["lines"]["percent"] == 33
-        assert "33%" in component_page.read_text()
+    # A different positive execution counter leaves every summarized item unchanged.
+    equivalent = modern_module_renders["equivalent"]
+    assert equivalent.coverage_summary == baseline.coverage_summary
+    assert modern_module_renders.cache_kept_for_equivalent_coverage, (
+        "Equivalent rounded results must preserve the docs cache"
+    )
 
-        # An invalid workspace report cannot affect the sandboxed Needs export.
-        report.write_text("SF:broken\nDA:invalid\n")
-        result = run_scenario("build", scenario, ":needs_json")
-        assert result.artifacts is not None
-        assert "coverage_summary.json" not in result.artifacts
-    finally:
-        report.write_bytes(original)
+    # Removing the only hit for this line changes 2/3 covered lines to 1/3.
+    changed = modern_module_renders["changed"]
+    assert modern_module_renders.cache_cleared_for_changed_coverage, (
+        "Changed coverage must invalidate the docs cache"
+    )
+    assert changed.first_coverage_summary()["lines"]["percent"] == 33
+    assert "33%" in changed.component_html
+
+    # An invalid workspace report cannot affect the sandboxed Needs export.
+    workflow_coverage.write_text("SF:broken\nDA:invalid\n")
+    result = run_scenario("build", "reference_integration/modern_module", ":needs_json")
+    assert result.artifacts is not None
+    assert "coverage_summary.json" not in result.artifacts
 
 
 @pytest.mark.bazel_cached
@@ -212,23 +199,14 @@ def test_documentation_checks_do_not_consume_coverage_file_lists(target: str):
 
 @pytest.mark.bazel_slow
 def test_optional_workflow_report_tracks_appearance_changes_and_removal(
-    workflow_coverage: Path,
+    modern_module_renders: Renders,
 ):
     """Each CLI invocation reads the report even when Bazel inputs are unchanged."""
-    original = workflow_coverage.read_bytes()
-    scenario = "reference_integration/modern_module"
-
-    def result():
-        rendered = run_scenario("run", scenario, ":docs")
-        return json.loads((rendered.build_dir / "coverage_summary.json").read_text())[
-            "coverage_summaries"
-        ][0]
-
-    workflow_coverage.unlink()
-    assert result()["files"] == {"total": 6, "measured": 0}
-    workflow_coverage.write_bytes(original)
-    assert result()["lines"]["percent"] == 67
-    workflow_coverage.write_bytes(original.replace(b"DA:1,2", b"DA:1,0", 1))
-    assert result()["lines"]["percent"] == 33
-    workflow_coverage.unlink()
-    assert result()["files"] == {"total": 6, "measured": 0}
+    summaries = {
+        state: modern_module_renders[state].first_coverage_summary()
+        for state in ("before_coverage", "baseline", "changed", "no_reports")
+    }
+    assert summaries["before_coverage"]["files"] == {"total": 6, "measured": 0}
+    assert summaries["baseline"]["lines"]["percent"] == 67
+    assert summaries["changed"]["lines"]["percent"] == 33
+    assert summaries["no_reports"]["files"] == {"total": 6, "measured": 0}

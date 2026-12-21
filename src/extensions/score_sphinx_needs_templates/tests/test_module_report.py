@@ -12,12 +12,13 @@
 # *******************************************************************************
 """Tests for the content of module verification reports."""
 
-from typing import Any
+from typing import Any, cast
 
 import pytest
 import score_sphinx_needs_templates as templates
 from score_pytest.attribute_plugin import add_test_properties
 from score_sphinx_needs_templates.module_report import ModuleReport
+from score_sphinx_needs_templates.requirements_statistics import RequirementStatistics
 
 
 class FakeLink(str):
@@ -184,3 +185,177 @@ def test_module_report_without_link_derives_the_module_from_its_id() -> None:
     # Then the module named in the ID is used
     assert report.module_id == "mod__m"
     assert list(_selected(report)) == ["comp__a", "comp__b"]
+
+
+@pytest.fixture
+def covered_features(monkeypatch: pytest.MonkeyPatch) -> dict[str, FakeNeed]:
+    """Reports of one module that cover features, a component or nothing."""
+    items = [
+        FakeNeed(
+            "mod_vrep__features",
+            "mod_ver_report",
+            belongs_to=["mod__m"],
+            covers=["feat__one", "feat__two[version==1]"],
+        ),
+        FakeNeed(
+            "mod_vrep__component",
+            "mod_ver_report",
+            belongs_to=["mod__m"],
+            covers=["comp__a"],
+        ),
+        FakeNeed("mod_vrep__plain", "mod_ver_report", belongs_to=["mod__m"]),
+        FakeNeed("mod__m", "mod", includes=["comp__a"]),
+        FakeNeed("comp__a", "comp"),
+        FakeNeed("feat__one", "feat"),
+        FakeNeed("feat__two", "feat"),
+        FakeNeed("feat__other", "feat"),
+        FakeNeed(
+            "feat_req__one_old",
+            "feat_req",
+            satisfied_by=["feat__one"],
+            valid_from="v1.0",
+        ),
+        FakeNeed(
+            "feat_req__one_new",
+            "feat_req",
+            satisfied_by=["feat__one"],
+            valid_from="v2.0",
+        ),
+        FakeNeed(
+            "feat_req__shared",
+            "feat_req",
+            satisfied_by=["feat__one", "feat__two[version==1]"],
+            valid_from="v1.0",
+        ),
+        FakeNeed(
+            "feat_req__two",
+            "feat_req",
+            satisfied_by=["feat__two"],
+            valid_from="v1.0",
+        ),
+        FakeNeed(
+            "feat_req__other",
+            "feat_req",
+            satisfied_by=["feat__other"],
+            valid_from="v1.0",
+        ),
+        FakeNeed(
+            "feat_req__of_comp",
+            "feat_req",
+            satisfied_by=["comp__a"],
+            valid_from="v1.0",
+        ),
+        # A covered feature satisfies it, but it is no feature requirement.
+        FakeNeed(
+            "comp_req__of_feature",
+            "comp_req",
+            satisfied_by=["feat__one"],
+            derived_from=["feat_req__one_old"],
+        ),
+    ]
+    by_id = {str(need["id"]): need for need in items}
+    monkeypatch.setattr(templates, "_get_available_needs", lambda: by_id)
+    return by_id
+
+
+def _feature_requirements(report: ModuleReport) -> list[str]:
+    """The IDs of the report's feature requirements, sorted."""
+    return sorted(str(need["id"]) for need in report.feature_requirements)
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="requirements-analysis",
+)
+@pytest.mark.parametrize(
+    ("report_id", "version", "expected"),
+    [
+        (
+            "mod_vrep__features",
+            None,
+            [
+                "feat_req__one_new",
+                "feat_req__one_old",
+                "feat_req__shared",
+                "feat_req__two",
+            ],
+        ),
+        (
+            "mod_vrep__features",
+            "v1.0",
+            ["feat_req__one_old", "feat_req__shared", "feat_req__two"],
+        ),
+        ("mod_vrep__component", None, []),
+        ("mod_vrep__plain", None, []),
+    ],
+    ids=["covered_features", "with_version", "covers_a_component", "covers_nothing"],
+)
+def test_module_report_lists_the_requirements_of_the_covered_features(
+    covered_features: dict[str, FakeNeed],
+    report_id: str,
+    version: str | None,
+    expected: list[str],
+) -> None:
+    """The report lists each feature requirement of its covered features once, in its version."""
+    # Given a report that applies to ``version`` (see ``covered_features``)
+    covered_features[report_id]["applies_to_module_version"] = version
+
+    # When its content is selected
+    report = _module_report(report_id)
+
+    # Then it lists the requirements of the features it covers
+    assert _feature_requirements(report) == expected
+
+
+def _statistics_of_report(report_id: str) -> RequirementStatistics | None:
+    """Call the private ``_statistics_of_report`` of the extension."""
+    return cast(
+        RequirementStatistics | None,
+        templates._statistics_of_report(report_id),  # pyright: ignore[reportPrivateUsage]
+    )
+
+
+def _document_report(monkeypatch: pytest.MonkeyPatch, post_template: str) -> None:
+    """Make a ``document`` Need of ``mod__m`` with ``post_template``."""
+    items = [
+        FakeNeed(
+            "doc__m_report",
+            "document",
+            belongs_to=["mod__m"],
+            post_template=post_template,
+        ),
+        FakeNeed("mod__m", "mod", includes=["comp__a"]),
+        FakeNeed("comp__a", "comp"),
+        FakeNeed("comp_req__a", "comp_req", satisfied_by=["comp__a"]),
+    ]
+    by_id = {str(need["id"]): need for need in items}
+    monkeypatch.setattr(templates, "_get_available_needs", lambda: by_id)
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="equivalence-classes",
+)
+@pytest.mark.parametrize(
+    ("post_template", "expected"),
+    [
+        ("module_verification_report", ["comp_req__a"]),
+        ("platform_verification_report", None),
+    ],
+    ids=["module_report_template", "another_template"],
+)
+def test_statistics_of_a_document_report_follow_its_template(
+    monkeypatch: pytest.MonkeyPatch, post_template: str, expected: list[str] | None
+) -> None:
+    """A ``document`` has statistics only with the module verification report template."""
+    # Given a ``document`` report with ``post_template``
+    _document_report(monkeypatch, post_template)
+
+    # When its statistics are requested
+    statistics = _statistics_of_report("doc__m_report")
+
+    # Then only the module verification report template gives rows
+    rows = None if statistics is None else [row.need["id"] for row in statistics.rows]
+    assert rows == expected

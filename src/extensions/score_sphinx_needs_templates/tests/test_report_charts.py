@@ -12,6 +12,7 @@
 # *******************************************************************************
 """Tests for the ``score-report-bars`` charts of the verification reports."""
 
+import io
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -105,6 +106,27 @@ def test_draw_report_bars_puts_all_rows_on_one_shared_axis() -> None:
     texts = [text for text, _ in _texts(three)]
     assert "no Needs found" in texts
     assert "invalid filter" in texts
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
+def test_draw_report_bars_keeps_dollar_signs_in_labels_as_text() -> None:
+    """A label with ``$`` is text, not math, and draws without error."""
+    figure = draw_report_bars(
+        [
+            BarRow("$\\foo$", [1, 1], ["g", "r"], ["a", "b"]),
+            BarRow("$USD and $EUR", [1, 1], ["g", "r"], ["a", "b"]),
+        ]
+    )
+
+    figure.savefig(io.BytesIO(), format="svg")
+
+    labels = figure.axes[0].get_yticklabels()
+    assert [label.get_text() for label in labels] == ["$\\foo$", "$USD and\n$EUR"]
+    assert not any(label.get_parse_math() for label in labels)
 
 
 @add_test_properties(

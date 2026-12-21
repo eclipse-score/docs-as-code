@@ -44,6 +44,7 @@ from src.helper_lib.verification_metrics import (
     count_status_filtered,
     link_targets,
     parse_version,
+    verifiers_by_target,
     workproduct_document_matches,
 )
 
@@ -53,7 +54,6 @@ logger = logging.getLogger(__name__)
 Need = Mapping[str, Any]
 
 SAFETY_CLASSES = ("ASIL_B", "QM")
-VERIFIES_LINKS = ("fully_verifies", "partially_verifies")
 
 # Colours of the report charts; coverage bands as in the coverage report.
 GREEN, YELLOW, ORANGE, RED = "#37a12d", "#f5c518", "#f0a500", "#ca2828"
@@ -223,13 +223,7 @@ class _Index:
 
     @classmethod
     def from_needs(cls, needs: Mapping[str, Need]) -> _Index:
-        verifiers: dict[str, dict[str, list[str]]] = defaultdict(
-            lambda: {f"{link}_back": [] for link in VERIFIES_LINKS}
-        )
-        for need in needs.values():
-            for link in VERIFIES_LINKS:
-                for target in link_targets(need, link):
-                    verifiers[target][f"{link}_back"].append(str(need["id"]))
+        verifiers = verifiers_by_target(needs.values())
         index = cls()
         for need in needs.values():
             kind = need["type"]

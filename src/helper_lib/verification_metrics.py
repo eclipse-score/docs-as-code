@@ -18,7 +18,9 @@ These helpers are used by:
 - sphinx_filters.py for on-the-fly filtering in needpie directives
 """
 
-from collections.abc import Mapping
+from collections import defaultdict
+from collections.abc import Iterable, Mapping
+from enum import StrEnum
 from typing import Any
 
 from sphinx_needs.need_item import NeedItem
@@ -59,6 +61,69 @@ def title_slug(title: str) -> str:
     e.g. ``doc__my_component_fmea`` contains the slug of "My Component".
     """
     return title.replace("_", "").replace(" ", "").lower()
+
+
+class CoverageState(StrEnum):
+    """How well the tests of a Need verify it, in chart order."""
+
+    FULLY_COVERED = "fully_covered"
+    PARTIALLY_COVERED = "partially_covered"
+    NOT_COVERED = "not_covered"
+
+
+def coverage_state(need: NeedItem | Mapping[str, Any]) -> CoverageState:
+    """Return the coverage state of a Need.
+
+    One fully verifying test makes the Need fully covered.
+    """
+    if need.get("fully_verifies_back"):
+        return CoverageState.FULLY_COVERED
+    elif need.get("partially_verifies_back"):
+        return CoverageState.PARTIALLY_COVERED
+    else:
+        return CoverageState.NOT_COVERED
+
+
+class TestResult(StrEnum):
+    """The result of a test, as the reports count it."""
+
+    PASSED = "passed"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+
+
+def result_of(testcase: NeedItem | Mapping[str, Any]) -> TestResult:
+    """Return the result of a test.
+
+    Any other result than passed or failed, for example ``disabled``, is skipped.
+    """
+    result = testcase.get("result")
+    if result == TestResult.PASSED:
+        return TestResult.PASSED
+    elif result == TestResult.FAILED:
+        return TestResult.FAILED
+    else:
+        return TestResult.SKIPPED
+
+
+def verifiers_by_target(
+    needs: Iterable[NeedItem | Mapping[str, Any]],
+) -> defaultdict[str, dict[str, list[str]]]:
+    """Map each Need ID to the IDs of the tests that verify it.
+
+    The keys of a value are ``fully_verifies_back`` and ``partially_verifies_back``.
+    The values come from forward links, so they work before Sphinx-Needs creates
+    backlinks.
+    """
+    links = ("fully_verifies", "partially_verifies")
+    verifiers: defaultdict[str, dict[str, list[str]]] = defaultdict(
+        lambda: {f"{link}_back": [] for link in links}
+    )
+    for need in needs:
+        for link in links:
+            for target in link_targets(need, link):
+                verifiers[target][f"{link}_back"].append(str(need["id"]))
+    return verifiers
 
 
 def workproduct_document_matches(

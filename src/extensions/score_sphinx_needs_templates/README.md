@@ -30,10 +30,16 @@ The extension provides:
   report to its module; its own `bazel_module` field is still empty while the
   template is rendered;
 * the `module_report(id)` helper, which selects the module, components,
-  requirements and architecture elements of a module verification report. It
-  takes the version from the report Need's `applies_to_module_version`,
-  including one set by `needextend`. A version passed as second argument is
-  accepted and ignored;
+  requirements and architecture elements of a module verification report, and
+  the requirements of the features the report `covers`. It takes the version
+  from the report Need's `applies_to_module_version`, including one set by
+  `needextend`. A version passed as second argument is accepted and ignored;
+* the `requirements_statistics(report)` helper, which returns the code links,
+  tests and coverage states for the `Requirements Statistics` chapter of a
+  `module_report`;
+* the `score-requirements-traceability` directive, which shows the
+  traceability matrix of a module verification report. Only HTML builds show
+  it;
 * the `id_filter_list`, `workproduct_rows`, `safety_chart_row` and
   `chart_legend` helpers, which render RST fragments shared by several report
   templates;

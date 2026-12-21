@@ -17,6 +17,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from sphinx_needs.string_links import split_string_link_value
+
 from src.helper_lib import Environment
 from src.helper_lib.repo_info import (
     DefaultRepoInfo,
@@ -26,6 +28,28 @@ from src.helper_lib.repo_info import (
 )
 
 env = Environment()
+
+#: Separates the URL and the ``path:line`` of a code link.
+CODE_LINK_URL_SEPARATOR = "<>"
+
+
+def code_link_paths(value: str) -> list[str]:
+    """Return the file path of each code link in a ``source_code_link`` value.
+
+    A link is ``url<>path:line``, ``path:line`` or a URL. For a URL the path is
+    the URL without ``#...``. Links are split at ``,`` and ``;``, as Sphinx-Needs
+    does.
+    """
+    paths: list[str] = []
+    for entry in split_string_link_value(value):
+        location = entry.rpartition(CODE_LINK_URL_SEPARATOR)[2]
+        path, colon, line = location.rpartition(":")
+        # Only digits after the last colon are a line number. "https:" is not.
+        if not (colon and line.isdigit()):
+            path = location.partition("#")[0]
+        if path:
+            paths.append(path)
+    return paths
 
 
 # unsafe_hash: the dataclass is not frozen, so it is not hashable by default.
