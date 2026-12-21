@@ -554,6 +554,12 @@ bundle-owned source roots. This avoids assigning a bundle to skipped,
 conflicting, or data-only mounts. The bundle metadata pass in
 <code class="docutils literal notranslate"><span class="pre">score_metamodel</span></code> consumes this mapping without inspecting paths or mount
 configuration.</p>
+<p>For the same docnames, <code class="docutils literal notranslate"><span class="pre">get_document_source_path(app,</span> <span class="pre">docname)</span></code> returns the
+bundle’s Bazel package followed by the document’s path within the bundle.
+Bazel writes the package into the manifest’s bundle metadata. This
+path is the same whether the bundle is built by itself or mounted,
+so the <code class="docutils literal notranslate"><span class="pre">id_contains_feature</span></code> check uses it. The check still accepts the
+docname’s directory as a marked legacy fallback.</p>
 <p>The rule rejects conflicting final placements before Sphinx starts. A mount
 without <code class="docutils literal notranslate"><span class="pre">attach_to</span></code> is attached to the <code class="docutils literal notranslate"><span class="pre">index</span></code> document beside its
 <code class="docutils literal notranslate"><span class="pre">mount_at</span></code>; <code class="docutils literal notranslate"><span class="pre">attach_to</span></code> overrides that target. The Python
