@@ -117,11 +117,16 @@ def render_all_states() -> Renders:
     states: dict[str, Render] = {}
     witness = _PACKAGE_DIR / "_build" / "coverage-cache-witness"
 
-    with staged_static_analysis_report(_PACKAGE_DIR / "static_analysis.sarif"):
-        states["sarif_only"] = _render()
-
+    # Why all renders are in this block: on exit, the helper writes back a
+    # local coverage report of the workspace. The renders without coverage
+    # must not see that file, so they remove the staged report.
     with staged_coverage_report(_PACKAGE_DIR / "coverage.info") as report:
         original = report.read_bytes()
+        report.unlink()
+        with staged_static_analysis_report(_PACKAGE_DIR / "static_analysis.sarif"):
+            states["sarif_only"] = _render()
+
+        report.write_bytes(original)
         states["baseline"] = _render()
         witness.touch()
 
@@ -135,8 +140,8 @@ def render_all_states() -> Renders:
         states["changed"] = _render()
         cleared = not witness.exists()
 
-    # The staged report is removed again, so this render has no reports.
-    states["no_reports"] = _render()
+        report.unlink()
+        states["no_reports"] = _render()
 
     assert tuple(states) == STATES
     return Renders(
