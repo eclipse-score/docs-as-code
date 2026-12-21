@@ -9354,7 +9354,7 @@
   {
     "name": "test_coverage_summary__test_coverage_summary_uses_existing_bounded_implementation_files",
     "file": "src/tests/end_to_end/test_coverage_summary.py",
-    "line": "49",
+    "line": "50",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9368,7 +9368,7 @@
   {
     "name": "test_coverage_summary__test_primary_need_types_empty_files_and_explicit_external_targets",
     "file": "src/tests/end_to_end/test_coverage_summary.py",
-    "line": "101",
+    "line": "102",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9382,7 +9382,7 @@
   {
     "name": "test_coverage_summary__test_documentation_checks_do_not_consume_coverage_file_lists[needs_json]",
     "file": "src/tests/end_to_end/test_coverage_summary.py",
-    "line": "198",
+    "line": "185",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9396,7 +9396,7 @@
   {
     "name": "test_coverage_summary__test_documentation_checks_do_not_consume_coverage_file_lists[docs_check]",
     "file": "src/tests/end_to_end/test_coverage_summary.py",
-    "line": "198",
+    "line": "185",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9410,7 +9410,7 @@
   {
     "name": "test_coverage_summary__test_documentation_checks_do_not_consume_coverage_file_lists[docs_link_check]",
     "file": "src/tests/end_to_end/test_coverage_summary.py",
-    "line": "198",
+    "line": "185",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9746,7 +9746,7 @@
   {
     "name": "test_reference_integration__test_bundle_metadata_is_added_to_the_explicit_primary_need",
     "file": "src/tests/end_to_end/test_reference_integration.py",
-    "line": "136",
+    "line": "130",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9760,7 +9760,7 @@
   {
     "name": "test_reference_integration__test_component_files_and_sourcelinks_share_the_component_boundary[local_support_reached_only_through_sibling]",
     "file": "src/tests/end_to_end/test_reference_integration.py",
-    "line": "165",
+    "line": "159",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9774,7 +9774,7 @@
   {
     "name": "test_reference_integration__test_component_files_and_sourcelinks_share_the_component_boundary[explicit_sibling_api_excludes_its_sibling_implementation]",
     "file": "src/tests/end_to_end/test_reference_integration.py",
-    "line": "165",
+    "line": "159",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9942,7 +9942,7 @@
   {
     "name": "test_coverage_report__test_module_report_renders_line_and_branch_coverage_bars",
     "file": "src/tests/end_to_end/test_coverage_report.py",
-    "line": "94",
+    "line": "30",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9956,7 +9956,7 @@
   {
     "name": "test_coverage_report__test_module_report_reuses_bars_for_equivalent_coverage",
     "file": "src/tests/end_to_end/test_coverage_report.py",
-    "line": "107",
+    "line": "43",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9970,7 +9970,7 @@
   {
     "name": "test_coverage_report__test_module_report_refreshes_bars_when_coverage_changes",
     "file": "src/tests/end_to_end/test_coverage_report.py",
-    "line": "118",
+    "line": "55",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9984,7 +9984,7 @@
   {
     "name": "test_coverage_report__test_module_report_shows_missing_measurements_without_bars",
     "file": "src/tests/end_to_end/test_coverage_report.py",
-    "line": "129",
+    "line": "67",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9998,7 +9998,7 @@
   {
     "name": "test_coverage_report__test_module_report_removes_bars_when_coverage_disappears",
     "file": "src/tests/end_to_end/test_coverage_report.py",
-    "line": "140",
+    "line": "78",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10012,7 +10012,7 @@
   {
     "name": "test_coverage_summary__test_conflicting_primary_need_ids_fail_instead_of_overwriting_membership",
     "file": "src/tests/end_to_end/test_coverage_summary.py",
-    "line": "139",
+    "line": "140",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10026,7 +10026,7 @@
   {
     "name": "test_coverage_summary__test_docs_use_summary_and_reuse_cache_for_equivalent_measurements",
     "file": "src/tests/end_to_end/test_coverage_summary.py",
-    "line": "150",
+    "line": "151",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10040,7 +10040,7 @@
   {
     "name": "test_coverage_summary__test_optional_workflow_report_tracks_appearance_changes_and_removal",
     "file": "src/tests/end_to_end/test_coverage_summary.py",
-    "line": "213",
+    "line": "200",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10656,7 +10656,7 @@
   {
     "name": "test_reference_integration__test_nested_component_package_is_mounted_by_its_module",
     "file": "src/tests/end_to_end/test_reference_integration.py",
-    "line": "31",
+    "line": "32",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10670,7 +10670,7 @@
   {
     "name": "test_reference_integration__test_module_report_lists_needs_that_needextend_links_to_a_component",
     "file": "src/tests/end_to_end/test_reference_integration.py",
-    "line": "60",
+    "line": "53",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10684,7 +10684,7 @@
   {
     "name": "test_reference_integration__test_linked_component_requires_parent_context",
     "file": "src/tests/end_to_end/test_reference_integration.py",
-    "line": "84",
+    "line": "78",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10698,7 +10698,7 @@
   {
     "name": "test_reference_integration__test_reference_integration_builds_with_platform_requirements",
     "file": "src/tests/end_to_end/test_reference_integration.py",
-    "line": "99",
+    "line": "93",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10768,7 +10768,7 @@
   {
     "name": "test_static_analysis_report__test_module_report_renders_classified_findings_and_rules",
     "file": "src/tests/end_to_end/test_static_analysis_report.py",
-    "line": "56",
+    "line": "21",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10782,7 +10782,7 @@
   {
     "name": "test_static_analysis_report__test_module_report_states_missing_static_analysis",
     "file": "src/tests/end_to_end/test_static_analysis_report.py",
-    "line": "83",
+    "line": "48",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
