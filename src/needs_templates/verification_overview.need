@@ -48,8 +48,12 @@
    /* Work products starts on the third row. */
    .chart-legend-group:nth-child(4) {
        grid-column: 1 / -1;
-   }   .chart-legend-group {
-       display: inline-flex; flex-wrap: wrap; align-items: center;
+   }
+
+   .chart-legend-group {
+       display: inline-flex;
+       flex-wrap: wrap;
+       align-items: center;
        gap: 0.2em 0.8em;
    }
    .chart-legend-group > span[title] { cursor: help; }
