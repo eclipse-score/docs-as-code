@@ -144,6 +144,7 @@ needs_types:
       - requirement
     parts: 2
 
+  # req-Id: tool_req__docs_guidance_types
   gd_temp:
     title: Process Template
     color: "#E1D5E7"
@@ -153,6 +154,7 @@ needs_types:
       complies: std_req
     parts: 2
 
+  # req-Id: tool_req__docs_guidance_types
   gd_chklst:
     title: Process Checklist
     color: "#E1D5E7"
@@ -162,6 +164,7 @@ needs_types:
       complies: std_req
     parts: 2
 
+  # req-Id: tool_req__docs_guidance_types
   gd_guidl:
     title: Process Guideline
     color: "#E1D5E7"
@@ -171,6 +174,7 @@ needs_types:
       complies: std_req
     parts: 2
 
+  # req-Id: tool_req__docs_guidance_types
   gd_method:
     title: Process Method
     color: "#E1D5E7"
@@ -194,6 +198,7 @@ needs_types:
     parts: 2
 
   # Role
+  # req-Id: tool_req__docs_role_types
   role:
     title: Role
     color: "#E1D5E7"
@@ -203,12 +208,14 @@ needs_types:
     parts: 2
 
   # Documents, process_description only
+  # req-Id: tool_req__docs_process_doc_types
   doc_concept:
     title: Concept Definition
     mandatory_options:
       status: ^(valid|draft)$
     parts: 2
 
+  # req-Id: tool_req__docs_process_doc_types
   doc_getstrt:
     title: Getting Started
     mandatory_options:
