@@ -40,6 +40,8 @@ def workspace(fs: FFS, monkeypatch: pytest.MonkeyPatch) -> Path:
         "SPHINX_CONFIG_OPTS",
         "SCORE_METAMODEL_YAML",
         "GITHUB_REPOSITORY",
+        "GITHUB_REF",
+        "GITHUB_HEAD_REF",
         "KNOWN_GOOD_JSON",
         "RUNFILES_DIR",
         "RUNFILES_MANIFEST_FILE",
@@ -513,3 +515,77 @@ def test_direct_invocation_resolves_paths_relative_to_cwd(
     assert f"--define=score_metamodel_yaml={workspace}/metamodel.yaml" in arguments
     # A direct invocation has no Sphinx config path to resolve.
     assert "-c" not in arguments
+
+
+# Test cases:
+# - A GitHub Actions build triggered by a push to main must identify the
+#   documentation version as "main".
+# - A GitHub Actions build triggered by publishing release v0.8.0 must
+#   identify the documentation version as "v0.8.0".
+# Both cases must resolve the repository name and version without requiring
+# access to the local Git worktree.
+
+
+@pytest.mark.parametrize(
+    ("github_ref", "expected_ref"),
+    [
+        ("refs/heads/main", "main"),
+        ("refs/heads/feat/logo-version", "feat/logo-version"),
+        ("refs/tags/v0.8.0", "v0.8.0"),
+    ],
+)
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
+def test_github_ref_is_forwarded_as_documentation_metadata(
+    workspace: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    github_ref: str,
+    expected_ref: str,
+) -> None:
+    """GitHub branch and release refs become Sphinx branding metadata."""
+
+    # Arrange
+    monkeypatch.setenv("GITHUB_REPOSITORY", "eclipse-score/score")
+    monkeypatch.setenv("GITHUB_REF", github_ref)
+    monkeypatch.setenv("ACTION", "incremental")
+
+    # CI metadata must work without access to a Git worktree.
+    monkeypatch.setattr(docs_cli, "find_git_root", lambda: None)
+
+    # Act
+    arguments = sphinx_arguments(DocsCliConfig.from_environment())
+
+    # Assert
+    assert "--define=score_doc_name=score" in arguments
+    assert f"--define=score_doc_ref={expected_ref}" in arguments
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
+def test_github_pr_head_ref_is_forwarded_as_documentation_metadata(
+    workspace: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """PR builds display the source branch instead of the merge ref."""
+
+    # Arrange
+    monkeypatch.setenv("GITHUB_REPOSITORY", "eclipse-score/score")
+    monkeypatch.setenv("GITHUB_REF", "refs/pull/1187/merge")
+    monkeypatch.setenv("GITHUB_HEAD_REF", "feat/logo-version")
+    monkeypatch.setenv("ACTION", "incremental")
+
+    # CI metadata must work without access to a Git worktree.
+    monkeypatch.setattr(docs_cli, "find_git_root", lambda: None)
+
+    # Act
+    arguments = sphinx_arguments(DocsCliConfig.from_environment())
+
+    # Assert
+    assert "--define=score_doc_name=score" in arguments
+    assert "--define=score_doc_ref=feat/logo-version" in arguments

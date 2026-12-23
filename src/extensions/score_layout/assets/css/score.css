@@ -176,15 +176,30 @@ ul.navbar-nav li a {
     color: var(--pst-color-text-base);
 }
 /* Left, top SCORE brand  */
-.navbar-brand p
-{
-    color: var(--pst-color-text-muted);
-    font-weight: 900;
+/* Display documentation name and version below the S-CORE logo */
+.navbar-brand.logo {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
 }
+
+.navbar-brand .logo__title {
+    color: var(--pst-color-text-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.3;
+    margin: 0.25rem 0 0;
+}
+
 .navbar-brand img {
     max-height: 44px;
     max-width: 180px;
 }
+
+.bd-header .navbar-header-items__start {
+    overflow: visible;
+}
+
 .navbar-brand:hover, .navbar-brand:visited:hover {
     text-decoration: none;
 }
