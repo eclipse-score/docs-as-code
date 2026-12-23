@@ -76,6 +76,30 @@ def test_module_report_lists_needs_that_needextend_links_to_a_component(
 
 
 @pytest.mark.bazel_slow
+def test_module_report_counts_the_requirements_of_the_covered_platform_feature(
+    modern_module_renders: Renders,
+):
+    """The report counts the requirement of a feature from a mounted bundle."""
+    # Given a report that ``covers`` a feature of the score_platform bundle
+    # When the documentation of its module is built
+    html = modern_module_renders["no_reports"].index_html
+
+    # Then the requirement of the feature has a chart and a matrix row
+    assert 'alt="Verification — Feature requirements:' in html
+    matrix = html.split('class="score-traceability-matrix', 1)[1]
+    matrix = matrix.split("</table>", 1)[0]
+    feature_rows = [
+        classes.split()
+        for classes, cells in re.findall(
+            r'<tr class="([^"]*)">(.*?)</tr>', matrix, flags=re.DOTALL
+        )
+        if '#feat_req__platform__feature"' in cells
+    ]
+    assert len(feature_rows) == 1
+    assert "group-features" in feature_rows[0]
+
+
+@pytest.mark.bazel_slow
 def test_linked_component_requires_parent_context():
     """A linked component cannot build standalone without its external Needs."""
     # The linked component intentionally omits that external Needs input. The

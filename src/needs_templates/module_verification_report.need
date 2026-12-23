@@ -3,17 +3,17 @@
 
   Content template for the ``mod_ver_report`` need type.
 
-  The report names the module it covers through its mandatory ``belongs_to``
-  link; the module's ``includes`` links provide the components. The
-  ``module_report`` helper resolves this graph during the post-collection
-  reread, so titles and report sections stay driven by the Need model.
+  The report names its module through its mandatory ``belongs_to`` link. The
+  module's ``includes`` links provide the components. The ``module_report``
+  helper resolves this graph during the post-collection reread, so titles and
+  report sections stay driven by the Need model.
 
   Consumers that still declare the report as a generic ``document`` may set
   the optional ``belongs_to`` link to the module as well.
 
-  This report is module- and component-scoped only. The platform-wide,
-  feature-scoped counterpart (all Features and their statistics) lives in the
-  sibling ``platform_verification_report`` template.
+  The report shows the verification of the module and its components. The
+  requirements statistics also count the requirements of the features in the
+  optional ``covers`` links.
 
   The template is applied as ``:post_template:``, not ``:template:``. A need's
   *content* cannot open new sections ("Unexpected section title"), but
@@ -26,6 +26,21 @@
    Unset/empty keeps the report unscoped (all components and requirements
    shown), which is what the "_latest" report relies on. #}
 {% set report = module_report(id) %}
+{%- set stats = requirements_statistics(report) %}
+{#- A bar chart with one bar per ``(name, [IDs of each segment])``. -#}
+{%- macro report_bars(title, labels, colors, bars) %}
+.. score-report-bars:: {{ title }}
+{% for name, segments in bars %}
+
+   .. score-report-bar:: {{ name }}
+      :labels: {{ labels }}
+      :colors: {{ colors }}
+
+{% for ids in segments %}
+      id in {{ id_filter_list(ids) }}
+{% endfor %}
+{%- endfor %}
+{% endmacro %}
 
 {#- ``workproduct_rows``, ``id_filter_list``, ``safety_chart_row`` and the
     ``component_workproducts`` list are render helpers shared with the
@@ -98,7 +113,205 @@
    .chart-legend-details { margin: 0 0 0.4em 0; font-size: 0.85em; }
    .chart-legend-details > summary { cursor: pointer; }
    .chart-legend-details > p { margin: 0.4em 0 0 1em; }
+
+   /* Traceability matrix. Each colour also has an icon. */
+   .score-good { --score-tone: #37a12d; --score-icon: "\2713"; }
+   .score-warning { --score-tone: #f0a500; --score-icon: "\25D0"; }
+   .score-critical { --score-tone: #ca2828; --score-icon: "\2715"; }
+   .score-neutral { --score-tone: #6c757d; --score-icon: "\2013"; }
+   .score-badge {
+       display: inline-flex; align-items: center; gap: 0.35rem;
+       white-space: nowrap; padding: 0.05rem 0.55rem 0.05rem 0.2rem;
+       border-radius: 999px; font-size: 0.8rem;
+       background: color-mix(in srgb, var(--score-tone) 14%, transparent);
+   }
+   .score-badge::before {
+       content: var(--score-icon); display: inline-grid; place-items: center;
+       width: 1rem; height: 1rem; border-radius: 50%;
+       background: var(--score-tone); color: #ffffff;
+       font-size: 0.65rem; font-weight: 700; line-height: 1;
+   }
+   .score-badge.score-muted, .score-traceability-matrix td.na::after {
+       color: var(--pst-color-text-muted); background: none; padding: 0;
+   }
+   .score-badge.score-muted::before { content: none; }
+   .score-traceability-matrix td.na::after { content: "n/a"; font-size: 0.8rem; }
+   /* S-CORE gives Sphinx-Needs tables equal columns. The matrix does not. */
+   div.score-traceability table.score-traceability-matrix {
+       table-layout: auto; font-size: 0.85em;
+   }
+   div.score-traceability table.score-traceability-matrix th,
+   div.score-traceability table.score-traceability-matrix td {
+       overflow-wrap: normal; word-break: normal;
+   }
+   /* A Need ID has no spaces, so it can break anywhere. */
+   div.score-traceability table.score-traceability-matrix td:first-child {
+       min-width: 12em; overflow-wrap: anywhere; word-break: break-word;
+   }
+   .score-traceability-matrix td { vertical-align: top; }
+   /* Only the requirement and group columns wrap. */
+   .score-traceability-matrix td:nth-child(n+3) { white-space: nowrap; }
+   p.score-req-title {
+       margin: 0.1rem 0 0; font-size: 0.78rem;
+       color: var(--pst-color-text-muted);
+   }
+   .score-traceability-filters {
+       display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0;
+   }
+   .score-traceability-filters select {
+       font: inherit; font-size: 0.85rem; color: inherit; background: none;
+       border: 1px solid var(--pst-color-border); border-radius: 4px;
+       padding: 0.2rem 0.4rem;
+   }
+   html[data-theme="dark"] .score-traceability-filters { color-scheme: dark; }
    </style>
+
+{# ===================================================================== #}
+{# Requirements Statistics                                                #}
+{# ===================================================================== #}
+
+Requirements Statistics
+-----------------------
+
+{% if stats.rows %}
+This chapter shows how the requirements of this report are implemented and
+verified: {% if report.feature_requirements %}the requirements of the features
+the report covers and {% endif %}the requirements of its components. The data
+comes from the traceability links of the documentation build:
+
+- **Implementation:** a ``req-Id:`` or ``req-traceability:`` tag in a source
+  file links a requirement to its code. The file extension gives the language.
+  C and C++ files count as C++, ``.rs`` files as Rust and ``.py`` files as
+  Python.
+- **Verification:** a test links a requirement with its ``FullyVerifies`` or
+  ``PartiallyVerifies`` property. A requirement is *fully covered* if at least
+  one test fully verifies it. It is *partially covered* if tests only partially
+  verify it. The test results come from the test reports of the build.
+
+Traceability Matrix
+~~~~~~~~~~~~~~~~~~~
+
+The matrix shows each requirement and the number of its links.
+
+- *C++ code*, *Rust code*, *Python code*: code links to files of that language.
+  *n/a* means that the component of the requirement has no code in that
+  language. A component without code links has all languages and shows 0. A
+  feature requirement has only the languages of its own code links.
+- *C++ tests*, *Rust tests*, *Python tests*: tests in files of that language.
+  *Integration tests*: tests in ``tests/integration/``. *Other tests*: all
+  other tests.
+- *Failed tests*: linked tests that failed.
+
+Use the lists above the table to filter by group, safety, status, verification
+or links, for example *Without C++ code*. A cell with *n/a* matches neither
+*With* nor *Without*. You can search and sort the table. *Columns* selects the
+columns to show.
+
+.. dropdown:: Requirements and their links
+   :open:
+   :animate: fade-in
+
+   .. score-requirements-traceability:: {{ id }}
+
+Implementation
+~~~~~~~~~~~~~~
+
+{% if stats.code_bars %}
+Each bar shows the requirements of one component in one language: with a code
+link in green, without in red. A component has a bar for each language it has
+code in. A component without code links has a bar for each language of this
+report.
+
+{{ report_bars("Code links", "linked, not linked", "#37a12d, #ca2828", stats.code_bars) }}
+{% else %}
+No component requirement in the scope of this report has a code link.
+{% endif %}
+
+{#- Feature requirements can have code links without any bar. #}
+{% for language, ids in stats.language_tables %}
+{% set heading = language.label ~ " Code Links" %}
+{{ heading }}
+{{ "^" * (heading|length) }}
+
+.. dropdown:: Show the requirements that should have {{ language.label }} code
+   :animate: fade-in
+
+   .. needtable::
+      :filter: id in {{ id_filter_list(ids) }}
+      :columns: id;title;satisfied_by as "Component";source_code_link as "Code links"
+      :style: datatables
+
+{% endfor %}
+
+Verification
+~~~~~~~~~~~~
+
+The bars show fully covered requirements in green, partially covered
+requirements in orange and requirements without a test in red.
+
+{{ report_bars("Verification", "fully covered, partially covered, not covered", "#37a12d, #f0a500, #ca2828", stats.coverage_bars) }}
+
+{# A heading equal to a component section title would take its anchor. #}
+{% for group, ids in stats.group_tables %}
+{% set heading = "Verification of " ~ group.title %}
+{{ heading }}
+{{ "^" * (heading|length) }}
+
+.. dropdown:: Show the requirements of {{ group.title }} and their tests
+   :animate: fade-in
+
+   .. needtable::
+      :filter: id in {{ id_filter_list(ids) }}
+      :columns: id;title;testlink as "Tests"
+      :style: datatables
+
+{% endfor %}
+
+Test Results
+~~~~~~~~~~~~
+
+{% if stats.tests %}
+{%- set failed_tests = stats.tests_by_result["failed"] %}
+{%- set skipped_tests = stats.tests_by_result["skipped"] %}
+The bar shows the results of the tests that verify the requirements above:
+passed in green, failed in red, skipped or disabled in grey.
+
+{{ report_bars("Test results", "passed, failed, skipped", "#37a12d, #ca2828, #6c757d", [("Linked tests", [stats.tests_by_result["passed"], failed_tests, skipped_tests])]) }}
+
+Failed Tests
+^^^^^^^^^^^^
+
+{% if failed_tests %}
+These linked tests failed:
+
+.. needtable::
+   :filter: id in {{ id_filter_list(failed_tests) }}
+   :columns: title as "Test";file as "File";fully_verifies as "Fully verifies";partially_verifies as "Partially verifies";test_type as "Test type"
+   :style: table
+
+{% else %}
+No linked test failed.
+{% endif %}
+
+{% if skipped_tests %}
+Skipped and Disabled Tests
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. dropdown:: Show skipped and disabled tests ({{ skipped_tests|length }})
+   :animate: fade-in
+
+   .. needtable::
+      :filter: id in {{ id_filter_list(skipped_tests) }}
+      :columns: title as "Test";file as "File";result as "Result";fully_verifies as "Fully verifies";partially_verifies as "Partially verifies";test_type as "Test type"
+      :style: datatables
+
+{% endif %}
+{% else %}
+No test verifies a requirement of this report.
+{% endif %}
+{% else %}
+No requirement is in the scope of this report.
+{% endif %}
 
 {# ===================================================================== #}
 {# Components                                                             #}

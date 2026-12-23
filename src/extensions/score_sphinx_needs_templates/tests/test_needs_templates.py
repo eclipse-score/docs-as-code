@@ -12,6 +12,7 @@
 # *******************************************************************************
 """Tests for graph traversal helpers used by Sphinx-Needs templates."""
 
+import ast
 import html as html_lib
 import re
 from collections.abc import Iterable
@@ -24,16 +25,37 @@ from sphinx.testing.util import SphinxTestApp
 from sphinx.util._serialise import stable_hash  # pyright: ignore[reportPrivateUsage]
 
 
+def _section_html(page: str, section_id: str) -> str:
+    """Return the HTML of a section, without nested sections."""
+    body = page.split(f'<section id="{section_id}">', maxsplit=1)[1]
+    return re.split(r"<section id=|</section>", body, maxsplit=1)[0]
+
+
 def _section_text(page: str, section_id: str) -> str:
     """Return the visible text of a rendered section, whitespace collapsed.
 
     The text ends where the section closes or the next section starts, so
     nested sections are not included.
     """
-    body = page.split(f'<section id="{section_id}">', maxsplit=1)[1]
-    body = re.split(r"<section id=|</section>", body, maxsplit=1)[0]
-    text = html_lib.unescape(re.sub(r"<[^>]+>", " ", body))
+    text = html_lib.unescape(re.sub(r"<[^>]+>", " ", _section_html(page, section_id)))
     return re.sub(r"\s+", " ", text).strip()
+
+
+def _need_rows(page: str, section_id: str) -> dict[str, dict[str, str]]:
+    """Return the needtable rows of a section by Need ID, each cell's text by column."""
+    return {
+        need_id: {
+            column: re.sub(r"<[^>]+>", "", cell).strip()
+            for column, cell in re.findall(
+                r'<td class="needs_(\w+)">(.*?)</td>', row, flags=re.DOTALL
+            )
+        }
+        for need_id, row in re.findall(
+            r'<tr class="need[^"]*" data-need-id="([^"]+)">(.*?)</tr>',
+            _section_html(page, section_id),
+            flags=re.DOTALL,
+        )
+    }
 
 
 class FakeLink:
@@ -435,6 +457,28 @@ def test_id_filter_list_renders_quoted_literal() -> None:
 
     assert id_filter_list(["a", "b"]) == '["a", "b"]'
     assert id_filter_list([]) == "[]"
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="boundary-values",
+)
+def test_id_filter_list_escapes_quotes_and_backslashes() -> None:
+    """An ID with quotes, backslashes or line breaks renders as one exact literal."""
+    id_filter_list = vars(templates)["_IdFilterList"]()
+    ids = [
+        'testcase__a["x"]_1',
+        "testcase__b[\\xe9]_2",
+        "testcase__\u00e9_3",
+        "testcase__c[\u2028\x85\u2029\n]_4",
+        "testcase__d[\U0001f600]_5",
+    ]
+
+    rendered = id_filter_list(ids)
+
+    assert len(rendered.splitlines()) == 1
+    assert ast.literal_eval(rendered) == ids
 
 
 @add_test_properties(
@@ -922,3 +966,786 @@ def test_tool_qualification_report_keeps_unassessed_requirements_open(
         "only malfunctions without a detection assessment violate it." in derivation
     )
     assert "further tool requirement" not in derivation
+
+
+_CODE_URL = "https://github.com/example/repo/blob/main"
+
+
+def _build_module_report_page(root: Path, index: str) -> str:
+    """Return the HTML page of ``index``, with entities decoded."""
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setenv("BUILD_WORKSPACE_DIRECTORY", str(root))
+        # Without sphinx_design the template's dropdowns and grids drop their content.
+        (root / "conf.py").write_text(
+            """
+extensions = [
+    "sphinx_design",
+    "sphinx_needs",
+    "score_sphinx_needs_templates",
+    "score_metamodel",
+]
+master_doc = "index"
+needs_id_regex = r"^[a-zA-Z0-9_]+$"
+""",
+            encoding="utf-8",
+        )
+        (root / "index.rst").write_text(index, encoding="utf-8")
+        app = SphinxTestApp(
+            srcdir=root,
+            outdir=root / "_build",
+            buildername="html",
+            freshenv=True,
+        )
+        try:
+            app.build(force_all=True)
+            page = (app.outdir / "index.html").read_text(encoding="utf-8")
+        finally:
+            app.cleanup()
+    return html_lib.unescape(page)
+
+
+@pytest.fixture(scope="module")
+def module_report_page(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """A module verification report without a version."""
+    return _build_module_report_page(
+        # ``comp__report_quiet`` has no code link, so it counts as implemented in C++.
+        # ``testcase__other_fails`` verifies a requirement outside the module.
+        tmp_path_factory.mktemp("module_report"),
+        f"""
+Report
+======
+
+.. mod:: Report module
+   :id: mod__report_module
+   :maturity: preview
+   :version: 1
+   :includes: comp__report_component, comp__report_quiet
+
+.. feat:: Report feature
+   :id: feat__report_feature
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+
+.. mod_ver_report:: Report module verification report
+   :id: mod_vrep__report_module
+   :version: 1
+   :safety: QM
+   :security: NO
+   :status: valid
+   :verification_method: Automated tests
+   :belongs_to: mod__report_module
+   :covers: feat__report_feature
+   :post_template: module_verification_report
+
+.. comp:: Report component
+   :id: comp__report_component
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+
+.. comp:: Quiet component
+   :id: comp__report_quiet
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+
+.. comp:: Other component
+   :id: comp__report_other
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+
+.. feat_req:: Verified feature requirement
+   :id: feat_req__report__verified
+   :reqtype: Functional
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+   :satisfied_by: feat__report_feature
+   :valid_from: v1.0
+
+   The feature shall be verified.
+
+.. feat_req:: Untested feature requirement
+   :id: feat_req__report__untested
+   :reqtype: Functional
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+   :satisfied_by: feat__report_feature
+   :valid_from: v1.0
+
+   The feature shall be verified later.
+
+.. comp_req:: Linked requirement
+   :id: comp_req__report__linked
+   :reqtype: Functional
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+   :satisfied_by: comp__report_component
+   :source_code_link: {_CODE_URL}/src/linked.cpp#L3<>src/linked.cpp:3
+
+   The component shall be implemented.
+
+.. comp_req:: Unlinked requirement
+   :id: comp_req__report__unlinked
+   :reqtype: Functional
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+   :satisfied_by: comp__report_component
+
+   The component shall be implemented later.
+
+.. comp_req:: Safety requirement
+   :id: comp_req__report__asil
+   :reqtype: Functional
+   :security: NO
+   :safety: ASIL_B
+   :status: valid
+   :version: 1
+   :satisfied_by: comp__report_component
+
+   The component shall be safe.
+
+.. comp_req:: Quiet requirement
+   :id: comp_req__report__quiet
+   :reqtype: Functional
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+   :satisfied_by: comp__report_quiet
+
+   The quiet component shall be implemented.
+
+.. comp_req:: Other requirement
+   :id: comp_req__report__other
+   :reqtype: Functional
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+   :satisfied_by: comp__report_other
+
+   The other component shall be implemented.
+
+.. testcase:: test_report_passes
+   :id: testcase__report_passes
+   :file: tests/test_report.py
+   :result: passed
+   :fully_verifies: comp_req__report__linked
+
+.. testcase:: test_report_fails
+   :id: testcase__report_fails
+   :file: tests/test_report.py
+   :result: failed
+   :partially_verifies: comp_req__report__unlinked, comp_req__report__asil
+
+.. testcase:: test_report_disabled
+   :id: testcase__report_disabled
+   :file: tests/test_report.py
+   :result: disabled
+   :partially_verifies: comp_req__report__linked
+
+.. testcase:: test_report_quiet_passes
+   :id: testcase__report_quiet_passes
+   :file: tests/test_report.py
+   :result: passed
+   :fully_verifies: comp_req__report__quiet
+
+.. testcase:: test_report_feature_passes
+   :id: testcase__report_feature_passes
+   :file: tests/integration/test_feature.py
+   :result: passed
+   :fully_verifies: feat_req__report__verified
+
+.. testcase:: test_other_fails
+   :id: testcase__other_fails
+   :file: tests/test_other.py
+   :result: failed
+   :fully_verifies: comp_req__report__other
+""",
+    )
+
+
+def _headings(page: str) -> list[tuple[int, str]]:
+    """The level and the text of every section heading of ``page``, in order."""
+    return [
+        (int(level), text.strip())
+        for level, text in re.findall(r'<h([1-6])>([^<]*)<a class="headerlink"', page)
+    ]
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="requirements-analysis",
+)
+def test_module_report_has_a_requirements_statistics_chapter_before_the_components(
+    module_report_page: str,
+) -> None:
+    """The statistics chapter comes before the components and has fixed sections."""
+    headings = _headings(module_report_page)
+    chapter = headings[
+        headings.index((2, "Requirements Statistics")) : headings.index(
+            (2, "Components")
+        )
+        + 1
+    ]
+
+    assert chapter == [
+        (2, "Requirements Statistics"),
+        (3, "Traceability Matrix"),
+        (3, "Implementation"),
+        (4, "C++ Code Links"),
+        (3, "Verification"),
+        (4, "Verification of Feature requirements"),
+        (4, "Verification of Report component"),
+        (4, "Verification of Quiet component"),
+        (3, "Test Results"),
+        (4, "Failed Tests"),
+        (4, "Skipped and Disabled Tests"),
+        (2, "Components"),
+    ]
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="requirements-analysis",
+)
+@pytest.mark.parametrize(
+    ("section", "expected"),
+    [
+        (
+            "c-code-links",
+            [
+                "comp_req__report__asil",
+                "comp_req__report__linked",
+                "comp_req__report__quiet",
+                "comp_req__report__unlinked",
+            ],
+        ),
+        (
+            "verification-of-feature-requirements",
+            ["feat_req__report__untested", "feat_req__report__verified"],
+        ),
+        (
+            "verification-of-report-component",
+            [
+                "comp_req__report__asil",
+                "comp_req__report__linked",
+                "comp_req__report__unlinked",
+            ],
+        ),
+        ("verification-of-quiet-component", ["comp_req__report__quiet"]),
+    ],
+)
+def test_module_report_requirement_tables_list_the_requirements_of_their_section(
+    module_report_page: str, section: str, expected: list[str]
+) -> None:
+    """The table of a language or a group lists the requirements of its section and no other."""
+    assert sorted(_need_rows(module_report_page, section)) == expected
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="error-guessing",
+)
+def test_module_report_component_section_keeps_the_anchor_of_its_title(
+    module_report_page: str,
+) -> None:
+    """A component section keeps its title slug next to its ``comp-`` label."""
+    for slug, title in (
+        ("report-component", "Report component"),
+        ("quiet-component", "Quiet component"),
+    ):
+        assert re.search(
+            rf'<section id="{slug}">\s*<span id="comp-{slug}"></span>\s*<h3>{title}<',
+            module_report_page,
+        ), f"expected the section {slug} with the label comp-{slug}"
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="requirements-analysis",
+)
+def test_module_report_traceability_section_holds_the_matrix(
+    module_report_page: str,
+) -> None:
+    """The traceability section holds the matrix of the report."""
+    section = module_report_page.split('<section id="traceability-matrix">', 1)[1]
+    section = section.split('<section id="implementation">', 1)[0]
+
+    assert "score-traceability-matrix" in section
+    assert 'href="#comp_req__report__quiet"' in section
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="requirements-analysis",
+)
+def test_module_report_code_links_bar_per_component_and_language(
+    module_report_page: str,
+) -> None:
+    """A component without code links counts as not linked in the module language."""
+    assert (
+        'alt="Code links — '
+        "Report component C++: linked 1, not linked 2; "
+        'Quiet component C++: linked 0, not linked 1"'
+    ) in module_report_page
+    assert (
+        "No component requirement in the scope of this report has a code link."
+        not in module_report_page
+    )
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="requirements-analysis",
+)
+@pytest.mark.parametrize(
+    "description",
+    [
+        "Verification — "
+        "Feature requirements: fully covered 1, partially covered 0, not covered 1; "
+        "Report component: fully covered 1, partially covered 2, not covered 0; "
+        "Quiet component: fully covered 1, partially covered 0, not covered 0",
+        "Test results — Linked tests: passed 3, failed 1, skipped 1",
+    ],
+    ids=["verification", "test_results"],
+)
+def test_module_report_bar_chart_shows_the_statistics_of_the_report(
+    module_report_page: str, description: str
+) -> None:
+    """The verification bars and the test results bar describe the requirements and tests of the report."""
+    assert f'alt="{description}"' in module_report_page
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="requirements-analysis",
+)
+def test_module_report_lists_the_failed_linked_tests(module_report_page: str) -> None:
+    """The failed tests section lists only failed tests of the module."""
+    section = _section_text(module_report_page, "failed-tests")
+
+    assert "test_report_fails" in section
+    assert "test_other_fails" not in section
+    assert "test_report_passes" not in section
+    assert "No linked test failed." not in section
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="requirements-analysis",
+)
+def test_module_report_lists_skipped_and_disabled_tests_with_their_count(
+    module_report_page: str,
+) -> None:
+    """The dropdown names the number of skipped tests and shows the result of each."""
+    section = _section_text(module_report_page, "skipped-and-disabled-tests")
+    rows = _need_rows(module_report_page, "skipped-and-disabled-tests")
+
+    assert "Show skipped and disabled tests (1)" in section
+    assert "test_report_disabled" in section
+    assert list(rows) == ["testcase__report_disabled"]
+    assert rows["testcase__report_disabled"]["result"] == "disabled"
+    assert "test_report_fails" not in section
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="requirements-analysis",
+)
+def test_module_report_component_sections_have_no_link_statistics(
+    module_report_page: str,
+) -> None:
+    """Only the statistics chapter shows code link and test result statistics."""
+    headings = _headings(module_report_page)
+    components = headings[headings.index((2, "Components")) :]
+
+    assert "Test Results" not in [text for _, text in components]
+    # A bar is described as "<bar name>: <segment> <count>, ...".
+    assert "Code Links:" not in module_report_page
+    assert "Test Results:" not in module_report_page
+    assert module_report_page.count("Show skipped and disabled tests") == 1
+
+
+@pytest.fixture(scope="module")
+def versioned_module_report_page(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """A module verification report for v1.0."""
+    return _build_module_report_page(
+        tmp_path_factory.mktemp("versioned_module_report"),
+        # Only the v2.0 requirements have a failed test and a skipped test.
+        """
+Report
+======
+
+.. mod:: Versioned module
+   :id: mod__versioned_module
+   :maturity: preview
+   :version: 1
+   :includes: comp__versioned_component
+
+.. feat:: Versioned feature
+   :id: feat__versioned_feature
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+
+.. mod_ver_report:: Versioned module verification report
+   :id: mod_vrep__versioned_module
+   :version: 1
+   :safety: QM
+   :security: NO
+   :status: valid
+   :verification_method: Automated tests
+   :belongs_to: mod__versioned_module
+   :covers: feat__versioned_feature
+   :applies_to_module_version: v1.0
+   :post_template: module_verification_report
+
+.. comp:: Versioned component
+   :id: comp__versioned_component
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+
+.. feat_req:: Old feature requirement
+   :id: feat_req__versioned__old
+   :reqtype: Functional
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+   :satisfied_by: feat__versioned_feature
+   :valid_from: v1.0
+
+   The feature shall work.
+
+.. feat_req:: New feature requirement
+   :id: feat_req__versioned__new
+   :reqtype: Functional
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+   :satisfied_by: feat__versioned_feature
+   :valid_from: v2.0
+
+   The feature shall work better.
+
+.. comp_req:: Old requirement
+   :id: comp_req__versioned__old
+   :reqtype: Functional
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+   :satisfied_by: comp__versioned_component
+   :derived_from: feat_req__versioned__old
+
+   The component shall work.
+
+.. comp_req:: New requirement
+   :id: comp_req__versioned__new
+   :reqtype: Functional
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+   :satisfied_by: comp__versioned_component
+   :derived_from: feat_req__versioned__new
+
+   The component shall work better.
+
+.. testcase:: test_versioned_old_passes
+   :id: testcase__versioned_old_passes
+   :file: tests/test_versioned.py
+   :result: passed
+   :fully_verifies: comp_req__versioned__old
+
+.. testcase:: test_versioned_new_fails
+   :id: testcase__versioned_new_fails
+   :file: tests/test_versioned.py
+   :result: failed
+   :fully_verifies: comp_req__versioned__new
+
+.. testcase:: test_versioned_feature_new_skipped
+   :id: testcase__versioned_feature_new_skipped
+   :file: tests/test_versioned.py
+   :result: skipped
+   :fully_verifies: feat_req__versioned__new
+""",
+    )
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="equivalence-classes",
+)
+def test_versioned_module_report_counts_only_tests_of_requirements_in_scope(
+    versioned_module_report_page: str,
+) -> None:
+    """Tests of requirements outside the version count in no result."""
+    assert (
+        'alt="Test results — Linked tests: passed 1, failed 0, skipped 0"'
+        in versioned_module_report_page
+    )
+    assert "No linked test failed." in _section_text(
+        versioned_module_report_page, "failed-tests"
+    )
+    assert "Show skipped and disabled tests" not in versioned_module_report_page
+    chapter = versioned_module_report_page.split(
+        '<section id="requirements-statistics">', 1
+    )[1].split('<section id="components">', 1)[0]
+    assert "test_versioned_new_fails" not in chapter
+
+
+@pytest.fixture(scope="module")
+def untested_module_report_page(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """A module verification report without tests or covered features."""
+    return _build_module_report_page(
+        tmp_path_factory.mktemp("untested_module_report"),
+        f"""
+Report
+======
+
+.. mod:: Untested module
+   :id: mod__untested_module
+   :maturity: preview
+   :version: 1
+   :includes: comp__untested_component
+
+.. mod_ver_report:: Untested module verification report
+   :id: mod_vrep__untested_module
+   :version: 1
+   :safety: QM
+   :security: NO
+   :status: valid
+   :verification_method: Automated tests
+   :belongs_to: mod__untested_module
+   :post_template: module_verification_report
+
+.. comp:: Untested component
+   :id: comp__untested_component
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+
+.. comp_req:: Untested requirement
+   :id: comp_req__untested__linked
+   :reqtype: Functional
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+   :satisfied_by: comp__untested_component
+   :source_code_link: {_CODE_URL}/src/untested.cpp#L1<>src/untested.cpp:1
+
+   The component shall be tested.
+""",
+    )
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="boundary-values",
+)
+def test_module_report_without_tests_says_so(
+    untested_module_report_page: str,
+) -> None:
+    """A report without tests shows a sentence instead of a test results bar."""
+    section = _section_text(untested_module_report_page, "test-results")
+
+    assert "No test verifies a requirement of this report." in section
+    assert 'alt="Test results' not in untested_module_report_page
+    assert (4, "Failed Tests") not in _headings(untested_module_report_page)
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="equivalence-classes",
+)
+def test_module_report_intro_names_feature_requirements_only_for_covered_features(
+    module_report_page: str, untested_module_report_page: str
+) -> None:
+    """The intro names feature requirements only if the report covers a feature."""
+    covering = _section_text(module_report_page, "requirements-statistics")
+    plain = _section_text(untested_module_report_page, "requirements-statistics")
+
+    assert (
+        "verified: the requirements of the features the report covers and the "
+        "requirements of its components." in covering
+    )
+    assert "verified: the requirements of its components." in plain
+    assert "the requirements of the features" not in plain
+
+
+@pytest.fixture(scope="module")
+def feature_code_module_report_page(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """A module verification report with a code link only in a feature requirement."""
+    return _build_module_report_page(
+        tmp_path_factory.mktemp("feature_code_module_report"),
+        f"""
+Report
+======
+
+.. mod:: Feature code module
+   :id: mod__feature_code_module
+   :maturity: preview
+   :version: 1
+   :includes: comp__feature_code_component
+
+.. feat:: Feature with code
+   :id: feat__feature_code
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+
+.. mod_ver_report:: Feature code module verification report
+   :id: mod_vrep__feature_code_module
+   :version: 1
+   :safety: QM
+   :security: NO
+   :status: valid
+   :verification_method: Automated tests
+   :belongs_to: mod__feature_code_module
+   :covers: feat__feature_code
+   :post_template: module_verification_report
+
+.. comp:: Feature code component
+   :id: comp__feature_code_component
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+
+.. feat_req:: Linked feature requirement
+   :id: feat_req__feature_code__linked
+   :reqtype: Functional
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+   :satisfied_by: feat__feature_code
+   :valid_from: v1.0
+   :source_code_link: {_CODE_URL}/src/feature.rs#L1<>src/feature.rs:1
+
+   The feature shall be implemented.
+""",
+    )
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="equivalence-classes",
+)
+def test_module_report_lists_the_code_links_of_a_feature_requirement_without_bars(
+    feature_code_module_report_page: str,
+) -> None:
+    """A code link of a feature requirement adds a language table but no bar."""
+    page = feature_code_module_report_page
+
+    assert (
+        "No component requirement in the scope of this report has a code link."
+        in _section_text(page, "implementation")
+    )
+    assert 'alt="Code links' not in page
+    assert (4, "Rust Code Links") in _headings(page)
+    assert list(_need_rows(page, "rust-code-links")) == [
+        "feat_req__feature_code__linked"
+    ]
+
+
+@pytest.fixture(scope="module")
+def out_of_scope_module_report_page(tmp_path_factory: pytest.TempPathFactory) -> str:
+    """A module verification report without requirements in its scope."""
+    return _build_module_report_page(
+        tmp_path_factory.mktemp("out_of_scope_module_report"),
+        # The only requirement has no version, so it is not in the scope of v0.1.
+        """
+Report
+======
+
+.. mod:: Future module
+   :id: mod__future_module
+   :maturity: preview
+   :version: 1
+   :includes: comp__future_component
+
+.. mod_ver_report:: Future module verification report
+   :id: mod_vrep__future_module
+   :version: 1
+   :safety: QM
+   :security: NO
+   :status: valid
+   :verification_method: Automated tests
+   :belongs_to: mod__future_module
+   :applies_to_module_version: v0.1
+   :post_template: module_verification_report
+
+.. comp:: Future component
+   :id: comp__future_component
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+
+.. comp_req:: Future requirement
+   :id: comp_req__future__new
+   :reqtype: Functional
+   :security: NO
+   :safety: QM
+   :status: valid
+   :version: 1
+   :satisfied_by: comp__future_component
+
+   The component shall exist in a later version.
+""",
+    )
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="boundary-values",
+)
+def test_module_report_without_requirements_in_scope_says_so(
+    out_of_scope_module_report_page: str,
+) -> None:
+    """Without requirements in scope, the chapter is one sentence."""
+    page = out_of_scope_module_report_page
+    section = _section_text(page, "requirements-statistics")
+
+    assert "No requirement is in the scope of this report." in section
+    assert (3, "Traceability Matrix") not in _headings(page)
+    assert 'alt="Verification' not in page
+    assert 'class="score-traceability-matrix' not in page

@@ -22,6 +22,7 @@ In this file the actual sphinx extension is defined. On env-updated it
 # req-Id: tool_req__docs_dd_link_source_code_link
 # This whole directory implements the above mentioned tool requirements
 
+import re
 from copy import deepcopy
 from pathlib import Path
 from typing import cast
@@ -51,7 +52,11 @@ from src.extensions.score_source_code_linker.testlink import (
     load_test_xml_parsed_json,
 )
 from src.helper_lib import find_ws_root
-from src.helper_lib.needlinks import NeedLink, load_source_code_links_json
+from src.helper_lib.needlinks import (
+    CODE_LINK_URL_SEPARATOR,
+    NeedLink,
+    load_source_code_links_json,
+)
 from src.helper_lib.repo_info import clear_git_cache, get_github_link
 
 LOGGER = get_logger(__name__)
@@ -144,7 +149,7 @@ def setup_source_code_linker(app: Sphinx):
         app.config.needs_string_links.setdefault(
             "source_code_linker_pure",
             {
-                "regex": r"(?P<url>.+)<>(?P<name>.+)",
+                "regex": rf"(?P<url>.+){re.escape(CODE_LINK_URL_SEPARATOR)}(?P<name>.+)",
                 "link_url": "{{url}}",
                 "link_name": "{{name}}",
                 "options": ["source_code_link"],
@@ -353,7 +358,7 @@ def _render_code_link(plain_links: bool, link: NeedLink, local_module: str) -> s
             type="score_source_code_linker",
         )
         return location
-    return f"{base}<>{location}"
+    return f"{base}{CODE_LINK_URL_SEPARATOR}{location}"
 
 
 def _render_test_link(

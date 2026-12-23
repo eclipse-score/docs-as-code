@@ -28,6 +28,12 @@ from src.helper_lib import (
     parse_remote_git_output,
     ws_root_in_git_root,
 )
+from src.helper_lib.needlinks import code_link_paths
+from src.helper_lib.verification_metrics import (
+    coverage_state,
+    result_of,
+    verifiers_by_target,
+)
 
 
 class _FakeConfig:
@@ -451,3 +457,184 @@ def test_ws_root_in_git_root_without_workspace(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.delenv("BUILD_WORKSPACE_DIRECTORY", raising=False)
 
     assert ws_root_in_git_root() == Path(".")
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="equivalence-classes",
+)
+@pytest.mark.parametrize(
+    ("backlinks", "expected"),
+    [
+        (
+            {"fully_verifies_back": ["tc__a"], "partially_verifies_back": []},
+            "fully_covered",
+        ),
+        (
+            {"fully_verifies_back": ["tc__a"], "partially_verifies_back": ["tc__b"]},
+            "fully_covered",
+        ),
+        (
+            {"fully_verifies_back": [], "partially_verifies_back": ["tc__b"]},
+            "partially_covered",
+        ),
+        ({"fully_verifies_back": [], "partially_verifies_back": []}, "not_covered"),
+        ({}, "not_covered"),
+    ],
+    ids=["fully", "fully_and_partially", "partially", "none", "no_backlink_fields"],
+)
+def test_coverage_state_follows_the_strongest_verifying_test(
+    backlinks: dict[str, list[str]], expected: str
+):
+    """The strongest verifying test sets the coverage state of a Need."""
+    assert coverage_state({"id": "comp_req__a", **backlinks}) == expected
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="equivalence-classes",
+)
+@pytest.mark.parametrize(
+    ("testcase", "expected"),
+    [
+        ({"id": "tc__a", "result": "passed"}, "passed"),
+        ({"id": "tc__a", "result": "failed"}, "failed"),
+        ({"id": "tc__a", "result": "skipped"}, "skipped"),
+        ({"id": "tc__a", "result": "disabled"}, "skipped"),
+        ({"id": "tc__a", "result": "error"}, "skipped"),
+        ({"id": "tc__a", "result": ""}, "skipped"),
+        ({"id": "tc__a"}, "skipped"),
+    ],
+    ids=["passed", "failed", "skipped", "disabled", "other", "empty", "missing"],
+)
+def test_result_of_counts_every_other_result_as_skipped(
+    testcase: dict[str, Any], expected: str
+):
+    """Every result other than passed and failed counts as skipped."""
+    assert result_of(testcase) == expected
+
+
+def _testcase(
+    need_id: str, fully: list[str] | None = None, partially: list[str] | None = None
+) -> dict[str, Any]:
+    """Return a ``testcase`` Need with verification links."""
+    return {
+        "id": need_id,
+        "type": "testcase",
+        "fully_verifies": fully or [],
+        "partially_verifies": partially or [],
+    }
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="equivalence-classes",
+)
+def test_verifiers_by_target_collects_fully_and_partially_verifying_tests():
+    """Each test appears under the backlink field of its link, in input order."""
+    needs: list[dict[str, Any]] = [
+        {"id": "comp_req__a", "type": "comp_req"},
+        _testcase("tc__1", fully=["comp_req__a"]),
+        _testcase("tc__2", partially=["comp_req__a"]),
+        _testcase("tc__3", fully=["comp_req__a", "comp_req__b"]),
+        _testcase("tc__4", partially=["comp_req__b"]),
+    ]
+
+    verifiers = verifiers_by_target(needs)
+
+    assert verifiers["comp_req__a"] == {
+        "fully_verifies_back": ["tc__1", "tc__3"],
+        "partially_verifies_back": ["tc__2"],
+    }
+    assert verifiers["comp_req__b"] == {
+        "fully_verifies_back": ["tc__3"],
+        "partially_verifies_back": ["tc__4"],
+    }
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="equivalence-classes",
+)
+def test_verifiers_by_target_files_a_version_qualified_link_under_the_plain_id():
+    """A link to ``comp_req__a[version==1]`` verifies ``comp_req__a``."""
+    verifiers = verifiers_by_target(
+        [_testcase("tc__1", partially=["comp_req__a[version==1]"])]
+    )
+
+    assert verifiers["comp_req__a"]["partially_verifies_back"] == ["tc__1"]
+    assert "comp_req__a[version==1]" not in verifiers
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="boundary-values",
+)
+@pytest.mark.parametrize(
+    "needs",
+    [[], [_testcase("tc__1", fully=["comp_req__other"])]],
+    ids=["no_needs", "test_of_another_need"],
+)
+def test_verifiers_by_target_maps_an_unverified_need_to_two_empty_lists(
+    needs: list[dict[str, Any]],
+):
+    """A Need that nothing verifies maps to an empty list per backlink field."""
+    verifiers = verifiers_by_target(needs)
+
+    assert verifiers["comp_req__a"] == {
+        "fully_verifies_back": [],
+        "partially_verifies_back": [],
+    }
+
+
+_CODE_URL = "https://github.com/example/repo/blob/main"
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="equivalence-classes",
+)
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (f"{_CODE_URL}/src/a.cpp#L3<>src/a.cpp:3", ["src/a.cpp"]),
+        ("src/a.rs:10", ["src/a.rs"]),
+        (
+            f"{_CODE_URL}/src/a.cpp#L3<>src/a.cpp:3, include/a.h:2, "
+            f"{_CODE_URL}/tools/run.py#L7<>tools/run.py:7",
+            ["src/a.cpp", "include/a.h", "tools/run.py"],
+        ),
+        ("src/a.cpp", ["src/a.cpp"]),
+        (f"{_CODE_URL}/src/a.cpp<>src/a.cpp", ["src/a.cpp"]),
+        (f"{_CODE_URL}/src/a.cpp#L1", [f"{_CODE_URL}/src/a.cpp"]),
+        ("src/a.cpp:1; src/b.rs:2", ["src/a.cpp", "src/b.rs"]),
+        ("", []),
+        ("   ", []),
+        ("src/a.cpp:1, , src/b.rs:2", ["src/a.cpp", "src/b.rs"]),
+        ("src/a.cpp:1, ", ["src/a.cpp"]),
+    ],
+    ids=[
+        "with_url",
+        "without_url",
+        "several",
+        "without_line",
+        "url_without_line",
+        "plain_url",
+        "semicolon",
+        "empty",
+        "blank",
+        "blank_entry",
+        "trailing_separator",
+    ],
+)
+def test_code_link_paths_returns_the_path_of_each_code_link(
+    value: str, expected: list[str]
+):
+    """Each code link gives its path, and an empty value or entry gives none."""
+    assert code_link_paths(value) == expected

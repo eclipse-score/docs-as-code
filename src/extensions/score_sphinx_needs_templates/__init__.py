@@ -11,6 +11,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 import html
+import json
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, cast
@@ -29,8 +30,14 @@ from src.extensions.score_mounts import get_document_bundle
 from src.helper_lib import base_need_id, config_setdefault
 from src.helper_lib.verification_metrics import parse_version
 
-from . import module_report, report_charts, verification_overview
+from . import (
+    module_report,
+    report_charts,
+    requirements_traceability,
+    verification_overview,
+)
 from .module_report import ModuleReport, ReportComponent
+from .requirements_statistics import Group, Need, RequirementStatistics
 
 _application: Sphinx | None = None
 _build_environment: BuildEnvironment | None = None
@@ -301,7 +308,8 @@ def _module_report(report_id: str, version: str | None = None) -> ModuleReport:
 
     The components are those the module ``includes``. With a version, only
     requirements in its scope are listed and a component without any is left
-    out. Architecture elements have no version scope.
+    out. Architecture elements have no version scope. The feature requirements
+    come from the features the report ``covers``.
 
     The version is the ``applies_to_module_version`` of the collected report
     Need, which includes a version that ``needextend`` sets. Without one the
@@ -351,7 +359,22 @@ def _module_report(report_id: str, version: str | None = None) -> ModuleReport:
                 [n for n in elements if n["type"] in module_report.ARCHITECTURE_TYPES],
             )
         )
-    return ModuleReport(module_id, report_version, components)
+
+    features = [
+        need["id"]
+        for need in _linked_needs_callable(report_id, "covers")
+        if need["type"] == "feat"
+    ]
+    # A requirement can belong to more than one covered feature.
+    feature_requirements = {
+        need["id"]: need
+        for feature_id in features
+        for need in _linked_needs_callable(feature_id, "satisfied_by_back")
+        if need["type"] == "feat_req" and req_in_report_version(need, report_version)
+    }
+    return ModuleReport(
+        module_id, report_version, components, list(feature_requirements.values())
+    )
 
 
 class _ModuleReport(_StableReprHelper):
@@ -362,6 +385,49 @@ class _ModuleReport(_StableReprHelper):
 
 
 _module_report_callable = _ModuleReport()
+
+
+def _requirements_statistics(report: ModuleReport) -> RequirementStatistics:
+    """Return the requirements statistics of a module report."""
+    groups = [
+        Group(
+            "features",
+            "Feature requirements",
+            cast(list[Need], report.feature_requirements),
+            is_feature=True,
+        ),
+        *(
+            Group(
+                component.need["id"],
+                component.need["title"],
+                cast(list[Need], component.requirements),
+            )
+            for component in report.components
+        ),
+    ]
+    needs = cast(Mapping[str, Need], _get_available_needs())
+    return RequirementStatistics.build(groups, needs.values())
+
+
+class _RequirementsStatistics(_StableReprHelper):
+    """Give ``_requirements_statistics`` to the Need templates as a callable."""
+
+    def __call__(self, report: ModuleReport) -> RequirementStatistics:
+        return _requirements_statistics(report)
+
+
+_requirements_statistics_callable = _RequirementsStatistics()
+
+
+def _statistics_of_report(report_id: str) -> RequirementStatistics | None:
+    """Return the statistics of a report, or None if the ID is not a report."""
+    report = _find_need(_get_available_needs(), report_id)
+    if report is None or (
+        report["type"] != "mod_ver_report"
+        and report.get("post_template") != "module_verification_report"
+    ):
+        return None
+    return _requirements_statistics(_module_report(report["id"]))
 
 
 class _ReferencedIds(_StableReprHelper):
@@ -411,10 +477,18 @@ _split_by_reference_callable = _SplitByReference()
 
 
 class _IdFilterList(_StableReprHelper):
-    """Render Need IDs as the quoted ``[...]`` literal of an ``id in`` filter."""
+    """Render Need IDs as a quoted list for an ``id in`` filter.
+
+    A test ID contains the test name, which can contain ``"``, ``\\`` or a
+    line break, so the IDs are escaped.
+    """
 
     def __call__(self, ids: list[str]) -> str:
-        return "[" + ", ".join(f'"{need_id}"' for need_id in ids) + "]"
+        # A JSON list of strings is also a Python list. Python reads a JSON
+        # surrogate pair as two characters, so ``ensure_ascii`` is off.
+        # ``str.splitlines()`` splits at these characters, but JSON does not escape them.
+        line_breaks = {0x85: "\\x85", 0x2028: "\\u2028", 0x2029: "\\u2029"}
+        return json.dumps(list(ids), ensure_ascii=False).translate(line_breaks)
 
 
 _id_filter_list_callable = _IdFilterList()
@@ -856,6 +930,9 @@ def setup(app: Sphinx) -> dict[str, object]:
     )
     app.config.needs_render_context.setdefault("module_report", _module_report_callable)
     app.config.needs_render_context.setdefault(
+        "requirements_statistics", _requirements_statistics_callable
+    )
+    app.config.needs_render_context.setdefault(
         "referenced_ids", _referenced_ids_callable
     )
     app.config.needs_render_context.setdefault(
@@ -880,6 +957,7 @@ def setup(app: Sphinx) -> dict[str, object]:
     # The overview reads the coverage summary config, even without data.
     app.setup_extension("score_coverage")
     report_charts.setup(app)
+    requirements_traceability.setup(app, _statistics_of_report)
     app.connect("builder-inited", _capture_build_environment)
     # Run after the source-code linker has injected generated testcase Needs and
     # their verification backlinks (priority 525), so report templates can
