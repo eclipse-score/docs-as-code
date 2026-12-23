@@ -32,10 +32,6 @@
     "url": "https://eclipse-score.github.io/docs-as-code/pr-1174/"
   },
   {
-    "version": "pr-1183",
-    "url": "https://eclipse-score.github.io/docs-as-code/pr-1183/"
-  },
-  {
     "version": "pr-1184",
     "url": "https://eclipse-score.github.io/docs-as-code/pr-1184/"
   },
@@ -214,13 +210,5 @@
   {
     "version": "v9.2.0",
     "url": "https://eclipse-score.github.io/docs-as-code/v9.2.0/"
-  },
-  {
-    "version": "pr-1211",
-    "url": "https://eclipse-score.github.io/docs-as-code/pr-1211/"
-  },
-  {
-    "version": "pr-1210",
-    "url": "https://eclipse-score.github.io/docs-as-code/pr-1210/"
   }
 ]
