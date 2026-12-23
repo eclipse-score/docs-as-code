@@ -17,7 +17,7 @@ from sphinx.application import Sphinx
 from sphinx_needs.need_item import NeedItem
 from sphinx_needs.views import NeedsView
 
-from src.helper_lib import base_need_id
+from src.helper_lib import base_need_id, link_ids
 
 # Link-level policy is applied only to test types for which the requirement
 # defines a mapping. Other test types remain valid without an inferred mapping.
@@ -26,13 +26,6 @@ TEST_TYPE_LINK_LEVELS = {
     "Component Integration Test": "comp_req__",
     "Unit Test": "comp_req__",
 }
-
-
-def _link_ids(need: NeedItem, relation: str) -> list[str]:
-    """Return linked need IDs as strings, including external targets."""
-    if relation not in need.iter_links_keys():
-        return []
-    return [str(target) for target in need.get_links(relation, as_str=True)]
 
 
 def _check_required_metadata(need: NeedItem, log: CheckLogger) -> None:
@@ -57,7 +50,7 @@ def _check_verification_link_levels(
         return
 
     for relation in ("fully_verifies", "partially_verifies"):
-        for target_id in _link_ids(need, relation):
+        for target_id in link_ids(need, relation):
             target = requirements_by_id.get(base_need_id(target_id))
             if target is None:
                 continue

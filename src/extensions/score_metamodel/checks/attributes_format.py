@@ -14,17 +14,9 @@
 import string
 from typing import cast
 
-from score_metamodel import CheckLogger, ProhibitedWordCheck, ScoreNeedType, local_check
+from score_metamodel import CheckLogger, ProhibitedWordCheck, get_need_type, local_check
 from sphinx.application import Sphinx
 from sphinx_needs.need_item import NeedItem
-
-
-def get_need_type(needs_types: list[ScoreNeedType], directive: str) -> ScoreNeedType:
-    for need_type in needs_types:
-        assert isinstance(need_type, dict), need_type
-        if need_type["directive"] == directive:
-            return need_type
-    raise ValueError(f"Need type {directive} not found in needs_types")
 
 
 # req-Id: tool_req__docs_common_attr_id_scheme
