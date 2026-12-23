@@ -59,7 +59,7 @@ _RESERVED_ROOT_FILES = frozenset(
         "score_testcaseneeds_cache.json",
         "score_xml_parser_cache.json",
         "warnings.txt",
-        "static_analysis_summary.json"
+        "static_analysis_summary.json",
     }
 )
 
