@@ -26,6 +26,12 @@ from copy import deepcopy
 from pathlib import Path
 from typing import cast
 
+from sphinx.application import Sphinx
+from sphinx.environment import BuildEnvironment
+from sphinx_needs.data import NeedsMutable, SphinxNeedsData
+from sphinx_needs.logging import get_logger
+from sphinx_needs.need_item import NeedItem
+
 from score_mounts import get_root_bazel_module
 from score_source_code_linker.need_source_links import (
     SourceCodeLinks,
@@ -44,12 +50,6 @@ from score_source_code_linker.testlink import (
     load_data_of_test_case_json,
     load_test_xml_parsed_json,
 )
-from sphinx.application import Sphinx
-from sphinx.environment import BuildEnvironment
-from sphinx_needs.data import NeedsMutable, SphinxNeedsData
-from sphinx_needs.logging import get_logger
-from sphinx_needs.need_item import NeedItem
-
 from src.helper_lib import find_ws_root
 from src.helper_lib.needlinks import NeedLink, load_source_code_links_json
 from src.helper_lib.repo_info import clear_git_cache, get_github_link

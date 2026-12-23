@@ -16,14 +16,15 @@ from typing import Any, cast
 from unittest.mock import MagicMock
 
 import pytest
-import score_metrics.traceability_metrics as metrics
-from score_metamodel import ScoreNeedType
-from score_metamodel.tests import need as make_need
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx.environment import BuildEnvironment
 from sphinx_needs.data import SphinxNeedsData
 from sphinx_needs.need_item import NeedItem, NeedItemSourceExternal
 from sphinx_needs.views import NeedsView
+
+import score_metrics.traceability_metrics as metrics
+from score_metamodel import ScoreNeedType
+from score_metamodel.tests import need as make_need
 
 
 @add_test_properties(

@@ -18,10 +18,11 @@ from collections.abc import Iterable
 from pathlib import Path
 
 import pytest
-import score_sphinx_needs_templates as templates
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx.testing.util import SphinxTestApp
 from sphinx.util._serialise import stable_hash  # pyright: ignore[reportPrivateUsage]
+
+import score_sphinx_needs_templates as templates
 
 
 def _section_text(page: str, section_id: str) -> str:

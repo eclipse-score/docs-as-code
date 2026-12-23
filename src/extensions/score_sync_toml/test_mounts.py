@@ -14,11 +14,12 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-import score_sync_toml
 from score_pytest.attribute_plugin import add_test_properties
+from sphinx.application import Sphinx
+
+import score_sync_toml
 from score_sync_toml import _mounts
 from score_sync_toml._mounts import materialize_mounts
-from sphinx.application import Sphinx
 
 
 @add_test_properties(

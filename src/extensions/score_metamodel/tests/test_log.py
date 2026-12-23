@@ -13,12 +13,13 @@
 from pathlib import Path
 
 import pytest
-from score_metamodel import CheckLogger
-from score_metamodel.__init__ import (
+from score_pytest.attribute_plugin import add_test_properties
+
+from score_metamodel import (
+    CheckLogger,
     _location_prefix,  # pyright: ignore[reportPrivateUsage]
 )
 from score_metamodel.tests import need
-from score_pytest.attribute_plugin import add_test_properties
 
 
 @pytest.mark.parametrize(

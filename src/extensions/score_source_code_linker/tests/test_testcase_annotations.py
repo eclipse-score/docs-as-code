@@ -18,10 +18,11 @@ from typing import cast
 
 from docutils import nodes
 from score_pytest.attribute_plugin import add_test_properties
+from sphinx.application import Sphinx
+
 from score_source_code_linker.testcase_annotations import (
     annotate_testcase_results,
 )
-from sphinx.application import Sphinx
 
 # The handler only inspects the doctree; Sphinx's callback signature still
 # requires an application argument.

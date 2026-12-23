@@ -18,12 +18,13 @@ from pathlib import Path
 from typing import Any, cast
 
 from ruamel.yaml import YAML
+from sphinx_needs import logging
+from sphinx_needs.data import NeedsCoreFields
+
 from score_metamodel.metamodel_types import (
     ProhibitedWordCheck,
     ScoreNeedType,
 )
-from sphinx_needs import logging
-from sphinx_needs.data import NeedsCoreFields
 
 logger = logging.get_logger(__name__)
 

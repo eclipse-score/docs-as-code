@@ -17,14 +17,14 @@ from typing import Any, cast
 from unittest.mock import MagicMock
 
 import pytest
-
-# Adjust this import path if your project layout differs.
-import score_metamodel.checks.graph_checks as graph_checks
-from score_metamodel.tests import fake_check_logger, need as make_need
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx_needs.config import NeedType
 from sphinx_needs.need_item import NeedItem
 from sphinx_needs.views import NeedsView
+
+# Adjust this import path if your project layout differs.
+import score_metamodel.checks.graph_checks as graph_checks
+from score_metamodel.tests import fake_check_logger, need as make_need
 
 
 class DummyNeedsView:

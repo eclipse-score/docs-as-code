@@ -16,10 +16,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import score_sphinx_needs_templates as templates
 from score_pytest.attribute_plugin import add_test_properties
-from score_sphinx_needs_templates import verification_overview as overview
 from sphinx.testing.util import SphinxTestApp
+
+import score_sphinx_needs_templates as templates
+from score_sphinx_needs_templates import verification_overview as overview
 
 _PROPS: dict[str, Any] = {
     "partially_verifies": [],

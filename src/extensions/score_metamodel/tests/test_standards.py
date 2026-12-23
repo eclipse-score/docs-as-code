@@ -12,9 +12,10 @@
 # *******************************************************************************
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
+
 from score_metamodel.checks import standards
 from score_metamodel.tests import need
-from score_pytest.attribute_plugin import add_test_properties
 
 
 class TestStandards:

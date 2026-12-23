@@ -12,9 +12,9 @@
 # *******************************************************************************
 from pathlib import Path
 
-from score_sync_toml._mounts import register_mounts
 from sphinx.application import Sphinx
 
+from score_sync_toml._mounts import register_mounts
 from src.helper_lib import config_setdefault, find_git_root
 
 

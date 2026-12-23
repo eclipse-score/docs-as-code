@@ -26,17 +26,6 @@ from typing import Any, cast
 
 import pytest
 from score_pytest.attribute_plugin import add_test_properties
-from score_source_code_linker import (
-    apply_links_to_needs,
-    find_need,
-    get_cache_filename,
-    group_by_need,
-    load_link_inputs,
-)
-from score_source_code_linker.testlink import (
-    DataForTestLink,
-    store_test_xml_parsed_json,
-)
 from sphinx.environment import BuildEnvironment
 
 # S-CORE plugin to allow for properties/attributes in xml
@@ -48,6 +37,17 @@ from sphinx_needs.need_item import (
     NeedsContent,
 )
 
+from score_source_code_linker import (
+    apply_links_to_needs,
+    find_need,
+    get_cache_filename,
+    group_by_need,
+    load_link_inputs,
+)
+from score_source_code_linker.testlink import (
+    DataForTestLink,
+    store_test_xml_parsed_json,
+)
 from src.helper_lib import (
     get_current_git_hash,
 )

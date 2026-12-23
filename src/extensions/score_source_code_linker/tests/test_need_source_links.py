@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 from score_pytest.attribute_plugin import add_test_properties
+
 from score_source_code_linker.need_source_links import (
     NeedSourceLinks,
     SourceCodeLinks,
@@ -29,7 +30,6 @@ from score_source_code_linker.tests.test_codelink import (
     NeedLinkTestEncoder,
     needlink_test_decoder,
 )
-
 from src.helper_lib.needlinks import NeedLink
 
 

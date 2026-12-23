@@ -49,6 +49,13 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from pathlib import Path, PurePosixPath
 from typing import Protocol, cast
 
+from sphinx.application import Sphinx
+from sphinx.builders.html import StandaloneHTMLBuilder
+from sphinx.config import Config
+from sphinx.environment import BuildEnvironment
+from sphinx.util import logging
+from sphinx_mounts.mounter import DocRoot
+
 from score_mounts._assets import (
     check_asset_conflicts,
     copy_assets,
@@ -65,13 +72,6 @@ from score_mounts._resolver import (
     resolve_location,
     resolve_source_files,
 )
-from sphinx.application import Sphinx
-from sphinx.builders.html import StandaloneHTMLBuilder
-from sphinx.config import Config
-from sphinx.environment import BuildEnvironment
-from sphinx.util import logging
-from sphinx_mounts.mounter import DocRoot
-
 from src.helper_lib import find_ws_root, get_runfiles_dir
 
 logger = logging.getLogger(__name__)

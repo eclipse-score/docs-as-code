@@ -25,17 +25,17 @@ import time
 from pathlib import Path
 
 import debugpy
+from sphinx.cmd.build import main as sphinx_main
+from sphinx_autobuild.__main__ import (
+    main as sphinx_autobuild_main,  # type: ignore[reportUnknownVariableType] # sphinx_autobuild doesn't provide complete type annotations
+)
+
 from score_mounts._resolver import (
     AssetSpec,
     DataFileSpec,
     load_mounts_manifest,
     resolve_location,
 )
-from sphinx.cmd.build import main as sphinx_main
-from sphinx_autobuild.__main__ import (
-    main as sphinx_autobuild_main,  # type: ignore[reportUnknownVariableType] # sphinx_autobuild doesn't provide complete type annotations
-)
-
 from src.docs_cli import sarif_summary
 from src.docs_cli.lcov_summary import generate_summary
 from src.helper_lib import Environment, get_runfiles_dir, ws_root_in_git_root

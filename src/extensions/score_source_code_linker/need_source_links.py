@@ -28,7 +28,6 @@ from typing import Any
 from score_source_code_linker.testlink import (
     DataForTestLink,
 )
-
 from src.helper_lib.needlinks import (
     NeedLink,
 )

@@ -17,6 +17,10 @@ from types import SimpleNamespace
 from typing import cast
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
+from sphinx.application import Sphinx
+from sphinx.config import Config
+
 import score_mounts
 from score_mounts import (
     _configure_root_bundle_srcs_allowlist,  # pyright: ignore[reportPrivateUsage]
@@ -31,9 +35,6 @@ from score_mounts._resolver import (
     MountsManifest,
     MountSpec,
 )
-from score_pytest.attribute_plugin import add_test_properties
-from sphinx.application import Sphinx
-from sphinx.config import Config
 
 
 @add_test_properties(

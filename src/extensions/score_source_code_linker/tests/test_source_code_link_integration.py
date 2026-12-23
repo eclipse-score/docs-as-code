@@ -21,6 +21,9 @@ from typing import Any
 import pytest
 from pytest import TempPathFactory
 from score_pytest.attribute_plugin import add_test_properties
+from sphinx.testing.util import SphinxTestApp
+from sphinx_needs.data import SphinxNeedsData
+
 from score_source_code_linker.testlink import (
     DataForTestLink,
     DataForTestLink_JSON_Decoder,
@@ -28,9 +31,6 @@ from score_source_code_linker.testlink import (
 from score_source_code_linker.tests.test_need_source_links import (
     SourceCodeLinks_TEST_JSON_Decoder,
 )
-from sphinx.testing.util import SphinxTestApp
-from sphinx_needs.data import SphinxNeedsData
-
 from src.helper_lib.needlinks import NeedLink
 from src.helper_lib.repo_info import DefaultRepoInfo, RepoInfo, get_github_link
 

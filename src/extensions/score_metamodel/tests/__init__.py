@@ -14,7 +14,6 @@ from typing import Any, cast
 from unittest.mock import MagicMock
 
 import pytest
-from score_metamodel import CheckLogger
 from sphinx.util.logging import SphinxLoggerAdapter
 from sphinx_needs.data import NeedsInfoType
 from sphinx_needs.need_item import (
@@ -22,6 +21,8 @@ from sphinx_needs.need_item import (
     NeedItemSourceUnknown,
     NeedsContent,
 )
+
+from score_metamodel import CheckLogger
 
 # Location CheckLogger reports for a need created by need().
 EXPECTED_LOCATION = "docs/docname.rst:42"

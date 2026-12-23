@@ -21,6 +21,8 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
+
 from score_mounts._resolver import (
     AssetSpec,
     BazelTarget,
@@ -32,7 +34,6 @@ from score_mounts._resolver import (
     resolve_location,
     resolve_source_files,
 )
-from score_pytest.attribute_plugin import add_test_properties
 
 
 def _write_manifest(

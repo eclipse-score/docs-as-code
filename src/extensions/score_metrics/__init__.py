@@ -14,13 +14,14 @@ import json
 from pathlib import Path
 from typing import Any
 
+from sphinx.application import Sphinx
+from sphinx.environment import BuildEnvironment
+from sphinx_needs import logging
+
 from score_metrics.traceability_metrics import (
     CALCULATED_METRICS,
     calculate_full_need_metrics,
 )
-from sphinx.application import Sphinx
-from sphinx.environment import BuildEnvironment
-from sphinx_needs import logging
 
 logger = logging.get_logger(__name__)
 

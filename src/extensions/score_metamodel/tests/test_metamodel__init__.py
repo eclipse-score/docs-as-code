@@ -12,16 +12,13 @@
 # *******************************************************************************
 import pytest
 from attribute_plugin import add_test_properties  # type: ignore[import-untyped]
-from score_metamodel import CheckLogger
-from score_metamodel.__init__ import (
-    graph_checks,
-    local_checks,
-    parse_checks_filter,
-)
-from score_metamodel.tests import need
 from sphinx.application import Sphinx
 from sphinx_needs.need_item import NeedItem
 from sphinx_needs.views import NeedsView
+
+import score_metamodel
+from score_metamodel import CheckLogger, parse_checks_filter
+from score_metamodel.tests import need
 
 
 def dummy_local_check(app: Sphinx, need: NeedItem, log: CheckLogger) -> None:
@@ -33,12 +30,10 @@ def dummy_graph_check(app: Sphinx, needs_view: NeedsView, log: CheckLogger) -> N
 
 
 @pytest.fixture(autouse=True)
-def setup_checks():
-    """Reset and set test-only local and graph checks before each test."""
-    local_checks.clear()
-    graph_checks.clear()
-    local_checks.append(dummy_local_check)
-    graph_checks.append(dummy_graph_check)
+def setup_checks(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Replace the registered checks with test-only checks during each test."""
+    monkeypatch.setattr(score_metamodel, "local_checks", [dummy_local_check])
+    monkeypatch.setattr(score_metamodel, "graph_checks", [dummy_graph_check])
 
 
 @add_test_properties(

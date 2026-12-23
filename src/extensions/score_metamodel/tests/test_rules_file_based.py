@@ -20,13 +20,14 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from score_metamodel.tests import need as make_need
 from score_pytest.attribute_plugin import add_test_properties, apply_test_metadata
 from sphinx.testing.util import SphinxTestApp
 from sphinx_needs.data import NeedsExtendType, SphinxNeedsData
 from sphinx_needs.need_item import NeedItem
 from sphinx_needs.needs_schema import FieldLiteralValue
 from sphinx_needs.views import NeedsView
+
+from score_metamodel.tests import need as make_need
 
 RST_DIR = Path(__file__).absolute().parent / "rst"
 

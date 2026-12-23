@@ -27,12 +27,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import score_source_code_linker.xml_parser as xml_parser
 
 # This depends on the `attribute_plugin` in our tooling repository
 from attribute_plugin import add_test_properties  # type: ignore[import-untyped]
-from score_source_code_linker.testlink import DataOfTestCase
 
+import score_source_code_linker.xml_parser as xml_parser
+from score_source_code_linker.testlink import DataOfTestCase
 from src.helper_lib.repo_info import RepoInfo
 
 LOCAL_MODULE = "local_module"
