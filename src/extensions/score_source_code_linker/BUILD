@@ -51,17 +51,6 @@ py_library(
     ],
 )
 
-py_library(
-    name = "source_code_linker_helpers",
-    srcs = [
-        "testlink.py",
-        "xml_parser.py",
-    ],
-    imports = ["."],
-    visibility = ["//visibility:public"],
-    deps = ["//src/helper_lib"],
-)
-
 score_pytest(
     name = "score_source_code_linker_test",
     size = "small",

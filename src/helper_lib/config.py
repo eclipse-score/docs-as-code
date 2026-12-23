@@ -18,7 +18,7 @@ from pathlib import Path
 
 from python.runfiles import Runfiles
 
-from src.helper_lib import Environment, find_git_root
+from src.helper_lib import Environment
 
 logger = logging.getLogger(__name__)
 
@@ -98,22 +98,6 @@ class DocsCliConfig:
         )
 
     @cached_property
-    def git_root(self) -> Path | None:
-        """Return the Git root when it is visible from the current process."""
-        if self.is_bazel_build:
-            # A sandboxed build does not have the repository checkout available.
-            # Searching upwards could accidentally escape the sandbox and find
-            # an unrelated Git repository, so build actions do not auto-detect
-            # a Git root.
-            return None
-        else:
-            # Direct invocations and bazel run execute with the user's
-            # workspace checkout visible, so Git metadata can be discovered
-            # from the current working directory.
-            assert self.is_direct or self.is_bazel_run
-            return find_git_root()
-
-    @cached_property
     def package_dir(self) -> Path:
         """Return the package directory in the current execution context."""
         if self.is_bazel_run:
@@ -189,23 +173,6 @@ class DocsCliConfig:
             assert not self.ws_root
             return self.source_dir
 
-    def _resolve_input_path(self, path: Path) -> Path | None:
-        """
-        Resolve an optional config input in its current execution context.
-        """
-        if self.is_bazel_build or self.is_bazel_run:
-            # Interactive Bazel targets receive runfiles-relative paths from
-            # ``rlocationpath``. The runfiles tree is the only stable location
-            # for generated files and external repository inputs.
-            assert self._runfiles
-            loc = self._runfiles.Rlocation(str(path))
-            return Path(loc).absolute() if loc else None
-        else:
-            # Direct invocations resolve relative inputs from the workspace or
-            # current working directory.
-            base = self.ws_root or Path.cwd()
-            return (base / path).absolute()
-
     @staticmethod
     def _require_directory(path: Path, environment_name: str) -> None:
         """Fail while loading config when a required directory is unavailable."""
@@ -213,13 +180,4 @@ class DocsCliConfig:
             raise ValueError(
                 f"Environment variable {environment_name} must name an existing "
                 f"directory: {path}"
-            )
-
-    @staticmethod
-    def _require_file(path: Path | None, environment_name: str) -> None:
-        """Fail while loading config when an optional file is configured badly."""
-        if path is not None and not path.is_file():
-            raise ValueError(
-                f"Environment variable {environment_name} must name an existing "
-                f"file: {path}"
             )

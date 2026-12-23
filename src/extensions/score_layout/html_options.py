@@ -70,12 +70,6 @@ def return_html_theme_options(app: Sphinx) -> dict[str, Any]:
 
 
 html_theme = "pydata_sphinx_theme"  # "alabaster"
-html_static_path = ["src/assets", "_assets"]
-html_css_files = [
-    "css/score.css",
-    "css/score_needs.css",
-    "css/score_design.css",
-]
 
 # html_logo = "_assets/S-CORE_Logo_white.svg"
 

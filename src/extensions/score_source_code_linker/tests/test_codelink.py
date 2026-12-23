@@ -52,7 +52,6 @@ from src.helper_lib import (
     get_current_git_hash,
 )
 from src.helper_lib.needlinks import (
-    DefaultNeedLink,
     NeedLink,
     NeedLinkEncoder,
     load_source_code_links_json,
@@ -334,11 +333,12 @@ def test_inject_links_matches_versioned_need_across_modules(
     needs_data.add_need(untouched_need)
     untouched_fields = dict(untouched_need)
 
-    first_module_link = replace(
-        DefaultNeedLink(),
-        need="TREQ_ID_1",
+    first_module_link = NeedLink(
         file=Path("first.py"),
         line=3,
+        tag="",
+        need="TREQ_ID_1",
+        full_line="",
         repo=RepoInfo(
             name="first", hash="abc123", url="https://github.com/example/first"
         ),

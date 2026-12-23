@@ -228,75 +228,6 @@ def get_interface_from_int(need_id: str, all_needs: dict[str, dict[str, Any]]) -
     return iface
 
 
-def get_real_interface_logical(
-    logical_interface_id: str, all_needs: dict[str, dict[str, Any]]
-) -> list[str]:
-    """Get real interface for provided logical interface
-    The relation is traced via the interface operations
-    """
-    real_ifaces: list[str] = []
-    real_ifops: list[str] = []
-    logical_ops = all_needs[logical_interface_id]["included_by_back"]
-
-    for logical_op in logical_ops:
-        real_ifop = all_needs[logical_op].get("implements_back")
-        if not real_ifop:
-            logger.info(f"{logical_op}: not implemented by any logical operation")
-            continue
-
-        if real_ifop[0] not in real_ifops:
-            real_ifops.extend(real_ifop)
-
-        # Per definition an operation can only be included by one interface
-        real_iface = all_needs[real_ifop[0]].get("included_by")
-
-        if not real_iface:
-            logger.info(f"{real_ifop[0]}: not included in any interface")
-            continue
-
-        if real_iface[0] not in real_ifaces:
-            real_ifaces.extend(real_iface)
-
-    return real_ifaces
-
-
-def get_logical_interface_real(
-    real_interface_id: str, all_needs: dict[str, dict[str, Any]]
-) -> list[str]:
-    """Get logical interface based on real interface"""
-    logical_ifaces: list[str] = list()
-
-    real_ifops = all_needs[real_interface_id].get("included_by_back", [])
-
-    for real_ifop in real_ifops:
-        logical_ifop = all_needs[real_ifop].get("implements", [])
-
-        if not logical_ifop:
-            logger.info(f"{real_ifop}: Logical Interface Operation not specified!")
-            continue
-
-        # One real operation can only implement one logical operation
-        logical_ifop_need = all_needs.get(logical_ifop[0])
-        if not logical_ifop_need:
-            logger.info(
-                f"{real_ifop}: Logical Interface Operation Need not defined, "
-                "probably misspelled!"
-            )
-            continue
-
-        logical_iface = logical_ifop_need.get("included_by", [])
-
-        if not logical_iface:
-            logger.info(f"{logical_ifop[0]}: Not included by any Logical Interface!")
-            continue
-
-        logical_ifaces.extend(logical_iface) if logical_iface[
-            0
-        ] not in logical_ifaces else logical_ifaces
-
-    return logical_ifaces
-
-
 def get_impl_comp_from_logic_iface(
     real_iface: str, all_needs: dict[str, dict[str, str]]
 ) -> list[str]:
@@ -312,15 +243,3 @@ def get_impl_comp_from_logic_iface(
         )
 
     return implcomp
-
-
-def get_use_comp_from_real_iface(
-    real_iface: str, all_needs: dict[str, dict[str, Any]]
-) -> list[str]:
-    """Get components which use the interface"""
-    usecomp: list[str] = all_needs[real_iface].get("uses_back", [])
-
-    if usecomp:
-        logger.info(f"{all_needs[real_iface]}: Interface not used by component!")
-
-    return usecomp
