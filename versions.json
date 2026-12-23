@@ -214,5 +214,9 @@
   {
     "version": "pr-1213",
     "url": "https://eclipse-score.github.io/docs-as-code/pr-1213/"
+  },
+  {
+    "version": "pr-1215",
+    "url": "https://eclipse-score.github.io/docs-as-code/pr-1215/"
   }
 ]
