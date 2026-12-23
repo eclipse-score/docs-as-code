@@ -59,15 +59,31 @@ def test_overview_lists_every_feature_with_its_modules_and_report():
     page = (build_dir / "verification_overview.html").read_text(encoding="utf-8")
 
     assert _rows(page) == [
-        "Feature Involved modules (maturity) Components Feature requirement status "
+        "Feature Modules (maturity) Feature requirement status "
         "Feature requirement test coverage Component requirement status "
         "Component requirement test coverage Line coverage Branch coverage "
         "Work products",
-        "Modern component feature Modern module (preview) 1 — — 100% valid "
-        "0% fully, 0% partly 67% 100% 0/5",
-        "Platform feature — 0 100% valid 0% fully, 0% partly — — — — —",
-        "All features 1 100% valid 0% fully, 0% partly 100% valid "
-        "0% fully, 0% partly 67% 100% 0/5",
+        "Modern component feature Modern module (preview) — — "
+        "ASIL B: 33% valid, 33% inspected, 33% invalid "
+        "QM: 75% valid, 25% invalid "
+        "ASIL B: 33% fully, 33% partially, 33% not covered "
+        "QM: 25% fully, 0% partially, 75% not covered "
+        "67% 100% 10% valid, 10% draft, 10% invalid, 70% missing",
+        "Platform feature — QM: 100% valid, 0% invalid "
+        "QM: 0% fully, 0% partially, 100% not covered — — — — —",
+        "Platform safety feature — "
+        "ASIL B: 50% valid, 50% inspected, 0% invalid "
+        "ASIL B: 0% fully, 0% partially, 100% not covered — — — — —",
+        "All features "
+        "ASIL B: 50% valid, 50% inspected, 0% invalid "
+        "QM: 100% valid, 0% invalid "
+        "ASIL B: 0% fully, 0% partially, 100% not covered "
+        "QM: 0% fully, 0% partially, 100% not covered "
+        "ASIL B: 33% valid, 33% inspected, 33% invalid "
+        "QM: 75% valid, 25% invalid "
+        "ASIL B: 33% fully, 33% partially, 33% not covered "
+        "QM: 25% fully, 0% partially, 75% not covered "
+        "67% 100% 10% valid, 10% draft, 10% invalid, 70% missing",
     ]
     assert re.search(
         r'<a class="reference internal" href="modules/modern_module/index.html">'

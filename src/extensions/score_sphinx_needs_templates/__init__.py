@@ -17,7 +17,11 @@ from typing import Any, cast
 
 from sphinx.application import Sphinx
 from sphinx.environment import BuildEnvironment
-from sphinx_needs.data import SphinxNeedsData
+from sphinx_needs.config import NeedsSphinxConfig
+from sphinx_needs.data import NeedsMutable, SphinxNeedsData
+from sphinx_needs.directives import need as need_directive
+from sphinx_needs.exceptions import NeedsInvalidFilter
+from sphinx_needs.filter_common import quiet_filters
 from sphinx_needs.need_item import NeedItem
 
 from src.extensions.score_coverage import read_coverage_summaries
@@ -25,7 +29,8 @@ from src.extensions.score_mounts import get_document_bundle
 from src.helper_lib import base_need_id, config_setdefault
 from src.helper_lib.verification_metrics import parse_version
 
-from . import report_charts, verification_overview
+from . import module_report, report_charts, verification_overview
+from .module_report import ModuleReport, ReportComponent
 
 _application: Sphinx | None = None
 _build_environment: BuildEnvironment | None = None
@@ -34,11 +39,9 @@ _build_environment: BuildEnvironment | None = None
 # collection has been merged.
 _RENDER_AFTER_NEEDS_COLLECTION_MARKER = "score: render-after-needs-collection"
 
-# During that second read, ``env.clear_doc()`` temporarily removes all Needs
-# belonging to the document from Sphinx's collection. Keep those temporarily
-# removed Needs available so templates can resolve links while the document is
-# reread.
-_temporarily_removed_needs: dict[str, NeedItem] = {}
+# All Needs as the templates see them during that second read, see
+# ``_extended_needs``. Empty outside of it.
+_needs_for_reread: dict[str, NeedItem] = {}
 
 
 def _find_need(needs: Mapping[str, NeedItem], need_id: str) -> NeedItem | None:
@@ -58,7 +61,9 @@ def _find_need(needs: Mapping[str, NeedItem], need_id: str) -> NeedItem | None:
 
 
 def _get_available_needs() -> Mapping[str, NeedItem]:
-    """Return the current Needs, including temporarily removed Needs."""
+    """Return the Needs a template can query in the current build phase."""
+    if _needs_for_reread:
+        return _needs_for_reread
     if _build_environment is None:
         # The render helpers are registered before ``builder-inited`` captures
         # the environment. There is no Need collection to query before then.
@@ -68,19 +73,11 @@ def _get_available_needs() -> Mapping[str, NeedItem]:
     # ``get_needs_mutable()`` raises once the Needs are frozen, which is the
     # case in the write phase (e.g. ``doctree-resolved`` handlers). Calling
     # ``get_needs_view()`` earlier would freeze them prematurely.
-    needs: Mapping[str, NeedItem] = (
+    return (
         needs_data.get_needs_view()
         if needs_data.needs_is_post_processed
         else needs_data.get_needs_mutable()
     )
-    if _temporarily_removed_needs:
-        # ``env.clear_doc()`` removes the Needs belonging to the page being
-        # reread. Preserve the live collection and overlay the saved entries
-        # so templates can resolve links during that reread without mutating
-        # Sphinx's collection while it is being rebuilt.
-        needs = dict(needs)
-        needs.update(_temporarily_removed_needs)
-    return needs
 
 
 def _needs_template_folder() -> Path:
@@ -93,7 +90,23 @@ def _needs_template_folder() -> Path:
     return template_folder
 
 
-class _LinkedNeeds:
+class _StableReprHelper:
+    """Give a template helper a repr that is the same in every build.
+
+    The repr is the qualified class name, the same text that Sphinx uses to
+    hash a plain function.
+    """
+
+    def __repr__(self) -> str:
+        # Why: Sphinx hashes ``needs_render_context`` with ``str(value)`` to
+        # decide if the HTML pages are out of date. The default repr holds a
+        # memory address, so the hash changes on each run and Sphinx writes
+        # all pages again.
+        cls = type(self)
+        return f"{cls.__module__}.{cls.__qualname__}"
+
+
+class _LinkedNeeds(_StableReprHelper):
     """Provide link traversal to Need templates as a pickleable callable.
 
     Calling the object with a Need ID and a link field returns the target
@@ -176,7 +189,7 @@ class _LinkedNeeds:
 _linked_needs_callable = _LinkedNeeds()
 
 
-class _NeedsOfType:
+class _NeedsOfType(_StableReprHelper):
     """Provide all Needs of a given type to graph-driven templates."""
 
     def __call__(self, need_type: str) -> list[NeedItem]:
@@ -190,7 +203,7 @@ class _NeedsOfType:
 _needs_of_type_callable = _NeedsOfType()
 
 
-class _DocumentBazelModule:
+class _DocumentBazelModule(_StableReprHelper):
     """Provide the Bazel module of the bundle that supplied a document.
 
     A template cannot read ``bazel_module`` from its own Need: Sphinx-Needs
@@ -214,7 +227,7 @@ _document_bazel_module_callable = _DocumentBazelModule()
 _parse_version = parse_version
 
 
-class RequirementInReportVersion:
+class RequirementInReportVersion(_StableReprHelper):
     """Decide whether a requirement Need belongs to a ``report_version`` scope.
 
     ``feat_req`` (and ``stkh_req``) carry ``valid_from`` directly. ``comp_req``
@@ -254,7 +267,7 @@ req_in_report_version = RequirementInReportVersion()
 _req_in_report_version_callable = req_in_report_version
 
 
-class AnyRequirementInReportVersion:
+class AnyRequirementInReportVersion(_StableReprHelper):
     """Decide whether a Feature/Component has any requirement in scope.
 
     Used to drop an entire Feature/Component section from the report when
@@ -279,7 +292,79 @@ any_req_in_report_version = AnyRequirementInReportVersion()
 _any_req_in_report_version_callable = any_req_in_report_version
 
 
-class _ReferencedIds:
+def _module_report(report_id: str, version: str | None = None) -> ModuleReport:
+    """Select the content of a module verification report.
+
+    The module is the report's ``belongs_to`` target. A ``document`` may also
+    belong to a Component or Feature, so only a ``mod`` counts; without one the
+    module ID is recovered from ``doc__<module>_verification_report``.
+
+    The components are those the module ``includes``. With a version, only
+    requirements in its scope are listed and a component without any is left
+    out. Architecture elements have no version scope.
+
+    The version is the ``applies_to_module_version`` of the collected report
+    Need, which includes a version that ``needextend`` sets. Without one the
+    report is not limited to a version. When a page is read for the first time,
+    its report Need is not collected yet, so that read gives an unlimited
+    report; the HTML build reads report pages again once all Needs are
+    collected (see ``_reread_post_template_pages``).
+
+    Templates may still pass the version, as second argument or as
+    ``version=``. It is ignored, so that such templates keep working.
+    """
+    del version
+    report = _find_need(_get_available_needs(), report_id)
+    if report is not None:
+        report_version = report.get("applies_to_module_version") or None
+    else:
+        report_version = None
+    module_ids = [
+        need["id"]
+        for need in _linked_needs_callable(report_id, "belongs_to")
+        if need["type"] == "mod"
+    ]
+    if module_ids:
+        module_id = module_ids[0]
+    else:
+        name = report_id.replace("doc__", "").replace("_verification_report", "")
+        module_id = f"mod__{name}"
+
+    # A module may list a component more than once.
+    included = {
+        need["id"]: need for need in _linked_needs_callable(module_id, "includes")
+    }
+    components: list[ReportComponent] = []
+    for component_id, component in included.items():
+        requirements = [
+            need
+            for need in _linked_needs_callable(component_id, "satisfied_by_back")
+            if need["type"] == "comp_req"
+        ]
+        if not any_req_in_report_version(requirements, report_version):
+            continue
+        elements = _linked_needs_callable(component_id, "belongs_to_back")
+        components.append(
+            ReportComponent(
+                component,
+                [n for n in requirements if req_in_report_version(n, report_version)],
+                [n for n in elements if n["type"] in module_report.ARCHITECTURE_TYPES],
+            )
+        )
+    return ModuleReport(module_id, report_version, components)
+
+
+class _ModuleReport(_StableReprHelper):
+    """Give ``_module_report`` to the Need templates as a callable."""
+
+    def __call__(self, report_id: str, version: str | None = None) -> ModuleReport:
+        return _module_report(report_id, version)
+
+
+_module_report_callable = _ModuleReport()
+
+
+class _ReferencedIds(_StableReprHelper):
     """Collect the IDs that in-scope lower-level requirements point at.
 
     Reference coverage asks the reverse question ("is this requirement
@@ -306,7 +391,7 @@ class _ReferencedIds:
 _referenced_ids_callable = _ReferencedIds()
 
 
-class _SplitByReference:
+class _SplitByReference(_StableReprHelper):
     """Partition requirement IDs into referenced and unreferenced ones.
 
     Doing this in Python keeps the membership tests out of the template: every
@@ -325,7 +410,7 @@ class _SplitByReference:
 _split_by_reference_callable = _SplitByReference()
 
 
-class _IdFilterList:
+class _IdFilterList(_StableReprHelper):
     """Render Need IDs as the quoted ``[...]`` literal of an ``id in`` filter."""
 
     def __call__(self, ids: list[str]) -> str:
@@ -389,7 +474,7 @@ _WORKPRODUCT_LEGEND_GROUP = (
 )
 
 
-class _ChartLegend:
+class _ChartLegend(_StableReprHelper):
     """Render the one-line colour legend shown above each pair of charts.
 
     The legend stays a single line even though it is repeated for every
@@ -439,30 +524,23 @@ class _ChartLegend:
 _chart_legend_callable = _ChartLegend()
 
 
-class _WorkproductRows:
+class _WorkproductRows(_StableReprHelper):
     """Render work-product rows for a six-space indented ``list-table``.
 
     Each row links the work product, its kind, the realising document and its
     status. Both document cells are needtables over the same filter, differing
     only in ``:columns:``, so a missing document renders as an empty cell.
 
-    A document's ``belongs_to`` link decides which owner it belongs to. Only a
-    document without that link is matched by ``slug_norm`` in its ID. Links
-    with a condition such as ``[version==1]`` match like plain ones; the same
-    rule in Python is ``verification_metrics.workproduct_document_matches``.
+    ``module_report.workproduct_filter`` selects the documents; the same rule
+    in Python is ``verification_metrics.workproduct_document_matches``.
     """
 
     def __call__(
-        self, owner_id: str, slug_norm: str, workproducts: list[list[str]]
+        self, owner_id: str, owner_title: str, workproducts: list[list[str]]
     ) -> str:
         rows: list[str] = []
         for wp_id, kind in workproducts:
-            doc_filter = (
-                f'type == "document"'
-                f' and "{wp_id}" in [r.split("[")[0] for r in realizes]'
-                f' and ("{owner_id}" in [b.split("[")[0] for b in belongs_to]'
-                f' or (not belongs_to and "{slug_norm}" in id.replace("_", "").lower()))'
-            )
+            doc_filter = module_report.workproduct_filter(owner_id, owner_title, wp_id)
             rows.append(
                 "\n".join(
                     [
@@ -495,7 +573,7 @@ COMPONENT_WORKPRODUCTS = [
 ]
 
 
-class _VerificationOverviewTable:
+class _VerificationOverviewTable(_StableReprHelper):
     """``verification_overview_table(report_version, docname)`` for the template."""
 
     def __call__(self, report_version: str | None, docname: str | None) -> str:
@@ -514,7 +592,7 @@ class _VerificationOverviewTable:
 _verification_overview_table_callable = _VerificationOverviewTable()
 
 
-class _SafetyChartRow:
+class _SafetyChartRow(_StableReprHelper):
     """Render one bar chart restricted to a single safety class.
 
     Shared by the module and platform verification reports, so that QM and
@@ -677,6 +755,40 @@ def _post_templates_requiring_reread(app: Sphinx) -> set[str]:
     }
 
 
+def _extended_needs(app: Sphinx, needs_data: SphinxNeedsData) -> dict[str, NeedItem]:
+    """Copies of all Needs with every ``needextend`` applied.
+
+    Sphinx-Needs applies ``needextend`` only after the post-templates are
+    rendered, but the tables and charts of a report are filled after that. A
+    template that selects its content from the original Needs would therefore
+    miss links that the rest of the report knows.
+
+    The originals stay unchanged, because Sphinx-Needs extends them itself later.
+    The copies also keep the Needs of a page available while ``env.clear_doc()``
+    removes the originals to reread that page.
+    """
+    needs = {
+        need_id: need.copy() for need_id, need in needs_data.get_needs_mutable().items()
+    }
+    # Problems are reported when Sphinx-Needs extends the originals.
+    try:
+        with quiet_filters():
+            # Looked up in the module that Sphinx-Needs calls it from, because
+            # ``score_metamodel`` replaces it there with its own version.
+            need_directive.extend_needs_data(  # pyright: ignore[reportPrivateImportUsage]
+                NeedsMutable(needs),
+                needs_data.get_or_create_extends(),
+                NeedsSphinxConfig(app.config),
+                schema=needs_data.get_schema(),
+            )
+    except NeedsInvalidFilter:
+        # A ``:strict:`` needextend whose ID matches no Need. Sphinx-Needs raises
+        # the same error when it extends the originals and stops the build there.
+        # Until then the reports are rendered from partly extended copies.
+        pass
+    return needs
+
+
 def _reread_post_template_pages(app: Sphinx, env: BuildEnvironment) -> list[str]:
     """Re-read marked post-template pages after Need environments are merged.
 
@@ -709,21 +821,19 @@ def _reread_post_template_pages(app: Sphinx, env: BuildEnvironment) -> list[str]
             post_template_docs.add(docname)
 
     pages_to_reread = sorted(post_template_docs)
-    global _temporarily_removed_needs
-    _temporarily_removed_needs = {
-        need["id"]: need
-        for need in needs_data.get_needs_mutable().values()
-        if need.get("docname") in pages_to_reread
-    }
+    if not pages_to_reread:
+        return []
+    global _needs_for_reread
+    _needs_for_reread = _extended_needs(app, needs_data)
     try:
         for docname in pages_to_reread:
             app.emit("env-purge-doc", env, docname)
             env.clear_doc(docname)
             app.builder.read_doc(docname)
     finally:
-        # Always clear the temporary snapshot, whether rereading succeeds or
-        # fails. Any reread exception still propagates after this cleanup.
-        _temporarily_removed_needs = {}
+        # Always clear the copies, whether rereading succeeds or fails. Any
+        # reread exception still propagates after this cleanup.
+        _needs_for_reread = {}
 
     return pages_to_reread
 
@@ -758,6 +868,7 @@ def setup(app: Sphinx) -> dict[str, object]:
     app.config.needs_render_context.setdefault(
         "any_req_in_report_version", _any_req_in_report_version_callable
     )
+    app.config.needs_render_context.setdefault("module_report", _module_report_callable)
     app.config.needs_render_context.setdefault(
         "referenced_ids", _referenced_ids_callable
     )

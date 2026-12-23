@@ -14,6 +14,7 @@
 """Reference integration scenario for the public docs() API."""
 
 import json
+import re
 
 import pytest
 
@@ -25,35 +26,53 @@ from src.tests.end_to_end.helpers import (
     run_scenario,
     scenario_package,
 )
+from src.tests.end_to_end.modern_module_renders import Renders
 
 
 @pytest.mark.bazel_slow
-def test_nested_component_package_is_mounted_by_its_module():
+def test_nested_component_package_is_mounted_by_its_module(
+    modern_module_renders: Renders,
+):
     """Mounted component pages retain navigation and filter source controls."""
-    result = run_scenario("run", "reference_integration/modern_module", ":docs")
-
     # The parent module owns the surrounding ``components`` tree, while each
     # child bundle supplies its own page below the corresponding mount point.
-    assert (result.build_dir / "components" / "component" / "index.html").is_file()
-    assert (
-        result.build_dir / "components" / "unlinked_component" / "index.html"
-    ).is_file()
+    # The render reads both component pages, so they exist.
+    render = modern_module_renders["sarif_only"]
+    assert render.component_html
+    assert render.unlinked_component_html
 
     # The nested metamodel bundle is generated below bazel-out, so this page
     # exercises the mounted-source branch that cannot provide a repository edit
     # URL. The page table of contents is independent of that source control and
     # must remain available.
-    generated_page = (
-        result.build_dir
-        / "components"
-        / "unlinked_component"
-        / "generated_metamodel"
-        / "index.html"
-    )
-    assert generated_page.is_file()
-    generated_html = generated_page.read_text(encoding="utf-8")
+    generated_html = render.generated_metamodel_html
     assert 'aria-label="On this page"' in generated_html
     assert "Edit on GitHub" not in generated_html
+
+
+@pytest.mark.bazel_slow
+def test_module_report_lists_needs_that_needextend_links_to_a_component(
+    modern_module_renders: Renders,
+):
+    """Tables and charts of the report count the same Needs."""
+    # Given a component with two direct requirements, and with a requirement and
+    # all its architecture elements linked by ``needextend``
+    # When the documentation of its module is built
+    html = modern_module_renders["no_reports"].index_html
+
+    # Then the requirements table lists all requirements
+    requirements = html.split('<section id="component-requirements">')[1].split(
+        '<section id="component-architecture">'
+    )[0]
+    assert set(re.findall(r'href="[^"]*#(comp_req__\w+)"', requirements)) == {
+        "comp_req__modern_component__platform_feature",
+        "comp_req__scenarios__extended",
+        "comp_req__scenarios__versioned_link",
+    }
+
+    # And the charts count them and the architecture elements
+    assert "Requirements (QM) — Status: valid 3, invalid 0" in html
+    assert "Architecture Elements (QM) — Status: valid 2, invalid 0" in html
 
 
 @pytest.mark.bazel_slow

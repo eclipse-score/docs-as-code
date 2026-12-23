@@ -11,7 +11,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # *******************************************************************************
 load("@aspect_rules_py//py:defs.bzl", "py_library")
-load("@docs_as_code_hub_env//:requirements.bzl", "all_requirements")
+load("@docs_as_code_hub_env//:requirements.bzl", "requirement")
 load("@score_tools//score_pytest:pytest.bzl", "score_pytest")
 
 filegroup(
@@ -27,7 +27,9 @@ py_library(
     visibility = ["//visibility:public"],
     deps = [
         "@rules_python//python/runfiles",
-    ] + all_requirements,
+        requirement("sphinx"),
+        requirement("sphinx-needs"),
+    ],
 )
 
 score_pytest(
@@ -37,5 +39,5 @@ score_pytest(
     pytest_config = "//:pyproject.toml",
     deps = [
         ":helper_lib",
-    ] + all_requirements,
+    ],
 )

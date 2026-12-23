@@ -444,6 +444,7 @@ def _rebase_bundle_entry(entry, mount_at, attach_to, toctree_index):
         # the composition graph.
         bundle_label = entry.bundle_label,
         bundle_name = entry.bundle_name,
+        bundle_package = entry.bundle_package,
         bazel_module = entry.bazel_module,
         primary_need_id = entry.primary_need_id,
         code_targets = entry.code_targets,
@@ -500,6 +501,7 @@ def _docs_bundle_impl(ctx):
     own_data = depset(direct = ctx.files.data)
     own_bundle_label = str(ctx.label)
     own_bundle_name = ctx.label.name
+    own_bundle_package = ctx.label.package
     if ctx.attr.own_only:
         # The own-only view is an internal sibling target
         # (``<name>.__internal__.source_bundle``). Its pages and assets carry
@@ -551,6 +553,7 @@ def _docs_bundle_impl(ctx):
             data = own_data,
             bundle_label = own_bundle_label,
             bundle_name = own_bundle_name,
+            bundle_package = own_bundle_package,
             bazel_module = ctx.attr.bazel_module,
             primary_need_id = own_primary_need_id,
             # This direct entry belongs to the current composition's root
@@ -597,6 +600,7 @@ def _docs_bundle_impl(ctx):
             data = own_data,
             bundle_label = own_bundle_label,
             bundle_name = own_bundle_name,
+            bundle_package = own_bundle_package,
             bazel_module = ctx.attr.bazel_module,
             primary_need_id = own_primary_need_id,
             # This direct entry belongs to the current composition's root
@@ -632,6 +636,7 @@ def _docs_bundle_impl(ctx):
             data = own_data,
             bundle_label = own_bundle_label,
             bundle_name = own_bundle_name,
+            bundle_package = own_bundle_package,
             bazel_module = ctx.attr.bazel_module,
             primary_need_id = own_primary_need_id,
             # This direct entry belongs to the current composition's root

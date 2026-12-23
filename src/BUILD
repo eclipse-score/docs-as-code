@@ -149,6 +149,36 @@ compile_pip_requirements(
     ],
 )
 
+# The dev locks hold the packages for tests and the IDE venv.
+# Each one uses the docs lock of the same Python version as constraint.
+# Regenerate them after each change to a docs lock.
+compile_pip_requirements(
+    name = "requirements_dev",
+    srcs = [
+        "requirements_dev.in",
+    ],
+    constraints = ["requirements.txt"],
+    requirements_txt = "requirements_dev.txt",
+    tags = [
+        "manual",
+    ],
+)
+
+compile_pip_requirements(
+    name = "requirements_dev_py314",
+    srcs = [
+        "requirements_dev.in",
+    ],
+    constraints = ["requirements_py314.txt"],
+    env = {
+        "CUSTOM_COMPILE_COMMAND": "bazel run --@rules_python//python/config_settings:python_version=3.14 //src:requirements_dev_py314.update",
+    },
+    requirements_txt = "requirements_dev_py314.txt",
+    tags = [
+        "manual",
+    ],
+)
+
 # Running this executes the `collect_source_files.bzl` aspect.
 # Collects all source files from specified targets in 'deps', and makes them available for parsing for the source_code_linker
 
@@ -157,6 +187,8 @@ filegroup(
     name = "requirements_lock",
     srcs = [
         "requirements.txt",
+        "requirements_dev.txt",
+        "requirements_dev_py314.txt",
         "requirements_py314.txt",
     ],
     visibility = ["//visibility:public"],

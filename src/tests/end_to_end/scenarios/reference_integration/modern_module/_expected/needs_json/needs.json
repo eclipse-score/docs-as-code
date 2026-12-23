@@ -17,9 +17,10 @@
             "feat__modern_component"
           ],
           "belongs_to_back": [
-            "doc__modern_arch_inspection",
-            "doc__modern_impl_inspection",
-            "doc__modern_req_inspection"
+            "comp_arc_dyn__scenarios__dynamic_view",
+            "comp_arc_sta__scenarios__static_view",
+            "doc__modern_component_req_inspection",
+            "doc__scenarios_extended_inspection"
           ],
           "docname": "components/component/index",
           "external_css": "external_link",
@@ -31,7 +32,8 @@
           "safety": "QM",
           "satisfied_by_back": [
             "comp_req__modern_component__platform_feature",
-            "comp_req__modern_qm_invalid"
+            "comp_req__scenarios__extended",
+            "comp_req__scenarios__versioned_link"
           ],
           "section_name": "S-CORE Modern Component",
           "sections": [
@@ -44,57 +46,50 @@
           "type_name": "Component",
           "version": 1
         },
-        "comp__modern_safety": {
+        "comp_arc_dyn__scenarios__dynamic_view": {
           "bazel_module": "score_scenarios",
           "belongs_to": [
-            "feat__modern_component"
+            "comp__modern_component[version==1]"
           ],
-          "content": "Synthetic ASIL B architecture element for verification overview testing.",
-          "docname": "components/component/index",
+          "docname": "index",
           "external_css": "external_link",
-          "id": "comp__modern_safety",
-          "lineno": 61,
-          "safety": "ASIL_B",
-          "satisfied_by_back": [
-            "comp_req__component__safety_inspected",
-            "comp_req__modern_component__safety",
-            "comp_req__modern_safety__invalid"
-          ],
-          "section_name": "S-CORE Modern Component",
+          "id": "comp_arc_dyn__scenarios__dynamic_view",
+          "is_modified": true,
+          "lineno": 71,
+          "modifications": 1,
+          "safety": "QM",
+          "section_name": "S-CORE Modern Module",
           "sections": [
-            "S-CORE Modern Component"
+            "S-CORE Modern Module"
           ],
           "security": "NO",
           "status": "valid",
-          "title": "Modern safety component",
-          "type": "comp",
-          "type_name": "Component",
+          "title": "Modern component dynamic view",
+          "type": "comp_arc_dyn",
+          "type_name": "Component Sequence Diagram",
           "version": 1
         },
-        "comp_req__component__safety_inspected": {
+        "comp_arc_sta__scenarios__static_view": {
           "bazel_module": "score_scenarios",
-          "content": "Synthetic inspected safety requirement for verification overview testing.",
-          "docname": "components/component/index",
+          "belongs_to": [
+            "comp__modern_component"
+          ],
+          "docname": "index",
           "external_css": "external_link",
-          "id": "comp_req__component__safety_inspected",
-          "lineno": 83,
-          "partially_verifies_back": [
-            "testcase__component__safety_partial"
-          ],
-          "reqtype": "Functional",
-          "safety": "ASIL_B",
-          "satisfied_by": [
-            "comp__modern_safety"
-          ],
-          "section_name": "S-CORE Modern Component",
+          "id": "comp_arc_sta__scenarios__static_view",
+          "is_modified": true,
+          "lineno": 64,
+          "modifications": 1,
+          "safety": "QM",
+          "section_name": "S-CORE Modern Module",
           "sections": [
-            "S-CORE Modern Component"
+            "S-CORE Modern Module"
           ],
           "security": "NO",
-          "status": "valid_inspected",
-          "title": "Modern safety inspected requirement",
-          "type": "comp_req",
-          "type_name": "Component Requirement",
+          "status": "valid",
+          "title": "Modern component static view",
+          "type": "comp_arc_sta",
+          "type_name": "Component Package Diagram",
           "version": 1
         },
         "comp_req__modern_component__platform_feature": {
@@ -105,9 +100,6 @@
           ],
           "docname": "components/component/index",
           "external_css": "external_link",
-          "fully_verifies_back": [
-            "testcase__component__qm_full"
-          ],
           "id": "comp_req__modern_component__platform_feature",
           "lineno": 37,
           "reqtype": "Functional",
@@ -129,149 +121,127 @@
           "type_name": "Component Requirement",
           "version": 1
         },
-        "comp_req__modern_component__safety": {
+        "comp_req__scenarios__extended": {
           "bazel_module": "score_scenarios",
-          "content": "Synthetic safety requirement used to verify ASIL B status\nvisualization in the Verification Overview.",
-          "docname": "components/component/index",
+          "content": "The modern component is linked by ``needextend``.",
+          "derived_from": [
+            "feat_req__platform__feature"
+          ],
+          "docname": "index",
           "external_css": "external_link",
-          "fully_verifies_back": [
-            "testcase__component__safety_full"
-          ],
-          "id": "comp_req__modern_component__safety",
-          "lineno": 71,
+          "id": "comp_req__scenarios__extended",
+          "is_modified": true,
+          "lineno": 50,
+          "modifications": 1,
           "reqtype": "Functional",
-          "safety": "ASIL_B",
+          "safety": "QM",
           "satisfied_by": [
-            "comp__modern_safety"
+            "comp__modern_component"
           ],
-          "section_name": "S-CORE Modern Component",
+          "section_name": "S-CORE Modern Module",
           "sections": [
-            "S-CORE Modern Component"
+            "S-CORE Modern Module"
           ],
           "security": "NO",
           "status": "valid",
-          "title": "Modern component safety requirement",
+          "title": "Modern component requirement linked by needextend",
           "type": "comp_req",
           "type_name": "Component Requirement",
           "version": 1
         },
-        "comp_req__modern_qm_invalid": {
+        "comp_req__scenarios__versioned_link": {
           "bazel_module": "score_scenarios",
-          "content": "Synthetic invalid QM requirement for verification overview testing.",
-          "docname": "components/component/index",
+          "content": "The modern component is linked with its version.",
+          "derived_from": [
+            "feat_req__platform__feature"
+          ],
+          "docname": "index",
           "external_css": "external_link",
-          "id": "comp_req__modern_qm_invalid",
-          "lineno": 50,
+          "id": "comp_req__scenarios__versioned_link",
+          "lineno": 38,
           "reqtype": "Functional",
           "safety": "QM",
           "satisfied_by": [
-            "comp__modern_component"
+            "comp__modern_component[version==1]"
           ],
-          "section_name": "S-CORE Modern Component",
+          "section_name": "S-CORE Modern Module",
           "sections": [
-            "S-CORE Modern Component"
+            "S-CORE Modern Module"
           ],
           "security": "NO",
-          "status": "invalid",
-          "title": "Modern component invalid requirement",
+          "status": "valid",
+          "title": "Modern component versioned requirement",
           "type": "comp_req",
           "type_name": "Component Requirement",
           "version": 1
         },
-        "comp_req__modern_safety__invalid": {
-          "bazel_module": "score_scenarios",
-          "content": "Synthetic invalid safety requirement for verification overview testing.",
-          "docname": "components/component/index",
-          "external_css": "external_link",
-          "id": "comp_req__modern_safety__invalid",
-          "lineno": 94,
-          "reqtype": "Functional",
-          "safety": "ASIL_B",
-          "satisfied_by": [
-            "comp__modern_safety"
-          ],
-          "section_name": "S-CORE Modern Component",
-          "sections": [
-            "S-CORE Modern Component"
-          ],
-          "security": "NO",
-          "status": "invalid",
-          "title": "Modern safety invalid requirement",
-          "type": "comp_req",
-          "type_name": "Component Requirement",
-          "version": 1
-        },
-        "doc__modern_arch_inspection": {
+        "doc__modern_component_req_inspection": {
           "bazel_module": "score_scenarios",
           "belongs_to": [
-            "comp__modern_component"
+            "comp__modern_component[version==1]"
           ],
-          "content": "Synthetic draft work-product document for verification overview testing.",
-          "docname": "components/component/index",
+          "docname": "index",
           "external_css": "external_link",
-          "id": "doc__modern_arch_inspection",
-          "lineno": 127,
-          "realizes": [
-            "wp__sw_arch_verification"
-          ],
-          "safety": "QM",
-          "section_name": "S-CORE Modern Component",
-          "sections": [
-            "S-CORE Modern Component"
-          ],
-          "security": "NO",
-          "status": "draft",
-          "title": "Architecture inspection report",
-          "type": "document",
-          "type_name": "Generic Document",
-          "version": 1
-        },
-        "doc__modern_impl_inspection": {
-          "bazel_module": "score_scenarios",
-          "belongs_to": [
-            "comp__modern_component"
-          ],
-          "content": "Synthetic invalid work-product document for verification overview testing.",
-          "docname": "components/component/index",
-          "external_css": "external_link",
-          "id": "doc__modern_impl_inspection",
-          "lineno": 138,
-          "realizes": [
-            "wp__sw_implementation_inspection"
-          ],
-          "safety": "QM",
-          "section_name": "S-CORE Modern Component",
-          "sections": [
-            "S-CORE Modern Component"
-          ],
-          "security": "NO",
-          "status": "invalid",
-          "title": "Implementation inspection report",
-          "type": "document",
-          "type_name": "Generic Document",
-          "version": 1
-        },
-        "doc__modern_req_inspection": {
-          "bazel_module": "score_scenarios",
-          "belongs_to": [
-            "comp__modern_component"
-          ],
-          "content": "Synthetic valid work-product document for verification overview testing.",
-          "docname": "components/component/index",
-          "external_css": "external_link",
-          "id": "doc__modern_req_inspection",
-          "lineno": 116,
+          "id": "doc__modern_component_req_inspection",
+          "lineno": 87,
           "realizes": [
             "wp__requirements_inspect"
           ],
           "safety": "QM",
-          "section_name": "S-CORE Modern Component",
+          "section_name": "S-CORE Modern Module",
           "sections": [
-            "S-CORE Modern Component"
+            "S-CORE Modern Module"
           ],
           "security": "NO",
           "status": "valid",
-          "title": "Requirements inspection report",
+          "title": "Modern component requirements inspection",
+          "type": "document",
+          "type_name": "Generic Document",
+          "version": 1
+        },
+        "doc__modern_linked_component_inspection": {
+          "bazel_module": "score_scenarios",
+          "docname": "index",
+          "external_css": "external_link",
+          "id": "doc__modern_linked_component_inspection",
+          "lineno": 96,
+          "realizes": [
+            "wp__requirements_inspect"
+          ],
+          "safety": "QM",
+          "section_name": "S-CORE Modern Module",
+          "sections": [
+            "S-CORE Modern Module"
+          ],
+          "security": "NO",
+          "status": "draft",
+          "title": "Requirements inspection found by the component title in its ID",
+          "type": "document",
+          "type_name": "Generic Document",
+          "version": 1
+        },
+        "doc__scenarios_extended_inspection": {
+          "bazel_module": "score_scenarios",
+          "belongs_to": [
+            "comp__modern_component"
+          ],
+          "docname": "index",
+          "external_css": "external_link",
+          "id": "doc__scenarios_extended_inspection",
+          "is_modified": true,
+          "lineno": 104,
+          "modifications": 1,
+          "realizes": [
+            "wp__requirements_inspect"
+          ],
+          "safety": "QM",
+          "section_name": "S-CORE Modern Module",
+          "sections": [
+            "S-CORE Modern Module"
+          ],
+          "security": "NO",
+          "status": "valid",
+          "title": "Requirements inspection linked by needextend",
           "type": "document",
           "type_name": "Generic Document",
           "version": 1
@@ -279,8 +249,7 @@
         "feat__modern_component": {
           "bazel_module": "score_scenarios",
           "belongs_to_back": [
-            "comp__modern_component",
-            "comp__modern_safety"
+            "comp__modern_component"
           ],
           "docname": "components/component/index",
           "external_css": "external_link",
@@ -350,8 +319,8 @@
           "docname": "index",
           "external_css": "external_link",
           "id": "mod_vrep__scenarios__modern_module",
-          "lineno": 33,
-          "post_content": "\n\n\n\n\n\n\n\n\n.. raw:: html\n\n   <style>\n   .wp-doc-table td .needstable_wrapper,\n   .wp-doc-table td .pst-scrollable-table-container {\n       margin: 0; padding: 0; overflow: visible;\n   }\n   .wp-doc-table td table.NEEDS_TABLE,\n   .wp-doc-table td table.NEEDS_DATATABLES {\n       border: 0; margin: 0; box-shadow: none; background: transparent;\n       width: auto;\n   }\n   .wp-doc-table td table.NEEDS_TABLE thead,\n   .wp-doc-table td table.NEEDS_DATATABLES thead { display: none; }\n   .wp-doc-table td table.NEEDS_TABLE tbody tr,\n   .wp-doc-table td table.NEEDS_DATATABLES tbody tr { background: transparent; }\n   .wp-doc-table td table.NEEDS_TABLE tbody td,\n   .wp-doc-table td table.NEEDS_DATATABLES tbody td {\n       border: 0; padding: 0; background: transparent;\n   }\n   .wp-doc-table td .dataTables_wrapper .dataTables_length,\n   .wp-doc-table td .dataTables_wrapper .dataTables_filter,\n   .wp-doc-table td .dataTables_wrapper .dataTables_info,\n   .wp-doc-table td .dataTables_wrapper .dataTables_paginate { display: none; }\n\n   /* All bars of a safety class are one figure, sized for one half of the\n      ASIL B | QM pair; the cap keeps single charts at the same scale. */\n   img.score-report-bars {\n       display: block; width: 100%; max-width: 32em; height: auto;\n       margin: 0 0 0.6em 0;\n   }\n\n   p.rubric.safety-class-heading {\n       display: inline-block; margin: 0.9em 0 0.3em 0;\n       padding: 0.15em 0.9em; border-radius: 1em;\n       font-size: 0.95em; font-weight: 600; color: #ffffff;\n   }\n   p.rubric.safety-class-heading.safety-asil-b { background: #1f4e79; }\n   p.rubric.safety-class-heading.safety-qm { background: #6c757d; }\n\n   /* Stands in for the chart of a safety class without any Need. */\n   .empty-chart {\n       padding: 0.2em 0.8em; margin-bottom: 0.5em;\n       border: 2px dashed #b0b0b0; border-radius: 6px;\n       color: #6c757d; font-style: italic;\n   }\n\n   /* One-line colour legend above every chart pair; hover explains a colour,\n      the details below explain all colours for keyboard users too. */\n   .chart-legend {\n       display: flex; flex-wrap: wrap; gap: 0.3em 1.6em;\n       margin: 0.2em 0 0.2em 0; font-size: 0.85em;\n   }\n   .chart-legend-group {\n       display: inline-flex; flex-wrap: wrap; align-items: center;\n       gap: 0.2em 0.8em;\n   }\n   .chart-legend-group > span[title] { cursor: help; }\n   .chart-legend-head { font-weight: 600; }\n   .chart-legend-dot {\n       display: inline-block; width: 0.8em; height: 0.8em;\n       margin-right: 0.35em; border-radius: 50%; vertical-align: -0.05em;\n       border: 1px solid rgba(0, 0, 0, 0.25);\n   }\n   .chart-legend-details { margin: 0 0 0.4em 0; font-size: 0.85em; }\n   .chart-legend-details > summary { cursor: pointer; }\n   .chart-legend-details > p { margin: 0.4em 0 0 1em; }\n   </style>\n\n\n\n\n\nComponents\n----------\n\nComponent Overview\n~~~~~~~~~~~~~~~~~~\n\n.. needtable::\n   :filter: id in []\n   :columns: id as \"Component\";safety;security;status\n   :style: table\n   :sort: safety\n\n",
+          "lineno": 115,
+          "post_content": "\n\n.. raw:: html\n\n   <style>\n   .wp-doc-table td .needstable_wrapper,\n   .wp-doc-table td .pst-scrollable-table-container {\n       margin: 0; padding: 0; overflow: visible;\n   }\n   .wp-doc-table td table.NEEDS_TABLE,\n   .wp-doc-table td table.NEEDS_DATATABLES {\n       border: 0; margin: 0; box-shadow: none; background: transparent;\n       width: auto;\n   }\n   .wp-doc-table td table.NEEDS_TABLE thead,\n   .wp-doc-table td table.NEEDS_DATATABLES thead { display: none; }\n   .wp-doc-table td table.NEEDS_TABLE tbody tr,\n   .wp-doc-table td table.NEEDS_DATATABLES tbody tr { background: transparent; }\n   .wp-doc-table td table.NEEDS_TABLE tbody td,\n   .wp-doc-table td table.NEEDS_DATATABLES tbody td {\n       border: 0; padding: 0; background: transparent;\n   }\n   .wp-doc-table td .dataTables_wrapper .dataTables_length,\n   .wp-doc-table td .dataTables_wrapper .dataTables_filter,\n   .wp-doc-table td .dataTables_wrapper .dataTables_info,\n   .wp-doc-table td .dataTables_wrapper .dataTables_paginate { display: none; }\n\n   /* All bars of a safety class are one figure, sized for one half of the\n      ASIL B | QM pair; the cap keeps single charts at the same scale. */\n   img.score-report-bars {\n       display: block; width: 100%; max-width: 32em; height: auto;\n       margin: 0 0 0.6em 0;\n   }\n\n   p.rubric.safety-class-heading {\n       display: inline-block; margin: 0.9em 0 0.3em 0;\n       padding: 0.15em 0.9em; border-radius: 1em;\n       font-size: 0.95em; font-weight: 600; color: #ffffff;\n   }\n   p.rubric.safety-class-heading.safety-asil-b { background: #1f4e79; }\n   p.rubric.safety-class-heading.safety-qm { background: #6c757d; }\n\n   /* Stands in for the chart of a safety class without any Need. */\n   .empty-chart {\n       padding: 0.2em 0.8em; margin-bottom: 0.5em;\n       border: 2px dashed #b0b0b0; border-radius: 6px;\n       color: #6c757d; font-style: italic;\n   }\n\n   /* One-line colour legend above every chart pair; hover explains a colour,\n      the details below explain all colours for keyboard users too. */\n   .chart-legend {\n       display: flex; flex-wrap: wrap; gap: 0.3em 1.6em;\n       margin: 0.2em 0 0.2em 0; font-size: 0.85em;\n   }\n   .chart-legend-group {\n       display: inline-flex; flex-wrap: wrap; align-items: center;\n       gap: 0.2em 0.8em;\n   }\n   .chart-legend-group > span[title] { cursor: help; }\n   .chart-legend-head { font-weight: 600; }\n   .chart-legend-dot {\n       display: inline-block; width: 0.8em; height: 0.8em;\n       margin-right: 0.35em; border-radius: 50%; vertical-align: -0.05em;\n       border: 1px solid rgba(0, 0, 0, 0.25);\n   }\n   .chart-legend-details { margin: 0 0 0.4em 0; font-size: 0.85em; }\n   .chart-legend-details > summary { cursor: pointer; }\n   .chart-legend-details > p { margin: 0.4em 0 0 1em; }\n   </style>\n\n\n\n\n\nComponents\n----------\n\nComponent Overview\n~~~~~~~~~~~~~~~~~~\n\n.. needtable::\n   :filter: id in []\n   :columns: id as \"Component\";safety;security;status\n   :style: table\n   :sort: safety\n\n",
           "post_template": "module_verification_report",
           "safety": "QM",
           "section_name": "S-CORE Modern Module",
@@ -387,82 +356,13 @@
           "type_name": "Role",
           "version": 1
         },
-        "testcase__component__qm_full": {
-          "bazel_module": "score_scenarios",
-          "content": "Synthetic testcase for QM full verification.",
-          "derivation_technique": "requirements-analysis",
-          "docname": "components/component/index",
-          "external_css": "external_link",
-          "fully_verifies": [
-            "comp_req__modern_component__platform_feature"
-          ],
-          "id": "testcase__component__qm_full",
-          "lineno": 172,
-          "result": "passed",
-          "section_name": "Test Coverage Examples",
-          "sections": [
-            "Test Coverage Examples",
-            "S-CORE Modern Component"
-          ],
-          "test_type": "interface-test",
-          "title": "Fully verifies QM requirement",
-          "type": "testcase",
-          "type_name": "Testcase Needs parsed from test.xml files",
-          "version": 1
-        },
-        "testcase__component__safety_full": {
-          "bazel_module": "score_scenarios",
-          "content": "Synthetic testcase for ASIL B full verification.",
-          "derivation_technique": "requirements-analysis",
-          "docname": "components/component/index",
-          "external_css": "external_link",
-          "fully_verifies": [
-            "comp_req__modern_component__safety"
-          ],
-          "id": "testcase__component__safety_full",
-          "lineno": 152,
-          "result": "passed",
-          "section_name": "Test Coverage Examples",
-          "sections": [
-            "Test Coverage Examples",
-            "S-CORE Modern Component"
-          ],
-          "test_type": "interface-test",
-          "title": "Fully verifies safety requirement",
-          "type": "testcase",
-          "type_name": "Testcase Needs parsed from test.xml files",
-          "version": 1
-        },
-        "testcase__component__safety_partial": {
-          "bazel_module": "score_scenarios",
-          "content": "Synthetic testcase for ASIL B partial verification.",
-          "derivation_technique": "requirements-analysis",
-          "docname": "components/component/index",
-          "external_css": "external_link",
-          "id": "testcase__component__safety_partial",
-          "lineno": 162,
-          "partially_verifies": [
-            "comp_req__component__safety_inspected"
-          ],
-          "result": "passed",
-          "section_name": "Test Coverage Examples",
-          "sections": [
-            "Test Coverage Examples",
-            "S-CORE Modern Component"
-          ],
-          "test_type": "interface-test",
-          "title": "Partially verifies inspected safety requirement",
-          "type": "testcase",
-          "type_name": "Testcase Needs parsed from test.xml files",
-          "version": 1
-        },
         "tool_req__modern_component": {
           "bazel_module": "score_scenarios",
           "content": "The modern component implementation is covered by the component source\ncode-link scan. The linked component requirement above depends on the\nplatform feature requirement. The integration test checks that the\ncomponent can be built through its module, where that requirement is\navailable, but not as a standalone bundle.",
           "docname": "components/component/index",
           "external_css": "external_link",
           "id": "tool_req__modern_component",
-          "lineno": 105,
+          "lineno": 50,
           "satisfies": [
             "comp_req__modern_component__platform_feature"
           ],
@@ -549,7 +449,7 @@
           "version": 1
         }
       },
-      "needs_amount": 22,
+      "needs_amount": 18,
       "needs_defaults_removed": true,
       "needs_schema": {
         "$schema": "http://json-schema.org/draft-07/schema#",

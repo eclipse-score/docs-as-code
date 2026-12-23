@@ -12,7 +12,7 @@
 # *******************************************************************************
 
 load("@aspect_rules_py//py:defs.bzl", "py_binary")
-load("@docs_as_code_hub_env//:requirements.bzl", "all_requirements")
+load("@docs_as_code_hub_env//:requirements.bzl", "requirement")
 load("//:docs.bzl", "docs_bundle")
 
 genrule(
@@ -37,7 +37,7 @@ py_binary(
     srcs = ["generate_metamodel_rst.py"],
     main = "generate_metamodel_rst.py",
     visibility = ["//visibility:public"],  # public to be reuseable for other metamodels
-    deps = all_requirements,
+    deps = [requirement("ruamel.yaml")],
 )
 
 docs_bundle(
