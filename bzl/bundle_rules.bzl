@@ -70,7 +70,7 @@ DocsConfigInfo = provider(
         # This is the Starlark struct payload carried by the provider. The
         # target that publishes this provider is referenced through a Bazel
         # label; callers must first obtain the provider from that target.
-        "values": "Structured project, URL base, ID prefix, and metamodel configuration.",
+        "values": "Structured project, URL, ID prefix, and metamodel configuration.",
     },
 )
 

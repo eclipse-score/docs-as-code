@@ -56,6 +56,21 @@ def test_external_bundle_needs_link_to_the_published_mount():
 
 
 @pytest.mark.bazel_cached
+def test_root_docs_can_mount_a_page_generated_from_a_bundle_needs_export():
+    """The mount lookup of an export does not cause a dependency cycle.
+
+    ``component`` looks up its mount in the root project. That project also
+    mounts a page generated from the Needs export of ``component``.
+    """
+    run_scenario("build", "root_docs_config", ":docs_bundle")
+
+    page = built_output(
+        "scenarios/root_docs_config", "generated_overview/index.rst"
+    ).read_text(encoding="utf-8")
+    assert "Number of Needs: 1" in page
+
+
+@pytest.mark.bazel_cached
 def test_unmounted_bundle_has_no_published_url():
     """Sharing sources with a published bundle does not publish this bundle."""
     run_scenario(

@@ -346,10 +346,10 @@ def _declare_docs_bundle(
                        Need receives bundle-level target metadata.
       root_docs_config: Internal provider target for the root bundle's
                          structured ``docs()`` configuration.
-      is_root_bundle: Whether this is the project root bundle. Root bundles
-                      retain the configured canonical project URL.
                          Public callers provide the corresponding ``root_docs``
                          label instead.
+      is_root_bundle: Whether this is the project root bundle. A root bundle
+                      has no own Needs export; ``needs_json`` has its Needs.
       visibility: Target visibility.
       **kwargs: Additional attributes forwarded to the underlying rule.
     """
@@ -581,8 +581,8 @@ def docs_bundle(
     distinct home while allowing ``docs()`` to use the shared declaration for
     the project root. ``root_docs`` associates the bundle with the root
     documentation project's structured configuration, including
-    ``required_in_id``, without making it depend on the root bundle's composed
-    documentation sources.
+    ``required_in_id``. The bundle does not depend on the root bundle. Only its
+    own Needs export does, to look up where the root project mounts the bundle.
 
     ``external_needs`` takes the same values as in ``docs()``: the pages of
     this bundle can link to these Needs. Only the bundle's own Needs export
@@ -603,11 +603,18 @@ def docs_bundle(
         **kwargs
     )
 
-    # Only the standalone Needs action depends on the publishing bundle's
-    # placement metadata. The public bundle itself does not depend on it.
+    # The bundle's own Needs export looks up where the root project mounts this
+    # bundle, so that links go to the published pages. Only the export depends
+    # on the root project's bundle; the public bundle does not.
     publishing_bundle = None
     if root_docs != None:
-        publishing_bundle = str(root_docs).rsplit(":", 1)[0] + ":docs_bundle"
+        publishing_bundle = select({
+            # This export is itself analyzed for such a lookup, because the
+            # root project mounts a page generated from it. Another lookup
+            # here would be a dependency cycle (see bzl/needs_rules.bzl).
+            Label("//src:is_published_mount_lookup"): None,
+            "//conditions:default": str(root_docs).rsplit(":", 1)[0] + ":docs_bundle",
+        })
 
     # The bundle above may contain child bundles. Its own Needs export reads
     # the own-only view instead, so it holds only the Needs of this bundle.
