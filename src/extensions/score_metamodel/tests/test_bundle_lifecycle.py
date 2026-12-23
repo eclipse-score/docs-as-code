@@ -15,13 +15,12 @@ from types import SimpleNamespace
 from typing import cast
 
 import pytest
+import score_metamodel.bundle_metadata as bundle_metadata
+from score_mounts._resolver import BazelTarget, BundleMetadata
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx.application import Sphinx
 from sphinx_needs.data import NeedsInfoType
 from sphinx_needs.need_item import NeedItem, NeedItemSourceUnknown, NeedsContent
-
-import src.extensions.score_metamodel.bundle_metadata as bundle_metadata
-from src.extensions.score_mounts._resolver import BazelTarget, BundleMetadata
 
 from . import need as make_need
 

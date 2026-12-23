@@ -16,13 +16,12 @@ import os
 from pathlib import Path
 
 import pytest
-from score_pytest.attribute_plugin import add_test_properties
-
-from src.extensions.score_mounts._assets import (
+from score_mounts._assets import (
     check_asset_conflicts,
     copy_assets,
     plan_asset_copies,
 )
+from score_pytest.attribute_plugin import add_test_properties
 
 CHILD = "concepts/example_bundle/child"
 

@@ -18,10 +18,9 @@ from score_metamodel import (
     CheckLogger,
     local_check,
 )
+from score_mounts import get_document_bundle, get_document_source_path
 from sphinx.application import Sphinx
 from sphinx_needs.need_item import NeedItem
-
-from src.extensions.score_mounts import get_document_bundle, get_document_source_path
 
 
 def _legacy_path(docname: str) -> str:

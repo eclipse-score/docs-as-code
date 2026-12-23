@@ -43,7 +43,7 @@ filegroup(
 py_library(
     name = "score_source_code_linker",
     srcs = [":sources"],
-    imports = ["."],
+    imports = [".."],
     visibility = ["//visibility:public"],
     deps = [
         "//src/extensions/score_mounts",
@@ -62,7 +62,7 @@ score_pytest(
         "-vv",
     ],
     data = glob(["tests/*.json"]),
-    imports = ["."],
+    imports = [".."],
     pytest_config = "//:pyproject.toml",
     deps = [
         ":score_source_code_linker",

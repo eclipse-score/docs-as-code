@@ -37,7 +37,7 @@ filegroup(
 py_library(
     name = "score_mounts",
     srcs = [":sources"],
-    imports = ["."],
+    imports = [".."],
     visibility = ["//visibility:public"],
     deps = [
         requirement("sphinx"),

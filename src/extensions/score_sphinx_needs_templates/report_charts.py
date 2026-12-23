@@ -36,6 +36,10 @@ from docutils.parsers.rst import directives
 from matplotlib import style
 from matplotlib.colors import to_rgb
 from matplotlib.figure import Figure
+from score_coverage import (
+    note_coverage_dependency,
+    read_coverage_summaries,
+)
 from sphinx.application import Sphinx
 from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
@@ -49,10 +53,6 @@ from sphinx_needs.utils import (
 )
 from sphinx_needs.views import NeedsAndPartsListView
 
-from src.extensions.score_coverage import (
-    note_coverage_dependency,
-    read_coverage_summaries,
-)
 from src.helper_lib import base_need_id
 
 _FIGURE_WIDTH = 4.8

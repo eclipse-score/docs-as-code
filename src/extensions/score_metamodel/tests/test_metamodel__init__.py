@@ -12,17 +12,16 @@
 # *******************************************************************************
 import pytest
 from attribute_plugin import add_test_properties  # type: ignore[import-untyped]
-from sphinx.application import Sphinx
-from sphinx_needs.need_item import NeedItem
-from sphinx_needs.views import NeedsView
-
-from src.extensions.score_metamodel import CheckLogger
-from src.extensions.score_metamodel.__init__ import (
+from score_metamodel import CheckLogger
+from score_metamodel.__init__ import (
     graph_checks,
     local_checks,
     parse_checks_filter,
 )
-from src.extensions.score_metamodel.tests import need
+from score_metamodel.tests import need
+from sphinx.application import Sphinx
+from sphinx_needs.need_item import NeedItem
+from sphinx_needs.views import NeedsView
 
 
 def dummy_local_check(app: Sphinx, need: NeedItem, log: CheckLogger) -> None:

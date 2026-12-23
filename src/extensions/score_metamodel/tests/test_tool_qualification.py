@@ -16,15 +16,14 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-from score_pytest.attribute_plugin import add_test_properties
-from sphinx_needs.need_item import NeedItem
-
-from src.extensions.score_metamodel.checks.tool_qualification import (
+from score_metamodel.checks.tool_qualification import (
     check_tool_malfunction_evaluation,
     check_tool_qualification_workflow,
     derive_tvr_values,
 )
-from src.extensions.score_metamodel.tests import fake_check_logger, need
+from score_metamodel.tests import fake_check_logger, need
+from score_pytest.attribute_plugin import add_test_properties
+from sphinx_needs.need_item import NeedItem
 
 # The report keeps need()'s default location; the other needs get their own
 # lines, so location assertions catch findings reported on the wrong need.

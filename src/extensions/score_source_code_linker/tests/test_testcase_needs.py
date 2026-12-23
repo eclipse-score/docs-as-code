@@ -17,10 +17,10 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+import score_source_code_linker.testcase_needs as testcase_needs
 from attribute_plugin import add_test_properties  # type: ignore[import-untyped]
+from score_source_code_linker.testlink import DataOfTestCase
 
-import src.extensions.score_source_code_linker.testcase_needs as testcase_needs
-from src.extensions.score_source_code_linker.testlink import DataOfTestCase
 from src.helper_lib.repo_info import RepoInfo
 
 

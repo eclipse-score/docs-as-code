@@ -16,8 +16,7 @@ from typing import Any
 
 import pytest
 from score_pytest.attribute_plugin import add_test_properties
-
-from src.extensions.score_source_code_linker.need_source_links import (
+from score_source_code_linker.need_source_links import (
     NeedSourceLinks,
     SourceCodeLinks,
     SourceCodeLinks_JSON_Decoder,
@@ -25,11 +24,12 @@ from src.extensions.score_source_code_linker.need_source_links import (
     load_source_code_links_combined_json,
     store_source_code_links_combined_json,
 )
-from src.extensions.score_source_code_linker.testlink import DataForTestLink
-from src.extensions.score_source_code_linker.tests.test_codelink import (
+from score_source_code_linker.testlink import DataForTestLink
+from score_source_code_linker.tests.test_codelink import (
     NeedLinkTestEncoder,
     needlink_test_decoder,
 )
+
 from src.helper_lib.needlinks import NeedLink
 
 

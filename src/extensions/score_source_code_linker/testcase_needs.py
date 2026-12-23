@@ -21,21 +21,21 @@ import hashlib
 import itertools
 from pathlib import Path
 
-from sphinx.application import Sphinx
-from sphinx_needs import logging
-from sphinx_needs.api import add_external_need
-
-from src.extensions.score_source_code_linker.testlink import (
+from score_source_code_linker.testlink import (
     DataOfTestCase,
     store_data_of_test_case_json,
     store_test_xml_parsed_json,
 )
-from src.extensions.score_source_code_linker.xml_parser import (
+from score_source_code_linker.xml_parser import (
     find_test_folder,
     find_xml_files,
     parse_test_xml_files,
     parse_testcase_source_dirs,
 )
+from sphinx.application import Sphinx
+from sphinx_needs import logging
+from sphinx_needs.api import add_external_need
+
 from src.helper_lib.repo_info import (
     get_github_link,
     get_placeholder_github_link,

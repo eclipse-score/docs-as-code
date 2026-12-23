@@ -14,14 +14,13 @@
 
 from pathlib import Path
 
-from score_pytest.attribute_plugin import add_test_properties
-
-from src.extensions.score_mounts import (
+from score_mounts import (
     _make_mount_entry,  # pyright: ignore[reportPrivateUsage] - white-box unit test
     _mount_exclusions,  # pyright: ignore[reportPrivateUsage] - white-box unit test
     _nested_mount_pattern,  # pyright: ignore[reportPrivateUsage] - white-box unit test
 )
-from src.extensions.score_mounts._resolver import MountSpec
+from score_mounts._resolver import MountSpec
+from score_pytest.attribute_plugin import add_test_properties
 
 
 def _spec(mount_at: str) -> MountSpec:

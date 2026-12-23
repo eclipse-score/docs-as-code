@@ -25,9 +25,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from src.extensions.score_source_code_linker.testlink import (
+from score_source_code_linker.testlink import (
     DataForTestLink,
 )
+
 from src.helper_lib.needlinks import (
     NeedLink,
 )

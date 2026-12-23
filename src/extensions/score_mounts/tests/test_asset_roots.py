@@ -17,6 +17,15 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
+from score_mounts import (
+    _allow_asset_roots,  # pyright: ignore[reportPrivateUsage] - white-box unit test
+)
+from score_mounts._resolver import (
+    AssetSpec,
+    BundleMetadata,
+    MountsManifest,
+    MountSpec,
+)
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx.application import Sphinx
 from sphinx.environment import BuildEnvironment
@@ -24,16 +33,6 @@ from sphinx_mounts import extension
 from sphinx_mounts.mounter import (
     DocRoot,
     _is_within_any,  # pyright: ignore[reportPrivateUsage] - the function the path check uses
-)
-
-from src.extensions.score_mounts import (
-    _allow_asset_roots,  # pyright: ignore[reportPrivateUsage] - white-box unit test
-)
-from src.extensions.score_mounts._resolver import (
-    AssetSpec,
-    BundleMetadata,
-    MountsManifest,
-    MountSpec,
 )
 
 # Two mounted pages as in the nested_bundles scenario: the child page and

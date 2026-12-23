@@ -19,16 +19,15 @@ from types import SimpleNamespace
 from typing import cast
 
 import pytest
-from score_pytest.attribute_plugin import add_test_properties
-from sphinx.application import Sphinx
-from sphinx.environment import BuildEnvironment
-
-from src.extensions.score_mounts import (
+from score_mounts import (
     _WRAPPED_RELFN2PATH,  # pyright: ignore[reportPrivateUsage] - white-box unit test
     _install_asset_lookup,  # pyright: ignore[reportPrivateUsage] - white-box unit test
     _make_asset_lookup,  # pyright: ignore[reportPrivateUsage] - white-box unit test
     _remove_asset_lookup,  # pyright: ignore[reportPrivateUsage] - white-box unit test
 )
+from score_pytest.attribute_plugin import add_test_properties
+from sphinx.application import Sphinx
+from sphinx.environment import BuildEnvironment
 
 # The Sphinx function, before a test puts a wrapper on the class.
 _SPHINX_RELFN2PATH = BuildEnvironment.relfn2path

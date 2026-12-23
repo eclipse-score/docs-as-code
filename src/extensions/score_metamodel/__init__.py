@@ -16,6 +16,21 @@ from collections.abc import Callable
 from pathlib import Path
 
 from score_cross_module_compatibility import get_reporter
+from score_metamodel.bundle_metadata import apply_bundle_metadata
+from score_metamodel.external_needs import connect_external_needs
+from score_metamodel.log import CheckLogger
+
+# Import and re-export some types and functions for easier access
+from score_metamodel.metamodel_types import (
+    ProhibitedWordCheck as ProhibitedWordCheck,
+    ScoreNeedType as ScoreNeedType,
+    get_need_type as get_need_type,
+)
+from score_metamodel.yaml_parser import (
+    default_options as default_options,
+    load_metamodel_data as load_metamodel_data,
+    validate_mandatory_regexes as validate_mandatory_regexes,
+)
 from sphinx.application import Sphinx
 from sphinx_needs import logging
 from sphinx_needs.config import NeedType
@@ -23,21 +38,6 @@ from sphinx_needs.data import SphinxNeedsData
 from sphinx_needs.need_item import NeedItem
 from sphinx_needs.views import NeedsView
 
-from src.extensions.score_metamodel.bundle_metadata import apply_bundle_metadata
-from src.extensions.score_metamodel.external_needs import connect_external_needs
-from src.extensions.score_metamodel.log import CheckLogger
-
-# Import and re-export some types and functions for easier access
-from src.extensions.score_metamodel.metamodel_types import (
-    ProhibitedWordCheck as ProhibitedWordCheck,
-    ScoreNeedType as ScoreNeedType,
-    get_need_type as get_need_type,
-)
-from src.extensions.score_metamodel.yaml_parser import (
-    default_options as default_options,
-    load_metamodel_data as load_metamodel_data,
-    validate_mandatory_regexes as validate_mandatory_regexes,
-)
 from src.helper_lib import Environment, config_setdefault
 
 logger = logging.get_logger(__name__)

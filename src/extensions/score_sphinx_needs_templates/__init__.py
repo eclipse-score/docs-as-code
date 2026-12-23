@@ -15,6 +15,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, cast
 
+from score_coverage import read_coverage_summaries
+from score_mounts import get_document_bundle
 from sphinx.application import Sphinx
 from sphinx.environment import BuildEnvironment
 from sphinx_needs.config import NeedsSphinxConfig
@@ -24,8 +26,6 @@ from sphinx_needs.exceptions import NeedsInvalidFilter
 from sphinx_needs.filter_common import quiet_filters
 from sphinx_needs.need_item import NeedItem
 
-from src.extensions.score_coverage import read_coverage_summaries
-from src.extensions.score_mounts import get_document_bundle
 from src.helper_lib import base_need_id, config_setdefault
 from src.helper_lib.verification_metrics import parse_version
 
