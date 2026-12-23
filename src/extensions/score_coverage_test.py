@@ -20,12 +20,11 @@ from types import SimpleNamespace
 from typing import cast
 
 import pytest
+import score_coverage
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx.application import Sphinx
 from sphinx.environment import BuildEnvironment
 from sphinx.testing.util import SphinxTestApp
-
-from src.extensions import score_coverage
 
 
 @pytest.mark.parametrize(

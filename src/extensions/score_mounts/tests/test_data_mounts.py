@@ -17,6 +17,7 @@ from types import SimpleNamespace
 from typing import cast
 
 import pytest
+import score_mounts
 from score_mounts import (
     _configure_root_bundle_srcs_allowlist,  # pyright: ignore[reportPrivateUsage]
     _make_mount_entry,  # pyright: ignore[reportPrivateUsage] - white-box unit test
@@ -33,8 +34,6 @@ from score_mounts._resolver import (
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx.application import Sphinx
 from sphinx.config import Config
-
-from src.extensions import score_mounts
 
 
 @add_test_properties(
