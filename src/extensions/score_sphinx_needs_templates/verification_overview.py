@@ -565,8 +565,7 @@ def _measured_dot(measured: Measured) -> str | None:
     if not measured.total:
         return None
     percent = 100 * measured.covered / measured.total
-    color = next(c for limit, c in COVERAGE_BANDS if percent >= limit)
-    return _dot(f"{round(percent)}%", color)
+    return f"{round(percent)}%"
 
 
 def _workproduct_bar(row: FeatureRow) -> str | None:

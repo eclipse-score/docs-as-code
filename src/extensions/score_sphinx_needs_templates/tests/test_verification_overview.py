@@ -335,7 +335,7 @@ def test_modules_with_the_same_title_are_both_listed(
 
 
 @add_test_properties(**_PROPS, derivation_technique="equivalence-classes")
-def test_coverage_is_weighted_by_size_and_keeps_its_colour_band() -> None:
+def test_coverage_is_weighted_by_size_and_shows_neutral_percent() -> None:
     """Totals weight components by size; only the shown percentage is rounded."""
     lines = overview.Measured()
     lines.add({"total": 100, "percent": 100})
@@ -345,8 +345,8 @@ def test_coverage_is_weighted_by_size_and_keeps_its_colour_band() -> None:
     small.add({"total": 16, "percent": 44})
 
     assert (lines.covered, lines.total) == (250, 400)
-    # 7.04 of 16 lines is 44 %, so yellow; rounding to 7 lines first made it red.
-    assert overview._measured_dot(small) == overview._dot("44%", overview.YELLOW)  # type: ignore[reportPrivateUsage]
+    # 7.04 of 16 lines is 44%; the percentage is displayed without a colour band.
+    assert overview._measured_dot(small) == "44%"  # type: ignore[reportPrivateUsage]
 
 
 @add_test_properties(**_PROPS, derivation_technique="equivalence-classes")
