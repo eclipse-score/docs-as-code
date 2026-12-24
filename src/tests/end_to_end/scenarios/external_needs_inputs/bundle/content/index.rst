@@ -41,3 +41,5 @@ Standalone bundle input
    :satisfies: wf__test_workflow
 
    The consumer can import Needs from a public ``docs_bundle`` target.
+
+   External reference: :need:`feat_req__platform__feature`.

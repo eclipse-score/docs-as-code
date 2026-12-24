@@ -17,6 +17,9 @@ load("@score_docs_as_code//:docs.bzl", "docs_bundle")
 # tree, so importing its Needs cannot duplicate a Need from another input.
 docs_bundle(
     name = "docs_bundle",
+    external_needs = [
+        "//reference_integration/score_platform:docs",
+    ],
     source_dir = "content",
     visibility = ["//visibility:public"],
 )
