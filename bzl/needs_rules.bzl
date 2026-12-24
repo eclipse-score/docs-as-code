@@ -63,6 +63,7 @@ def _sphinx_docs_impl(ctx):
             project = bundle_config.project,
             project_url = bundle_config.project_url,
             required_in_id = bundle_config.required_in_id,
+            published_mount = bundle_config.published_mount,
         )
 
         # Configuration-free actions need a concrete metamodel input. Use an
