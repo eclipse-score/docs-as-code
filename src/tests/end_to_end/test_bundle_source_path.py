@@ -14,17 +14,15 @@
 
 import pytest
 
-from src.tests.end_to_end.helpers import run_package, run_scenario, scenario_package
+from src.tests.end_to_end.helpers import run_scenario
 
 SCENARIO = "bundle_source_path"
-THERMAL = f"{scenario_package(SCENARIO)}/features/thermal"
-MISNAMED = f"{scenario_package(SCENARIO)}/features/misnamed"
 
 
 @pytest.mark.bazel_cached
-def test_standalone_bundle_passes():
+def test_published_bundle_passes():
     """Built by itself, the docname lacks 'thermal'; the bundle's package has it."""
-    run_package("build", THERMAL, ":docs.__internal__.needs_local")
+    run_scenario("build", SCENARIO, ":needs/parts")
 
 
 @pytest.mark.bazel_cached
@@ -33,10 +31,17 @@ def test_mounted_bundle_passes():
     run_scenario("build", SCENARIO, ":needs_json")
 
 
+@pytest.mark.bazel_cached
+@pytest.mark.parametrize("target", [":needs_json", ":needs/cooling"])
+def test_full_and_published_build_accept_the_feature_in_the_mount_path(target: str):
+    """The published Needs of one bundle accept the same IDs as the full build."""
+    run_scenario("build", f"{SCENARIO}/named_by_mount", target)
+
+
 @pytest.mark.bazel_slow
 def test_feature_missing_from_the_package_is_reported():
-    result = run_package(
-        "build", MISNAMED, ":docs.__internal__.needs_local", expect_error=True
+    result = run_scenario(
+        "build", f"{SCENARIO}/misnamed_host", ":needs/parts", expect_error=True
     )
 
     assert (

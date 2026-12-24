@@ -51,26 +51,6 @@ DocsBundleInfo = provider(
         # Bundle-owned supporting/runtime files. Unlike host-owned docs data,
         # these are resolved at this bundle's mount.
         "data": "Bundle-owned supporting/runtime files resolved at the bundle's mount.",
-        # Structured Sphinx configuration for this bundle's standalone Needs
-        # export. These are semantic values; the Sphinx ``--define`` list is
-        # assembled only at the action boundary.
-        "config": "Structured project, URL, ID prefix, and metamodel configuration.",
-    },
-)
-
-# ``docs()`` exposes its structured project configuration through this
-# provider on a separate internal target. Keeping the config target separate
-# from the root ``DocsBundleInfo`` target is important: the root bundle may
-# compose a child bundle, while that child still needs to read the root
-# project's configuration. A separate target avoids creating a dependency
-# cycle between the root bundle and its children.
-DocsConfigInfo = provider(
-    doc = "Structured configuration published by a repository's docs() root.",
-    fields = {
-        # This is the Starlark struct payload carried by the provider. The
-        # target that publishes this provider is referenced through a Bazel
-        # label; callers must first obtain the provider from that target.
-        "values": "Structured project, URL base, ID prefix, and metamodel configuration.",
     },
 )
 
@@ -182,19 +162,12 @@ def _parent_index_docname(mount_at):
     parent = mount_at.rsplit("/", 1)[0] if "/" in mount_at else ""
     return join_path(parent, "index")
 
-def _package_relative_project_url(base_url, package_path):
-    """Append a bundle's workspace-relative Bazel package to its project URL.
+def sphinx_config_options(project, project_url = "", required_in_id = "", published_mount = ""):
+    """Give the Sphinx options that configure a build without a ``conf.py``.
 
-    ``project_url`` identifies the documentation root represented by the
-    bundle. A bundle declared from a nested Bazel package therefore needs a
-    package-specific URL, while an empty root package keeps the configured URL
-    unchanged. The base URL is retained separately in ``DocsBundleInfo`` so a
-    child of a child does not append all ancestor package paths repeatedly.
+    ``published_mount`` is for the published Needs of one mounted bundle: the
+    path below ``project_url`` where the project publishes the bundle.
     """
-    return join_path(base_url, package_path)
-
-def sphinx_config_options(project, project_url = "", required_in_id = ""):
-    """Serialize semantic bundle configuration for the Sphinx action boundary."""
     options = [
         "--define=extensions=score_sphinx_bundle",
         "--define=project=" + project,
@@ -204,51 +177,9 @@ def sphinx_config_options(project, project_url = "", required_in_id = ""):
         options.append("--define=project_url=" + project_url)
     if required_in_id:
         options.append("--define=required_in_id=" + required_in_id)
+    if published_mount:
+        options.append("--define=published_mount=" + published_mount)
     return options
-
-def _docs_config_impl(ctx):
-    """Publish the structured configuration for one ``docs()`` root."""
-    return [DocsConfigInfo(values = struct(
-        project = ctx.attr.project,
-        project_url_base = ctx.attr.project_url,
-        required_in_id = ctx.attr.required_in_id,
-        metamodel = ctx.file.metamodel,
-    ))]
-
-_docs_config = rule(
-    implementation = _docs_config_impl,
-    attrs = {
-        "project": attr.string(mandatory = True),
-        "project_url": attr.string(mandatory = True),
-        "required_in_id": attr.string(mandatory = True),
-        "metamodel": attr.label(
-            allow_single_file = True,
-            mandatory = True,
-        ),
-    },
-    doc = "Internal structured configuration target for a docs() root.",
-)
-
-def declare_docs_config_target(
-        name,
-        project,
-        project_url,
-        required_in_id,
-        metamodel,
-        visibility = None):
-    """Declare the internal config target addressed through ``root_docs``."""
-    _docs_config(
-        name = name,
-        project = project,
-        project_url = project_url,
-        required_in_id = required_in_id,
-        metamodel = metamodel,
-        # The target is internal by naming convention, but bundles in nested
-        # packages still need to consume its provider through ``root_docs``.
-        visibility = visibility,
-        tags = ["manual"],
-    )
-    return ":" + name
 
 def _first_duplicate(items, key_of):
     """Give the first two items with the same key, or None. The entry check and the asset check use it."""
@@ -260,7 +191,7 @@ def _first_duplicate(items, key_of):
         seen[key] = item
     return None
 
-def _mount_at_problem(mount_at):
+def mount_at_problem(mount_at):
     """Give the reason why ``mount_at`` is not a relative path, or None.
 
     The rules are the rules of sphinx-mounts for the ``mount_at`` of a page:
@@ -465,7 +396,72 @@ def _sourcelinks_visible_through(ctx, child):
     sourcelinks = child[DocsBundleInfo].sourcelinks
     return visible_through(ctx.label.workspace_name, child.label.workspace_name, sourcelinks)
 
-def _parse_bundle_declaration(bundle):
+def _published_bundle_impl(ctx):
+    """Give a bundle as the project of this target publishes it."""
+    bundle = ctx.attr.bundle[DocsBundleInfo]
+
+    if not bundle.own_source_files.to_list():
+        # Sphinx needs a start page, and only the bundle itself can have one.
+        fail("%s has no pages of its own, so its Needs can not be published as %s" % (
+            ctx.attr.bundle.label,
+            ctx.attr.published_name,
+        ))
+
+    if ctx.attr.possible_parents:
+        # The project does not mount this bundle itself. It names the path of
+        # the bundle in ``published_needs``, and another bundle mounts it.
+        # Compare both, because links to a wrong path go nowhere.
+        own_label = [entry.bundle_label for entry in bundle.entries if entry.root_bundle][0]
+        mount_ats = [
+            join_path(parent_mount_at, entry.mount_at)
+            for parent, parent_mount_at in ctx.attr.possible_parents.items()
+            # An entry in ``bundles`` can also be a file target.
+            if DocsBundleInfo in parent
+            for entry in _entries_visible_through(ctx, parent)
+            if entry.bundle_label == own_label
+        ]
+        if ctx.attr.mount_at not in mount_ats:
+            fail("published_needs: %s is not mounted at %r; the bundles around this path mount it at: %s" % (
+                ctx.attr.bundle.label,
+                ctx.attr.mount_at,
+                ", ".join([repr(mount_at) for mount_at in mount_ats]) or "no path",
+            ))
+
+    return [
+        ctx.attr.bundle[DefaultInfo],
+        DocsBundleInfo(
+            # The same three filters as for a child in _docs_bundle_impl.
+            entries = _entries_visible_through(ctx, ctx.attr.bundle),
+            assets = visible_through(ctx.label.workspace_name, ctx.attr.bundle.label.workspace_name, bundle.assets),
+            sourcelinks = _sourcelinks_visible_through(ctx, ctx.attr.bundle),
+            own_source_files = bundle.own_source_files,
+            source_dir_execroot_path = bundle.source_dir_execroot_path,
+            external_runfiles = bundle.external_runfiles,
+            data = bundle.data,
+        ),
+    ]
+
+published_bundle = rule(
+    implementation = _published_bundle_impl,
+    attrs = {
+        "bundle": attr.label(providers = [DocsBundleInfo], mandatory = True),
+        # The public target that needs this view, for the error message.
+        "published_name": attr.string(mandatory = True),
+        # Only for an entry of ``published_needs``: the path of the bundle in
+        # the project, and the direct mounts of the project that can contain
+        # this path, with the path of each.
+        "mount_at": attr.string(),
+        "possible_parents": attr.label_keyed_string_dict(allow_files = True),
+    },
+    doc = """Internal view of one mounted bundle, with only the pages that the project publishes.
+
+A project that mounts a bundle of another module does not get what that module
+mounts from a third module (see visible_through). Without this view, a build of
+the bundle alone contains these pages, and links to them go nowhere.
+""",
+)
+
+def parse_bundle_declaration(bundle):
     """Read one nested-bundle declaration and fill in optional values."""
     if type(bundle) != "dict":
         fail("each bundle declaration must be a dict, got %r" % bundle)
@@ -507,7 +503,7 @@ def _docs_bundle_impl(ctx):
         # (``<name>.__internal__.source_bundle``). Its pages and assets carry
         # the label of the public bundle ``<name>``, as in a composed build, so
         # the internal target name never shows up as their owner.
-        public_label = ctx.label.same_package_label(ctx.attr.project_name)
+        public_label = ctx.label.same_package_label(ctx.attr.public_name)
         own_bundle_label = str(public_label)
         own_bundle_name = public_label.name
     own_primary_need_id = ctx.attr.primary_need_id
@@ -660,7 +656,7 @@ def _docs_bundle_impl(ctx):
         # An entry in ``bundles`` is a docs_bundle or a plain file target
         # (filegroup, genrule, ...). The files of a file target become assets.
         # Why: users use one attribute for both, and need no new macro.
-        problem = _mount_at_problem(ctx.attr.bundle_mount_ats[index])
+        problem = mount_at_problem(ctx.attr.bundle_mount_ats[index])
         if problem:
             fail("%s: mount_at %r %s; use a relative path such as 'api' or 'api/v1'" % (child.label, ctx.attr.bundle_mount_ats[index], problem))
         executable = child[DefaultInfo].files_to_run.executable
@@ -743,46 +739,6 @@ def _docs_bundle_impl(ctx):
         ],
     )
 
-    # A bundle associated with a root docs project inherits that project's
-    # structured configuration. The root config target is deliberately
-    # separate from the root bundle: the root bundle may compose this bundle,
-    # so making the child depend on ``:docs_bundle`` would create a cycle.
-    # The provider carries semantic values; Sphinx CLI options are assembled
-    # later by the Needs action.
-    if ctx.attr.root_docs_config:
-        root_config = ctx.attr.root_docs_config[DocsConfigInfo].values
-        project_url = root_config.project_url_base
-        if not ctx.attr.is_root_bundle:
-            # A reusable bundle represents the package in which it is
-            # declared, so its local Needs inventory gets a package-relative
-            # URL. The root bundle itself represents the configured project;
-            # keeping its canonical URL unchanged is required by consumers
-            # that import the root inventory as external Needs.
-            project_url = _package_relative_project_url(
-                root_config.project_url_base,
-                ctx.label.package,
-            )
-        bundle_config = struct(
-            project = root_config.project,
-            project_url = project_url,
-            project_url_base = root_config.project_url_base,
-            required_in_id = root_config.required_in_id,
-            metamodel = root_config.metamodel,
-        )
-    else:
-        # A standalone bundle has no repository-level configuration to inherit.
-        # Use the owner-provided project name when an internal own-only
-        # sibling is being constructed; a public bundle defaults to its target
-        # name. Its URL and ID namespace stay empty, and its metamodel comes
-        # from the internal rule attribute.
-        bundle_config = struct(
-            project = ctx.attr.project_name or ctx.label.name,
-            project_url = "",
-            project_url_base = "",
-            required_in_id = "",
-            metamodel = ctx.file.metamodel,
-        )
-
     return [
         # Why: with the assets in DefaultInfo, each Sphinx action that uses this
         # bundle gets them as inputs. HTML, Needs and check builds all fail
@@ -796,7 +752,6 @@ def _docs_bundle_impl(ctx):
             sourcelinks = sourcelinks,
             external_runfiles = external_runfiles,
             data = all_data,
-            config = bundle_config,
         ),
     ]
 
@@ -817,9 +772,9 @@ _docs_bundle = rule(
         # Optional explicit association with the Need representing this
         # bundle. The value is a Sphinx-Needs ID, not a Bazel label.
         "primary_need_id": attr.string(default = ""),
-        # The semantic Sphinx project name can differ from this rule's target
-        # name when an internal sibling provider represents a public bundle.
-        "project_name": attr.string(default = ""),
+        # The target name of the public bundle. It differs from the name of this
+        # target when this is the internal own-only view of that bundle.
+        "public_name": attr.string(mandatory = True),
         # No provider is required, because a plain file target is an asset
         # entry. _docs_bundle_impl finds the type of each entry.
         "bundles": attr.label_list(allow_files = True),
@@ -833,15 +788,6 @@ _docs_bundle = rule(
         # Reuse the exact file set used by source links. This sibling target
         # has no dependency on bundle composition, so it cannot form a cycle.
         "code_files": attr.label(allow_files = True),
-        "metamodel": attr.label(
-            allow_single_file = True,
-            default = Label("@score_docs_as_code//src/extensions/score_metamodel:metamodel_yaml"),
-        ),
-        "root_docs_config": attr.label(providers = [DocsConfigInfo]),
-        # ``docs()`` marks its own bundle so its exported project URL stays at
-        # the configured canonical root. Standalone docs_bundle targets use
-        # their Bazel package as the relative URL suffix.
-        "is_root_bundle": attr.bool(default = False),
         # True for the own-only view of a bundle: its own pages, data and
         # assets, without child bundles and their files. The bundle's own
         # Needs build reads this view, so it exports only the bundle's own
@@ -863,9 +809,7 @@ def create_bundle(
         data = [],
         code_targets = [],
         code_files = None,
-        root_docs_config = None,
-        is_root_bundle = False,
-        project_name = None,
+        public_name = None,
         own_only = False,
         visibility = None,
         **kwargs):
@@ -874,11 +818,10 @@ def create_bundle(
     ``source_dir_globbed`` and ``source_targets`` are separate internal inputs
     because they use different runtime path and staging rules.
 
-    ``project_name`` preserves the Sphinx identity of a public bundle when an
-    internal sibling target carries only that bundle's direct source files.
-    A root docs configuration, when present, remains authoritative.
+    ``public_name`` is the target name of the public bundle, when this target
+    is the internal view of it that has only its own files.
     """
-    parsed_bundles = [_parse_bundle_declaration(declaration) for declaration in bundles]
+    parsed_bundles = [parse_bundle_declaration(declaration) for declaration in bundles]
 
     # The public macros use ``None`` to represent an omitted optional ID, but
     # the underlying Bazel rule has a string attribute and the manifest schema
@@ -900,15 +843,10 @@ def create_bundle(
         bundle_mount_ats = [bundle.mount_at for bundle in parsed_bundles],
         bundle_attach_tos = [bundle.attach_to for bundle in parsed_bundles],
         bundle_toctree_indices = [bundle.toctree_index for bundle in parsed_bundles],
-        # The rule target normally defines the project name. An explicit
-        # semantic name lets an internal provider keep the identity of the
-        # public bundle whose direct sources it exposes.
-        project_name = project_name if project_name != None else name,
+        public_name = public_name if public_name != None else name,
         data = data,
         code_targets = code_targets,
         code_files = code_files,
-        root_docs_config = root_docs_config,
-        is_root_bundle = is_root_bundle,
         own_only = own_only,
         visibility = visibility,
         **kwargs
@@ -1000,7 +938,7 @@ _merge_bundle_sourcelinks = rule(
     },
 )
 
-def merge_bundle_sourcelinks(name, bundle, known_good = None, visibility = None):
+def merge_bundle_sourcelinks(name, bundle, known_good = None, visibility = None, tags = None):
     """Create one source-code-link JSON file for a complete docs bundle."""
     _merge_bundle_sourcelinks(
         name = name,
@@ -1008,6 +946,7 @@ def merge_bundle_sourcelinks(name, bundle, known_good = None, visibility = None)
         bazel_module = require_bazel_module_name(),
         known_good = known_good,
         visibility = visibility,
+        tags = tags,
     )
 
 def _code_targets_sourcelinks_impl(ctx):

@@ -70,7 +70,12 @@ def id_contains_feature(app: Sphinx, need: NeedItem, log: CheckLogger):
     source = get_document_source_path(app, docname) or PurePosixPath(docname)
     # A top-level document has no directory.
     path = "" if source.parent == PurePosixPath(".") else source.parent.as_posix()
-    paths = [p.lower() for p in (path, _legacy_path(docname)) if p]
+    # The build of the published Needs of one bundle has docnames without the
+    # mount path of the bundle. Add it, so that this build accepts the same IDs
+    # as the full build of the project.
+    mount = str(app.config.published_mount)
+    legacy_path = _legacy_path(f"{mount}/{docname}" if mount else docname)
+    paths = [p.lower() for p in (path, legacy_path) if p]
 
     # allow if any feature part is contained in UID
     foundfeatpart = any(
@@ -98,7 +103,7 @@ def id_contains_feature(app: Sphinx, need: NeedItem, log: CheckLogger):
         parts_display = ", ".join(f"'{p}'" for p in featureparts)
         config_display = ", ".join(f"'{p}'" for p in app.config.required_in_id) or "[]"
 
-        shown_path = path or _legacy_path(docname)
+        shown_path = path or legacy_path
         fix_options = [f"rename the feature part to match a segment of '{shown_path}'"]
         if initials:
             fix_options.append(f"use correct abbreviation '{initials}'")
