@@ -96,9 +96,9 @@ another Bazel module, and assets (pictures, code, generated HTML), see
 Link to Needs outside the bundle
 --------------------------------
 
-A bundle's own Needs export is built from the bundle alone. A link to a Need
-of another bundle or project fails there. Name the owner in
-``external_needs``:
+The Needs of a bundle can be built without the rest of the project, for example
+as :ref:`:needs/\<mount_at\> <published_bundle_needs>`. A link to a Need of
+another bundle or project fails there. Name the owner in ``external_needs``:
 
 .. code-block:: starlark
 

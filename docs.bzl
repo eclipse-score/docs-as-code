@@ -20,10 +20,13 @@ their own sources. The root bundle created by ``docs()`` has none: the
 project's Needs are exported as a whole by ``needs_json``.
 Both macros accept ``external_needs``: Needs of other targets that their pages
 can link to. A ``docs()`` label there gives the Needs of that project as it is
-published. A ``docs_bundle`` label gives the Needs of that bundle's own
-pages. A bundle can associate itself with a
-repository's root docs configuration without depending on the root bundle's
-composed content.
+published. ``//:needs/<mount_at>`` gives only the published Needs of one bundle
+that the project mounts. A ``docs_bundle`` label gives the Needs of that
+bundle's own pages, independent of any project that publishes them.
+
+Dependencies go in one direction, from a project to the bundles that it
+mounts. A bundle does not know who mounts it, so several projects can publish
+it at different places.
 """
 
 # Multiple approaches are available to build the same documentation output:
@@ -65,10 +68,12 @@ load(
     "@score_docs_as_code//:bzl/bundle_rules.bzl",
     "collect_bundle_code_files",
     "create_bundle",
-    "declare_docs_config_target",
     "external_docs_runfiles",
     "generate_code_target_sourcelinks",
     "merge_bundle_sourcelinks",
+    "mount_at_problem",
+    "parse_bundle_declaration",
+    "published_bundle",
     "sphinx_config_options",
 )
 load(
@@ -84,6 +89,13 @@ load(
 # Sphinx policy while ``needs_rules.bzl`` owns Bazel's input/output plumbing.
 load("@score_docs_as_code//:bzl/needs_rules.bzl", "sphinx_docs")
 
+# The published Needs of the bundle that a project mounts at ``features/x`` are
+# in the target ``needs/features/x`` of the project (see _declare_mount_needs).
+_MOUNT_NEEDS_PREFIX = "needs/"
+
+# Used by all builds that have neither a conf.py nor their own metamodel.
+_DEFAULT_METAMODEL = Label("@score_docs_as_code//src/extensions/score_metamodel:metamodel_yaml")
+
 def _sphinx_define(name, value):
     """Return a Sphinx ``--define`` option when ``value`` is configured."""
     if value == None:
@@ -91,7 +103,6 @@ def _sphinx_define(name, value):
     return ["--define=" + name + "=" + value]
 
 def _needs_sphinx_extra_opts(
-        master_doc,
         score_bundle_needs_export,
         score_source_code_linker_plain_links):
     """Return Sphinx ``--define`` options that vary between Needs actions.
@@ -106,7 +117,6 @@ def _needs_sphinx_extra_opts(
     return [
         option
         for name, value in [
-            ("master_doc", master_doc),
             ("score_bundle_needs_export", score_bundle_needs_export),
             ("score_source_code_linker_plain_links", score_source_code_linker_plain_links),
         ]
@@ -134,8 +144,9 @@ def _needs_sphinx_docs(
         config,
         sphinx_build_deps,
         bundle,
-        master_doc = None,
+        config_options = [],
         external_needs = [],
+        drop_mounted_external_needs = False,
         score_bundle_needs_export = None,
         score_sourcelinks_json = None,
         score_source_code_linker_plain_links = None,
@@ -171,9 +182,9 @@ def _needs_sphinx_docs(
         # ``config_options`` puts the structured settings on Sphinx's command
         # line and the launcher selects configuration-free mode.
         config = config,
+        config_options = config_options,
         data = sphinx_build_data,
         extra_opts = _needs_sphinx_extra_opts(
-            master_doc,
             score_bundle_needs_export,
             score_source_code_linker_plain_links,
         ),
@@ -181,6 +192,7 @@ def _needs_sphinx_docs(
         # private rule declares them as action inputs and provides execroot
         # paths directly through the environment.
         external_needs = external_needs,
+        drop_mounted_external_needs = drop_mounted_external_needs,
         score_sourcelinks_json = score_sourcelinks_json,
         mounts_manifest = mounts_manifest,
         score_metamodel_yaml = score_metamodel_yaml,
@@ -235,9 +247,10 @@ def _resolve_external_needs_labels(external_needs):
     Public ``docs()`` and ``docs_bundle`` targets are translated to their
     ``needs_inventory`` targets. For a ``docs_bundle``, that is the bundle's
     own Needs export. For ``docs()``, it is the project's published
-    ``needs_json_file``. ``needs_json_file`` directly identifies an inventory
-    file, so keep that supported target unchanged. Also keep
-    ``needs_json`` working as a deprecated form without a warning for now.
+    ``needs_json_file``. ``needs/<mount_at>`` has such a target as well.
+    ``needs_json_file`` directly identifies an inventory file, so keep this
+    supported target unchanged. Also keep ``needs_json`` working as a
+    deprecated form without a warning for now.
     """
     inventory_labels = []
     for external_need in external_needs:
@@ -245,26 +258,11 @@ def _resolve_external_needs_labels(external_needs):
         if label.startswith(":"):
             label = "//" + native.package_name() + label
 
-        target = label.rsplit(":", 1)[-1]
-        if target in ("needs_json", "needs_json_file"):
+        if _is_needs_inventory_target(label):
             inventory_labels.append(label)
         else:
             inventory_labels.append(_bundle_needs_inventory_label(label))
     return inventory_labels
-
-def _root_docs_config_label(root_docs):
-    """Map a public ``docs`` label to its internal config target.
-
-    ``root_docs`` is intentionally the user-facing label. The executable
-    ``//:docs`` target may depend on the bundles that reference it, so using it
-    directly as a provider dependency would create a Bazel cycle. ``docs()``
-    publishes the provider on the sibling ``.__internal__.config`` target
-    instead; that target contains only scalar configuration and the metamodel.
-    """
-    root_docs_label = str(root_docs)
-    if ":" not in root_docs_label:
-        fail("root_docs must be a Bazel target label, got %r" % root_docs)
-    return root_docs_label + ".__internal__.config"
 
 def _is_needs_json_target(label):
     """Return whether ``label`` names the directory-valued ``needs_json`` target.
@@ -284,7 +282,8 @@ def _is_needs_inventory_target(label):
     Identifying them separately lets ``docs()`` reject them in ``data``
     without rejecting ordinary files and runtime dependencies.
     """
-    return str(label).rsplit(":", 1)[-1] in ("needs_json", "needs_json_file")
+    target = str(label).rsplit(":", 1)[-1]
+    return target in ("needs_json", "needs_json_file")
 
 def _declare_docs_bundle(
         name,
@@ -295,8 +294,8 @@ def _declare_docs_bundle(
         bundles = [],
         code_targets = [],
         primary_need_id = None,
-        root_docs_config = None,
         is_root_bundle = False,
+        external_needs_labels = [],
         visibility = None,
         **kwargs):
     """Declare the shared bundle target implementation.
@@ -342,12 +341,9 @@ def _declare_docs_bundle(
       primary_need_id: Sphinx-Needs ID of the primary Need representing this
                        bundle. Other Needs may remain in the bundle; only this
                        Need receives bundle-level target metadata.
-      root_docs_config: Internal provider target for the root bundle's
-                         structured ``docs()`` configuration.
-      is_root_bundle: Whether this is the project root bundle. Root bundles
-                      retain the configured canonical project URL.
-                         Public callers provide the corresponding ``root_docs``
-                         label instead.
+      is_root_bundle: Whether this is the project root bundle. A root bundle
+                      has no own Needs export; ``needs_json`` has its Needs.
+      external_needs_labels: Resolved ``external_needs`` of this bundle.
       visibility: Target visibility.
       **kwargs: Additional attributes forwarded to the underlying rule.
     """
@@ -360,8 +356,13 @@ def _declare_docs_bundle(
 
     if "required_in_id" in kwargs:
         fail(
-            ("docs_bundle(%s): required_in_id is inherited from root_docs " +
-             "and cannot be set on the child bundle") % name,
+            ("docs_bundle(%s): required_in_id belongs to the docs() that " +
+             "mounts the bundle and cannot be set on the bundle") % name,
+        )
+    if "root_docs" in kwargs:
+        fail(
+            ("docs_bundle(%s): root_docs does not exist anymore; remove it. The project that " +
+             "mounts the bundle now provides its published Needs as //:needs/<mount_at>.") % name,
         )
 
     # Keep directory-discovered sources separate from explicit Bazel targets so
@@ -408,10 +409,20 @@ def _declare_docs_bundle(
         code_targets = code_targets,
         code_files = code_files,
         primary_need_id = primary_need_id,
-        root_docs_config = root_docs_config,
-        is_root_bundle = is_root_bundle,
         visibility = visibility,
         **kwargs
+    )
+
+    # The external Needs that the pages of this bundle link to, for the project
+    # that mounts the bundle (see _declare_mount_needs). They are a target of
+    # their own and not a part of the bundle. Why: to mount the bundle,
+    # nobody needs them. They can come from a module that is only a
+    # dev_dependency, which another module can not load.
+    native.filegroup(
+        name = _bundle_internal_target(name, "external_needs"),
+        srcs = external_needs_labels,
+        visibility = visibility,
+        tags = ["manual"],
     )
 
     # What another target gets with ``external_needs = [<this bundle>]``: the
@@ -449,10 +460,9 @@ def _declare_docs_bundle(
     source_bundle_name = _bundle_internal_target(name, "source_bundle")
     source_bundle = create_bundle(
         name = source_bundle_name,
-        # Sphinx writes the project name into needs.json, so keep that public
-        # metadata tied to the owning docs_bundle target rather than exposing
-        # the internal name.
-        project_name = name,
+        # Pages and assets carry the label of the public bundle, not the
+        # internal name of this view.
+        public_name = name,
         # ``bundles`` holds child bundles and file targets (assets). Pass all
         # of them: the own-only view drops the child bundles itself and keeps
         # the assets, because the pages of this bundle can use them.
@@ -467,8 +477,6 @@ def _declare_docs_bundle(
         data = bundle_data,
         code_targets = code_targets,
         code_files = code_files,
-        root_docs_config = root_docs_config,
-        is_root_bundle = is_root_bundle,
         visibility = visibility,
         tags = ["manual"],
     )
@@ -499,7 +507,6 @@ def _declare_bundle_local_needs(
         source_bundle,
         source_dir_globbed,
         srcs,
-        entry_doc,
         sourcelinks_json,
         mounts_manifest,
         data = [],
@@ -531,9 +538,11 @@ def _declare_bundle_local_needs(
         name = needs_local_builder,
         bundle = source_bundle,
         config = None,
+        # No project_url: the bundle does not know where it is published.
+        config_options = sphinx_config_options(project = name),
+        score_metamodel_yaml = _DEFAULT_METAMODEL,
         sphinx_build_deps = sphinx_build_deps,
         sphinx_build_data = data,
-        master_doc = entry_doc,
         external_needs = resolved_external_needs_labels,
         score_bundle_needs_export = "1",
         score_sourcelinks_json = sourcelinks_json,
@@ -545,19 +554,145 @@ def _declare_bundle_local_needs(
         visibility = ["//visibility:private"],
     )
 
-    # A Bazel directory artifact cannot also expose one of its children as a
-    # separate output of the same action. Keep Sphinx's directory output as an
-    # intermediate and publish just needs.json through the stable
-    # needs_local target. External-Needs loading then depends on a file artifact
-    # instead of reconstructing Sphinx's private output layout.
-    native.genrule(
+    _declare_needs_json_file(
         name = needs_local,
-        srcs = [":" + needs_local_builder],
-        outs = [needs_local + "/needs.json"],
-        cmd = "cp $(execpath :" + needs_local_builder + ")/needs.json $@",
+        builder = needs_local_builder,
+        visibility = visibility,
+    )
+
+def _declare_needs_json_file(name, builder, visibility):
+    """Give the ``needs.json`` of a Sphinx Needs build as a file target.
+
+    A Bazel directory artifact cannot also expose one of its children as a
+    separate output of the same action. So Sphinx's output directory stays an
+    internal target, and this target copies ``needs.json`` out of it. Targets
+    that load the Needs then depend on a file and do not have to know the
+    layout of the directory.
+    """
+    native.genrule(
+        name = name,
+        srcs = [":" + builder],
+        outs = [name + "/needs.json"],
+        cmd = "cp $(execpath :" + builder + ")/needs.json $@",
         visibility = visibility,
         tags = ["manual"],
     )
+
+def _is_usable_in_target_name(mount_at):
+    """Tell whether a mount path can be a part of a Bazel target name.
+
+    A mount path can have characters that Bazel does not allow in a target
+    name, such as ":". One such target name stops Bazel from loading the whole
+    BUILD file. The other excluded characters, such as a space, are special
+    characters in the shell command that copies the needs.json file.
+    """
+    return all([char.isalnum() or char in "-_./+=,@~#%" for char in mount_at.elems()])
+
+def _declare_mount_needs(bundles, project, project_url, required_in_id, metamodel, known_good, deps):
+    """Declare ``needs/<mount_at>`` for each bundle that a project mounts.
+
+    The target gives the Needs of one mounted bundle, including the bundles
+    mounted below it, as this project publishes them. Another project can
+    import them with ``external_needs = ["@this_project//:needs/<mount_at>"]``.
+    Its links then go to the pages of this project. Sphinx builds only the
+    pages of the bundle for this, not the whole project.
+
+    The project declares these targets, not the bundle. Why: only the project
+    knows its URL, its metamodel and where it mounts the bundle, and another
+    project can mount the same bundle at a different place.
+
+    The bundle itself does not depend on these targets. So a project can also
+    mount a page that is generated from them.
+    """
+    declarations = [parse_bundle_declaration(bundle) for bundle in bundles]
+    mount_ats = [join_path(declaration.mount_at, "") for declaration in declarations]
+
+    # The folders below ``needs`` that have a BUILD file of their own.
+    needs_folder = _MOUNT_NEEDS_PREFIX.removesuffix("/")
+    subpackages = native.subpackages(
+        include = [needs_folder, _MOUNT_NEEDS_PREFIX + "**"],
+        allow_empty = True,
+    )
+    for declaration, mount_at in zip(declarations, mount_ats):
+        # No target for:
+        # - an invalid mount_at. The bundle rule reports it with a good error.
+        # - a bundle at the root of the project: it has no path for the name.
+        # - a path that can not be a part of a target name.
+        # - a path in a folder with a BUILD file of its own. Bazel does not
+        #   allow a target name that goes into such a folder, and does not
+        #   load the BUILD file of the project then.
+        # - a path with more than one entry, for example a bundle and its
+        #   pictures. A macro can not see which of them is the bundle.
+        # An entry can also be a file target. It gets a target here as well,
+        # for the same reason. Building this target fails, but only then.
+        if mount_at_problem(declaration.mount_at) or mount_at in ("", "."):
+            continue
+        if not _is_usable_in_target_name(mount_at):
+            continue
+        if any([(_MOUNT_NEEDS_PREFIX + mount_at + "/").startswith(folder + "/") for folder in subpackages]):
+            continue
+        if len([other for other in mount_ats if other == mount_at]) > 1:
+            continue
+
+        name = _MOUNT_NEEDS_PREFIX + mount_at
+        original_bundle = native.package_relative_label(declaration.bundle)
+        bundle = ":" + _bundle_internal_target(name, "bundle")
+        published_bundle(
+            name = _bundle_internal_target(name, "bundle"),
+            bundle = original_bundle,
+            published_name = name,
+            tags = ["manual"],
+        )
+        builder = _bundle_internal_target(name, "builder")
+        sourcelinks = _bundle_internal_target(name, "sourcelinks_json")
+        merge_bundle_sourcelinks(
+            name = sourcelinks,
+            bundle = bundle,
+            known_good = known_good,
+            tags = ["manual"],
+        )
+        _needs_sphinx_docs(
+            name = builder,
+            bundle = bundle,
+            config = None,
+            config_options = sphinx_config_options(
+                project = project,
+                project_url = project_url,
+                required_in_id = required_in_id,
+                published_mount = mount_at,
+            ),
+            score_metamodel_yaml = metamodel,
+            sphinx_build_deps = deps,
+            # The bundle's default output is all files below it: the pages of
+            # nested bundles, data and assets.
+            sphinx_build_data = [bundle],
+            external_needs = [original_bundle.same_package_label(_bundle_internal_target(original_bundle.name, "external_needs"))],
+            drop_mounted_external_needs = True,
+            score_bundle_needs_export = "1",
+            score_sourcelinks_json = ":" + sourcelinks,
+            score_source_code_linker_plain_links = "1",
+            mounts_manifest = create_composition_manifest(
+                name = _bundle_internal_target(name, "manifest"),
+                bundle = bundle,
+                tags = ["manual"],
+            ),
+            visibility = ["//visibility:private"],
+        )
+        _declare_needs_json_file(
+            name = name,
+            builder = builder,
+            visibility = ["//visibility:public"],
+        )
+
+        # ``external_needs`` looks up this name for every target. So it does
+        # not have to guess from a name such as ``needs/api`` what the target
+        # is: a docs_bundle can have the same kind of name.
+        native.alias(
+            name = _bundle_internal_target(name, "needs_inventory"),
+            actual = ":" + name,
+            visibility = ["//visibility:public"],
+            tags = ["manual"],
+        )
 
 def docs_bundle(
         name,
@@ -568,7 +703,6 @@ def docs_bundle(
         bundles = [],
         code_targets = [],
         primary_need_id = None,
-        root_docs = None,
         visibility = None,
         external_needs = [],
         **kwargs):
@@ -577,16 +711,16 @@ def docs_bundle(
     The declaration itself is delegated to the shared helper. Keeping this
     public entry point separate gives bundle-specific consumer targets a
     distinct home while allowing ``docs()`` to use the shared declaration for
-    the project root. ``root_docs`` associates the bundle with the root
-    documentation project's structured configuration, including
-    ``required_in_id``, without making it depend on the root bundle's composed
-    documentation sources.
+    the project root. The bundle does not name the project that mounts it, so
+    several projects can mount it at different places.
 
     ``external_needs`` takes the same values as in ``docs()``: the pages of
-    this bundle can link to these Needs. Only the bundle's own Needs export
-    loads them; they are not part of that export, and the bundle does not
-    mount their pages.
+    this bundle can link to these Needs. The bundle's own Needs export loads
+    them, and so does ``needs/<mount_at>`` of a project that mounts the bundle.
+    They are not part of these exports, and the bundle does not mount their
+    pages.
     """
+    external_needs_labels = _resolve_external_needs_labels(external_needs)
     bundle = _declare_docs_bundle(
         name = name,
         source_dir = source_dir,
@@ -596,7 +730,7 @@ def docs_bundle(
         bundles = bundles,
         code_targets = code_targets,
         primary_need_id = primary_need_id,
-        root_docs_config = _root_docs_config_label(root_docs) if root_docs != None else None,
+        external_needs_labels = external_needs_labels,
         visibility = visibility,
         **kwargs
     )
@@ -608,12 +742,11 @@ def docs_bundle(
         source_bundle = bundle.source_bundle,
         source_dir_globbed = bundle.source_dir_globbed,
         srcs = srcs,
-        entry_doc = entry_doc,
         sourcelinks_json = bundle.sourcelinks_json,
         mounts_manifest = bundle.local_manifest,
         data = data,
         visibility = visibility,
-        resolved_external_needs_labels = _resolve_external_needs_labels(external_needs),
+        resolved_external_needs_labels = external_needs_labels,
     )
 
 def _missing_requirements(deps):
@@ -704,8 +837,8 @@ def docs(
                 configuration override.
       project_url: Optional project URL. Required with ``project`` when no
                    root ``conf.py`` exists; passed to Sphinx as a structured
-                   configuration override. The calling Bazel package path is
-                   appended relative to the workspace.
+                   configuration override. Also required for the
+                   ``needs/<mount_at>`` targets.
       data: Additional files owned by this project's root ``:docs_bundle``.
         This is shorthand for declaring supporting/runtime files in that root
         bundle; mounted child content belongs in the child
@@ -791,25 +924,10 @@ def docs(
             required_in_id = module_name_without_prefix,
         )
 
-    # Publish the root project's structured configuration independently from
-    # the root bundle. Keeping the scalar configuration separate from the
-    # composed bundle leaves the bundle graph free of configuration cycles.
-    bundle_config_metamodel = metamodel or Label(
-        "@score_docs_as_code//src/extensions/score_metamodel:metamodel_yaml",
-    )
-    config_visibility = _bundle_internal_target("docs", "config_visibility")
-    native.package_group(
-        name = config_visibility,
-        packages = ["//..."],
-    )
-    root_docs_config = declare_docs_config_target(
-        name = _bundle_internal_target("docs", "config"),
-        project = project or module_name_without_prefix,
-        project_url = project_url or "",
-        required_in_id = module_name_without_prefix,
-        metamodel = bundle_config_metamodel,
-        visibility = [":" + config_visibility],
-    )
+    # A build without a conf.py needs a metamodel. A conf.py names its own one.
+    needs_metamodel = metamodel
+    if config_is_missing:
+        needs_metamodel = metamodel or _DEFAULT_METAMODEL
 
     # Convention in this macro: an optional Bazel label is named ``*_label``
     # but represented as a 0/1 list. This lets it be appended directly to
@@ -830,8 +948,8 @@ def docs(
         bundles = bundles,
         code_targets = code_targets,
         primary_need_id = primary_need_id,
-        root_docs_config = root_docs_config,
         is_root_bundle = True,
+        external_needs_labels = external_needs_labels,
         visibility = ["//visibility:public"],
         tags = ["manual"],
     )
@@ -974,16 +1092,30 @@ def docs(
         name = "needs_json",
         bundle = ":docs_bundle",
         config = sphinx_config,
+        config_options = interactive_config_options,
         sphinx_build_deps = deps,
         sphinx_build_data = data + metamodel_label + [":docs_bundle"],
         external_needs = external_needs_labels,
         score_sourcelinks_json = ":sourcelinks_json",
         score_source_code_linker_plain_links = "1",
         mounts_manifest = mounts_manifest,
-        score_metamodel_yaml = metamodel,
+        score_metamodel_yaml = needs_metamodel,
         tools = [":docs_bundle"],
         visibility = ["//visibility:public"],
     )
+
+    # Links to the published pages need the URL of the project. A conf.py can
+    # set it too, but Bazel can not read it from there.
+    if project_url:
+        _declare_mount_needs(
+            bundles = bundles,
+            project = project or module_name_without_prefix,
+            project_url = project_url,
+            required_in_id = module_name_without_prefix,
+            metamodel = metamodel or _DEFAULT_METAMODEL,
+            known_good = known_good,
+            deps = deps,
+        )
 
     native.genrule(
         name = "metrics_json",

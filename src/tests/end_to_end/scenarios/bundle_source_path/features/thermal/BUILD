@@ -15,7 +15,6 @@ load("@score_docs_as_code//:docs.bzl", "docs_bundle")
 
 docs_bundle(
     name = "docs",
-    root_docs = "//bundle_source_path:docs",
     source_dir = ".",
     visibility = ["//visibility:public"],
 )
