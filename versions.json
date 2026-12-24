@@ -226,5 +226,9 @@
   {
     "version": "pr-1221",
     "url": "https://eclipse-score.github.io/docs-as-code/pr-1221/"
+  },
+  {
+    "version": "pr-1222",
+    "url": "https://eclipse-score.github.io/docs-as-code/pr-1222/"
   }
 ]
