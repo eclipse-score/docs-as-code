@@ -588,7 +588,63 @@ def _is_usable_in_target_name(mount_at):
     """
     return all([char.isalnum() or char in "-_./+=,@~#%" for char in mount_at.elems()])
 
-def _declare_mount_needs(bundles, project, project_url, required_in_id, metamodel, known_good, deps):
+def _mount_needs_problem(mount_at, subpackages):
+    """Tell why a mount path can not have a ``needs/<mount_at>`` target.
+
+    Returns None when it can have one. ``subpackages`` are the folders below
+    ``needs`` that have a BUILD file of their own.
+    """
+    problem = mount_at_problem(mount_at)
+    if problem:
+        return problem
+    path = join_path(mount_at, "")
+    if path in ("", "."):
+        return "is the root of the project, so there is no path for the target name"
+    if not _is_usable_in_target_name(path):
+        return "has characters that can not be a part of the target name"
+
+    # Bazel does not allow a target name that goes into a folder with a BUILD
+    # file of its own, and does not load the BUILD file of the project then.
+    for folder in subpackages:
+        if (_MOUNT_NEEDS_PREFIX + path + "/").startswith(folder + "/"):
+            return "needs a target in the folder %r, which is a Bazel package of its own" % folder
+    return None
+
+def _parse_published_needs(published_needs, direct_mounts, used_paths, subpackages):
+    """Read the entries of ``published_needs`` and find the mounts around each.
+
+    ``direct_mounts`` are all entries in ``bundles`` of the project. Each entry
+    of ``published_needs`` must be below one of them. Whether the bundle really
+    is at the given path is checked later in the published_bundle rule: a macro
+    can not see what another bundle mounts. ``used_paths`` are the mount paths
+    that already have a target.
+    """
+    result = []
+    paths = {path: True for path in used_paths}
+    for entry in published_needs:
+        if type(entry) != "dict" or sorted(entry.keys()) != ["bundle", "mount_at"]:
+            fail("docs(): each entry of published_needs must be a dict with 'bundle' and 'mount_at'; got %r" % entry)
+        problem = _mount_needs_problem(entry["mount_at"], subpackages)
+        if problem:
+            fail("docs(): published_needs: mount_at %r %s" % (entry["mount_at"], problem))
+        mount_at = join_path(entry["mount_at"], "")
+        if mount_at in paths:
+            fail("docs(): published_needs: %r already has the target %r; remove the entry" % (mount_at, _MOUNT_NEEDS_PREFIX + mount_at))
+        paths[mount_at] = True
+
+        # More than one direct mount can contain the path, for example ``api``
+        # and ``api/v1``, and some can be plain files.
+        parents = {
+            native.package_relative_label(mount.bundle): mount.mount_at
+            for mount in direct_mounts
+            if mount_at.startswith(mount.mount_at + "/")
+        }
+        if not parents:
+            fail("docs(): published_needs: %r is not below a bundle in bundles" % mount_at)
+        result.append(struct(bundle = entry["bundle"], mount_at = mount_at, possible_parents = parents))
+    return result
+
+def _declare_mount_needs(bundles, published_needs, project, project_url, required_in_id, metamodel, known_good, deps):
     """Declare ``needs/<mount_at>`` for each bundle that a project mounts.
 
     The target gives the Needs of one mounted bundle, including the bundles
@@ -596,6 +652,10 @@ def _declare_mount_needs(bundles, project, project_url, required_in_id, metamode
     import them with ``external_needs = ["@this_project//:needs/<mount_at>"]``.
     Its links then go to the pages of this project. Sphinx builds only the
     pages of the bundle for this, not the whole project.
+
+    ``bundles`` has only the bundles that the project mounts itself. A macro
+    can not see which bundles these mount in turn, so the project lists those
+    that need a target of their own in ``published_needs``.
 
     The project declares these targets, not the bundle. Why: only the project
     knows its URL, its metamodel and where it mounts the bundle, and another
@@ -605,7 +665,13 @@ def _declare_mount_needs(bundles, project, project_url, required_in_id, metamode
     mount a page that is generated from them.
     """
     declarations = [parse_bundle_declaration(bundle) for bundle in bundles]
-    mount_ats = [join_path(declaration.mount_at, "") for declaration in declarations]
+    direct_mounts = [
+        struct(bundle = declaration.bundle, mount_at = join_path(declaration.mount_at, ""), possible_parents = {})
+        for declaration in declarations
+        # The bundle rule reports an invalid mount_at.
+        if not mount_at_problem(declaration.mount_at)
+    ]
+    mount_ats = [mount.mount_at for mount in direct_mounts]
 
     # The folders below ``needs`` that have a BUILD file of their own.
     needs_folder = _MOUNT_NEEDS_PREFIX.removesuffix("/")
@@ -613,34 +679,36 @@ def _declare_mount_needs(bundles, project, project_url, required_in_id, metamode
         include = [needs_folder, _MOUNT_NEEDS_PREFIX + "**"],
         allow_empty = True,
     )
-    for declaration, mount_at in zip(declarations, mount_ats):
-        # No target for:
-        # - an invalid mount_at. The bundle rule reports it with a good error.
-        # - a bundle at the root of the project: it has no path for the name.
-        # - a path that can not be a part of a target name.
-        # - a path in a folder with a BUILD file of its own. Bazel does not
-        #   allow a target name that goes into such a folder, and does not
-        #   load the BUILD file of the project then.
-        # - a path with more than one entry, for example a bundle and its
-        #   pictures. A macro can not see which of them is the bundle.
-        # An entry can also be a file target. It gets a target here as well,
-        # for the same reason. Building this target fails, but only then.
-        if mount_at_problem(declaration.mount_at) or mount_at in ("", "."):
-            continue
-        if not _is_usable_in_target_name(mount_at):
-            continue
-        if any([(_MOUNT_NEEDS_PREFIX + mount_at + "/").startswith(folder + "/") for folder in subpackages]):
-            continue
-        if len([other for other in mount_ats if other == mount_at]) > 1:
-            continue
 
+    # No target for a path that can not have one. The project did not ask for
+    # the target, so that is no error.
+    # Also none for a path with more than one entry, for example a bundle and
+    # its pictures. A macro can not see which of them is the bundle.
+    # An entry can also be a file target. It gets a target here as well, for
+    # the same reason. Building this target fails, but only then.
+    mounts = [
+        mount
+        for mount in direct_mounts
+        if not _mount_needs_problem(mount.mount_at, subpackages) and
+           len([other for other in mount_ats if other == mount.mount_at]) == 1
+    ]
+    mounts += _parse_published_needs(
+        published_needs,
+        direct_mounts = direct_mounts,
+        used_paths = [mount.mount_at for mount in mounts],
+        subpackages = subpackages,
+    )
+    for mount in mounts:
+        mount_at = mount.mount_at
         name = _MOUNT_NEEDS_PREFIX + mount_at
-        original_bundle = native.package_relative_label(declaration.bundle)
+        original_bundle = native.package_relative_label(mount.bundle)
         bundle = ":" + _bundle_internal_target(name, "bundle")
         published_bundle(
             name = _bundle_internal_target(name, "bundle"),
             bundle = original_bundle,
             published_name = name,
+            mount_at = mount_at,
+            possible_parents = mount.possible_parents,
             tags = ["manual"],
         )
         builder = _bundle_internal_target(name, "builder")
@@ -825,7 +893,8 @@ def docs(
         test_sources = [],
         known_good = None,
         metamodel = None,
-        bundles = []):
+        bundles = [],
+        published_needs = []):
     """Creates all targets related to documentation.
 
     By using this function, you'll get any and all updates for documentation targets in one place.
@@ -880,6 +949,14 @@ def docs(
                 }.
               Note: a bundle label may also point at another module's auto-exposed
               bundle, e.g. "@score_process_description//:docs_bundle".
+      published_needs: Bundles that another bundle in ``bundles`` mounts, and that
+              other projects can import on their own as ``needs/<mount_at>``.
+              Each entry is a dict
+                {
+                    "bundle": <docs_bundle label>,
+                    "mount_at": <full path of the bundle in this project>,
+                }.
+              The bundles in ``bundles`` have such a target without an entry.
 
     ``docs(data = [...])`` owns files in the root ``:docs_bundle``. A child
     bundle uses the same ``data`` attribute and may omit ``source_dir`` when it
@@ -1106,9 +1183,12 @@ def docs(
 
     # Links to the published pages need the URL of the project. A conf.py can
     # set it too, but Bazel can not read it from there.
+    if published_needs and not project_url:
+        fail("docs(): published_needs needs a project_url, because links to these Needs go to the pages of the project.")
     if project_url:
         _declare_mount_needs(
             bundles = bundles,
+            published_needs = published_needs,
             project = project or module_name_without_prefix,
             project_url = project_url,
             required_in_id = module_name_without_prefix,

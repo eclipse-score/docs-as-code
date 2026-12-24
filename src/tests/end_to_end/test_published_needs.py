@@ -75,6 +75,45 @@ def test_links_go_to_the_pages_of_the_publishing_project():
     assert f"{component}/nested/index.html#test_req__scenarios__nested" in html
 
 
+@pytest.mark.bazel_slow
+def test_nested_bundle_can_be_imported_without_the_bundle_around_it():
+    """The project lists the nested bundle in published_needs."""
+    result = run_scenario("run", f"{SCENARIO}/nested_consumer", ":docs")
+    html = (result.build_dir / "index.html").read_text(encoding="utf-8")
+
+    nested = "https://example.invalid/publisher/main/features/component/nested"
+    assert f"{nested}/index.html#test_req__scenarios__nested" in html
+    needs = load_needs(
+        built_output(
+            f"scenarios/{SCENARIO}", "needs/features/component/nested/needs.json"
+        )
+    )
+    assert sorted(needs) == ["test_req__scenarios__nested"]
+
+
+@pytest.mark.bazel_cached
+def test_nested_bundle_is_found_when_files_are_mounted_at_the_same_path():
+    """A project can mount a bundle and, for example, its pictures together."""
+    package = f"{SCENARIO}/files_next_to_bundle"
+    run_scenario("build", package, ":needs/api/nested")
+
+    metadata = load_needs_json(
+        built_output(f"scenarios/{package}", "needs/api/nested/needs.json")
+    )
+    assert metadata["published_mount"] == "api/nested"
+
+
+@pytest.mark.bazel_slow
+def test_wrong_path_in_published_needs_is_reported():
+    """The path is written in two places, so the build compares them."""
+    result = run_scenario(
+        "build", SCENARIO, ":needs/features/component/moved", expect_error=True
+    )
+
+    assert 'is not mounted at "features/component/moved"' in result.stderr
+    assert 'mount it at: "features/component/nested"' in result.stderr
+
+
 @pytest.mark.bazel_cached
 def test_project_can_mount_a_page_generated_from_published_needs():
     """The page and the Needs it is made from are in the same project.

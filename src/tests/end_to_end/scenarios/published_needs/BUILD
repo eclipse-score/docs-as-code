@@ -36,6 +36,18 @@ docs(
     metamodel = ":metamodel.yaml",
     project = "Publishing project",
     project_url = "https://example.invalid/publisher",
+    published_needs = [
+        {
+            "bundle": ":nested_component",
+            "mount_at": "features/component/nested",
+        },
+        {
+            # ``component`` mounts nothing at this path. Only the build of
+            # this one target fails.
+            "bundle": ":nested_component",
+            "mount_at": "features/component/moved",
+        },
+    ],
     source_dir = "platform",
 )
 
@@ -52,6 +64,7 @@ docs_bundle(
 docs_bundle(
     name = "nested_component",
     source_dir = "nested_component",
+    visibility = ["//visibility:public"],
 )
 
 # A page generated from the published Needs of ``component``. The project that

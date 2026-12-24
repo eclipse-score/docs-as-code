@@ -123,6 +123,10 @@ Minimal example (root ``BUILD``)
   An entry can also name a plain file target. Its files then become assets;
   see :ref:`bundle_asset_entries`.
 
+- ``published_needs`` (list of dicts, optional)
+  Bundles below a mounted bundle that other projects can import on their own.
+  See :ref:`published_nested_bundle_needs`.
+
 - ``deps`` (list of bazel labels)
   Additional Bazel dependencies to add to the Python binaries and the virtual environment
   target. Use this to add project-specific Python modules.
@@ -390,6 +394,35 @@ the project:
   other bundles does not build.
 - As in the full build, bundles that another module mounts from a third module
   are not included.
+
+.. _published_nested_bundle_needs:
+
+Nested bundles
+~~~~~~~~~~~~~~
+
+The Needs of a nested bundle are part of the target of the bundle that mounts
+it. To let other projects import the nested bundle on its own, list it in
+``published_needs`` with its full path in the project:
+
+.. code-block:: starlark
+
+   # "//thermal:docs" mounts "//thermal/sensors:docs" at "sensors".
+   docs(
+       bundles = [{"bundle": "//thermal:docs", "mount_at": "features/thermal"}],
+       published_needs = [{
+           "bundle": "//thermal/sensors:docs",
+           "mount_at": "features/thermal/sensors",
+       }],
+       # ...
+   )
+
+This creates ``:needs/features/thermal/sensors``. ``docs()`` can not do this
+without the entry, because Bazel does not show it what another bundle mounts.
+The build of the target fails when the bundle is not at this path.
+
+The project must be able to see the nested bundle (``visibility``). Import
+either the nested bundle or the bundle around it, not both: they contain the
+same Need IDs.
 
 .. _bundle_asset_entries:
 

@@ -407,6 +407,26 @@ def _published_bundle_impl(ctx):
             ctx.attr.published_name,
         ))
 
+    if ctx.attr.possible_parents:
+        # The project does not mount this bundle itself. It names the path of
+        # the bundle in ``published_needs``, and another bundle mounts it.
+        # Compare both, because links to a wrong path go nowhere.
+        own_label = [entry.bundle_label for entry in bundle.entries if entry.root_bundle][0]
+        mount_ats = [
+            join_path(parent_mount_at, entry.mount_at)
+            for parent, parent_mount_at in ctx.attr.possible_parents.items()
+            # An entry in ``bundles`` can also be a file target.
+            if DocsBundleInfo in parent
+            for entry in _entries_visible_through(ctx, parent)
+            if entry.bundle_label == own_label
+        ]
+        if ctx.attr.mount_at not in mount_ats:
+            fail("published_needs: %s is not mounted at %r; the bundles around this path mount it at: %s" % (
+                ctx.attr.bundle.label,
+                ctx.attr.mount_at,
+                ", ".join([repr(mount_at) for mount_at in mount_ats]) or "no path",
+            ))
+
     return [
         ctx.attr.bundle[DefaultInfo],
         DocsBundleInfo(
@@ -427,6 +447,11 @@ published_bundle = rule(
         "bundle": attr.label(providers = [DocsBundleInfo], mandatory = True),
         # The public target that needs this view, for the error message.
         "published_name": attr.string(mandatory = True),
+        # Only for an entry of ``published_needs``: the path of the bundle in
+        # the project, and the direct mounts of the project that can contain
+        # this path, with the path of each.
+        "mount_at": attr.string(),
+        "possible_parents": attr.label_keyed_string_dict(allow_files = True),
     },
     doc = """Internal view of one mounted bundle, with only the pages that the project publishes.
 
