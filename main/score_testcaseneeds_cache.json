@@ -982,7 +982,7 @@
   {
     "name": "test_compatibility__test_reporter_records_external_owner_and_writes_report",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "61",
+    "line": "62",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -996,7 +996,7 @@
   {
     "name": "test_compatibility__test_setup_skips_version_precheck_when_version_compatibility_is_disabled",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "94",
+    "line": "95",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -1010,7 +1010,7 @@
   {
     "name": "test_compatibility__test_setup_registers_version_precheck_when_version_compatibility_is_enabled",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "108",
+    "line": "109",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -1024,7 +1024,7 @@
   {
     "name": "test_compatibility__test_setup_registers_reporting_hooks_for_non_version_compatibility",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "132",
+    "line": "133",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -1038,7 +1038,7 @@
   {
     "name": "test_compatibility__test_reporter_requires_each_category_to_be_enabled",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "156",
+    "line": "157",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -1052,7 +1052,7 @@
   {
     "name": "test_compatibility__test_reporter_recognizes_an_external_bundle_mounted_at_the_root",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "189",
+    "line": "190",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -1066,7 +1066,7 @@
   {
     "name": "test_compatibility__test_cross_module_version_condition_is_reported_and_neutralized",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "222",
+    "line": "223",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -1080,7 +1080,7 @@
   {
     "name": "test_compatibility__test_local_version_condition_remains_strict",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "264",
+    "line": "265",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -1094,7 +1094,7 @@
   {
     "name": "test_compatibility__test_external_version_condition_remains_strict_by_default",
     "file": "src/extensions/score_cross_module_compatibility/tests/test_compatibility.py",
-    "line": "284",
+    "line": "285",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3894,7 +3894,7 @@
   {
     "name": "test_module_report__test_module_report_without_version_lists_every_component_once",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_module_report.py",
-    "line": "100",
+    "line": "101",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3908,7 +3908,7 @@
   {
     "name": "test_module_report__test_module_report_with_version_lists_only_requirements_in_scope",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_module_report.py",
-    "line": "120",
+    "line": "121",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3922,7 +3922,7 @@
   {
     "name": "test_module_report__test_module_report_takes_the_version_only_from_the_report_need",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_module_report.py",
-    "line": "140",
+    "line": "141",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3936,7 +3936,7 @@
   {
     "name": "test_module_report__test_module_report_without_link_derives_the_module_from_its_id",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_module_report.py",
-    "line": "172",
+    "line": "173",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3950,7 +3950,7 @@
   {
     "name": "test_needs_templates__test_backlinks_merge_indexed_and_new_outgoing_links",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "76",
+    "line": "77",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3964,7 +3964,7 @@
   {
     "name": "test_needs_templates__test_get_available_needs_works_before_and_after_freeze[False]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "116",
+    "line": "117",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3978,7 +3978,7 @@
   {
     "name": "test_needs_templates__test_get_available_needs_works_before_and_after_freeze[True]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "116",
+    "line": "117",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -3992,7 +3992,7 @@
   {
     "name": "test_needs_templates__test_parse_version_pads_missing_patch",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "137",
+    "line": "138",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4006,7 +4006,7 @@
   {
     "name": "test_needs_templates__test_req_in_report_version_unscoped_report_version_always_true",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "149",
+    "line": "150",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4020,7 +4020,7 @@
   {
     "name": "test_needs_templates__test_req_in_report_version_direct_valid_from_boundary",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "162",
+    "line": "163",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4034,7 +4034,7 @@
   {
     "name": "test_needs_templates__test_req_in_report_version_malformed_valid_from_is_excluded",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "177",
+    "line": "178",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4048,7 +4048,7 @@
   {
     "name": "test_needs_templates__test_req_in_report_version_missing_valid_from_without_derived_from_is_excluded",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "190",
+    "line": "191",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4062,7 +4062,7 @@
   {
     "name": "test_needs_templates__test_req_in_report_version_comp_req_inherits_via_derived_from",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "207",
+    "line": "208",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4076,7 +4076,7 @@
   {
     "name": "test_needs_templates__test_any_req_in_report_version_unscoped_true_even_for_empty_list",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "227",
+    "line": "228",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4090,7 +4090,7 @@
   {
     "name": "test_needs_templates__test_any_req_in_report_version_scoped_empty_list_is_excluded",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "237",
+    "line": "238",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4104,7 +4104,7 @@
   {
     "name": "test_needs_templates__test_any_req_in_report_version_true_if_at_least_one_requirement_matches",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "247",
+    "line": "248",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4118,7 +4118,7 @@
   {
     "name": "test_needs_templates__test_any_req_in_report_version_false_if_no_requirement_matches",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "262",
+    "line": "263",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4132,7 +4132,7 @@
   {
     "name": "test_needs_templates__test_safety_chart_row_qm_counts_inspected_as_valid",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "277",
+    "line": "278",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4146,7 +4146,7 @@
   {
     "name": "test_needs_templates__test_safety_chart_row_empty_class_renders_one_slim_placeholder",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "300",
+    "line": "301",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4160,7 +4160,7 @@
   {
     "name": "test_needs_templates__test_safety_chart_row_reference_bar_only_on_request",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "315",
+    "line": "316",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4174,7 +4174,7 @@
   {
     "name": "test_needs_templates__test_chart_legend_is_one_raw_line_with_reference_on_request",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "340",
+    "line": "341",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4188,7 +4188,7 @@
   {
     "name": "test_needs_templates__test_chart_legend_explains_every_colour_without_a_tooltip",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "360",
+    "line": "361",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4202,7 +4202,7 @@
   {
     "name": "test_needs_templates__test_safety_chart_row_indent_nests_every_line",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "380",
+    "line": "381",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4216,7 +4216,7 @@
   {
     "name": "test_needs_templates__test_render_context_helpers_hash_the_same_in_every_build",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "397",
+    "line": "398",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4230,7 +4230,7 @@
   {
     "name": "test_needs_templates__test_id_filter_list_renders_quoted_literal",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "427",
+    "line": "428",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4244,7 +4244,7 @@
   {
     "name": "test_needs_templates__test_workproduct_rows_filter_by_owner_then_slug",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "440",
+    "line": "441",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4258,7 +4258,7 @@
   {
     "name": "test_needs_templates__test_workproduct_rows_filter_prefers_belongs_to_over_id",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "465",
+    "line": "466",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4272,7 +4272,7 @@
   {
     "name": "test_needs_templates__test_tool_qualification_matrix_groups_shared_requirements",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "496",
+    "line": "497",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4286,7 +4286,7 @@
   {
     "name": "test_needs_templates__test_platform_report_gap_table_is_report_version_scoped",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "667",
+    "line": "668",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4300,7 +4300,7 @@
   {
     "name": "test_needs_templates__test_tool_qualification_report_without_detection_assessment_is_open",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "844",
+    "line": "845",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4314,7 +4314,7 @@
   {
     "name": "test_needs_templates__test_tool_qualification_report_keeps_unassessed_requirements_open",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_needs_templates.py",
-    "line": "882",
+    "line": "883",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4328,7 +4328,7 @@
   {
     "name": "test_report_charts__test_draw_report_bars_sizes_segment_numbers_by_width[sizes0-expected0]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "38",
+    "line": "39",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4342,7 +4342,7 @@
   {
     "name": "test_report_charts__test_draw_report_bars_sizes_segment_numbers_by_width[sizes1-expected1]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "38",
+    "line": "39",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4356,7 +4356,7 @@
   {
     "name": "test_report_charts__test_draw_report_bars_sizes_segment_numbers_by_width[sizes2-expected2]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "38",
+    "line": "39",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4370,7 +4370,7 @@
   {
     "name": "test_report_charts__test_segment_text_meets_wcag_contrast_on_every_report_colour[#37a12d]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "68",
+    "line": "69",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4384,7 +4384,7 @@
   {
     "name": "test_report_charts__test_segment_text_meets_wcag_contrast_on_every_report_colour[#f5c518]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "68",
+    "line": "69",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4398,7 +4398,7 @@
   {
     "name": "test_report_charts__test_segment_text_meets_wcag_contrast_on_every_report_colour[#f0a500]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "68",
+    "line": "69",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4412,7 +4412,7 @@
   {
     "name": "test_report_charts__test_segment_text_meets_wcag_contrast_on_every_report_colour[#ca2828]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "68",
+    "line": "69",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4426,7 +4426,7 @@
   {
     "name": "test_report_charts__test_draw_report_bars_puts_all_rows_on_one_shared_axis",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "83",
+    "line": "84",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4440,7 +4440,7 @@
   {
     "name": "test_report_charts__test_report_bars_count_filters_and_leave_needpie_untouched",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "110",
+    "line": "111",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4454,7 +4454,7 @@
   {
     "name": "test_report_charts__test_report_bar_counts_through_filter_func",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "195",
+    "line": "196",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4468,7 +4468,7 @@
   {
     "name": "test_report_charts__test_coverage_bar_labels_never_invent_hit_counts[0]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "259",
+    "line": "260",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4482,7 +4482,7 @@
   {
     "name": "test_report_charts__test_coverage_bar_labels_never_invent_hit_counts[1]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "259",
+    "line": "260",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4496,7 +4496,7 @@
   {
     "name": "test_report_charts__test_coverage_bar_labels_never_invent_hit_counts[67]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "259",
+    "line": "260",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4510,7 +4510,7 @@
   {
     "name": "test_report_charts__test_coverage_bar_labels_never_invent_hit_counts[99]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "259",
+    "line": "260",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4524,7 +4524,7 @@
   {
     "name": "test_report_charts__test_coverage_bar_labels_never_invent_hit_counts[100]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "259",
+    "line": "260",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4538,7 +4538,7 @@
   {
     "name": "test_report_charts__test_coverage_report_preserves_availability_and_independent_dimensions[None-No coverage data available for this component.-None]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "317",
+    "line": "318",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4552,7 +4552,7 @@
   {
     "name": "test_report_charts__test_coverage_report_preserves_availability_and_independent_dimensions[summary1-No source files selected for this component.-None]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "317",
+    "line": "318",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4566,7 +4566,7 @@
   {
     "name": "test_report_charts__test_coverage_report_preserves_availability_and_independent_dimensions[summary2-Line coverage: no data.-None]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "317",
+    "line": "318",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4580,7 +4580,7 @@
   {
     "name": "test_report_charts__test_coverage_report_preserves_availability_and_independent_dimensions[summary3-Line coverage: not instrumented.-Branch Coverage: covered 100%, not covered 0%]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "317",
+    "line": "318",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4594,7 +4594,7 @@
   {
     "name": "test_report_charts__test_coverage_report_preserves_availability_and_independent_dimensions[summary4-Green: covered; red: not covered.-Line Coverage: covered 0%, not covered 100%; Branch Coverage: covered 100%, not covered 0%]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "317",
+    "line": "318",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4608,7 +4608,7 @@
   {
     "name": "test_report_charts__test_coverage_chart_urls_follow_displayed_values",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "364",
+    "line": "365",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4622,7 +4622,7 @@
   {
     "name": "test_report_charts__test_rules_dropdown_without_rules_is_removed[html]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "386",
+    "line": "387",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4636,7 +4636,7 @@
   {
     "name": "test_report_charts__test_rules_dropdown_without_rules_is_removed[text]",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_report_charts.py",
-    "line": "386",
+    "line": "387",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4650,7 +4650,7 @@
   {
     "name": "test_verification_overview__test_feature_row_sums_feature_and_component_figures",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "152",
+    "line": "153",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4664,7 +4664,7 @@
   {
     "name": "test_verification_overview__test_feature_without_requirement_in_scope_is_left_out",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "175",
+    "line": "176",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4678,7 +4678,7 @@
   {
     "name": "test_verification_overview__test_without_report_version_every_requirement_counts",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "190",
+    "line": "191",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4692,7 +4692,7 @@
   {
     "name": "test_verification_overview__test_reports_are_linked_only_for_exactly_one_match",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "205",
+    "line": "206",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4706,7 +4706,7 @@
   {
     "name": "test_verification_overview__test_modules_with_the_same_title_are_both_listed",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "233",
+    "line": "234",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4720,7 +4720,7 @@
   {
     "name": "test_verification_overview__test_coverage_is_weighted_by_size_and_keeps_its_colour_band",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "256",
+    "line": "257",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4734,7 +4734,7 @@
   {
     "name": "test_verification_overview__test_reports_are_linked_by_role_or_external_url",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "271",
+    "line": "272",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4748,7 +4748,7 @@
   {
     "name": "test_verification_overview__test_rendered_table_has_one_cell_per_header",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "291",
+    "line": "292",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4762,7 +4762,7 @@
   {
     "name": "test_verification_overview__test_overview_page_follows_needs_of_other_documents",
     "file": "src/extensions/score_sphinx_needs_templates/tests/test_verification_overview.py",
-    "line": "312",
+    "line": "313",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4776,7 +4776,7 @@
   {
     "name": "test_bundle_lifecycle__test_multiple_bundle_targets_keep_declaration_order_in_json",
     "file": "src/extensions/score_metamodel/tests/test_bundle_lifecycle.py",
-    "line": "83",
+    "line": "82",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4790,7 +4790,7 @@
   {
     "name": "test_bundle_lifecycle__test_explicit_primary_need_is_updated_in_place_and_returns_affected_document",
     "file": "src/extensions/score_metamodel/tests/test_bundle_lifecycle.py",
-    "line": "109",
+    "line": "108",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4804,7 +4804,7 @@
   {
     "name": "test_bundle_lifecycle__test_external_bundle_updates_local_need_like_internal_bundle",
     "file": "src/extensions/score_metamodel/tests/test_bundle_lifecycle.py",
-    "line": "150",
+    "line": "149",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4818,7 +4818,7 @@
   {
     "name": "test_bundle_lifecycle__test_needs_follow_their_document_bundle",
     "file": "src/extensions/score_metamodel/tests/test_bundle_lifecycle.py",
-    "line": "192",
+    "line": "191",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4832,7 +4832,7 @@
   {
     "name": "test_bundle_lifecycle__test_unchanged_bundle_metadata_does_not_rewrite_the_document",
     "file": "src/extensions/score_metamodel/tests/test_bundle_lifecycle.py",
-    "line": "245",
+    "line": "244",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4846,7 +4846,7 @@
   {
     "name": "test_bundle_lifecycle__test_bundle_metadata_is_cleared_when_primary_need_is_missing",
     "file": "src/extensions/score_metamodel/tests/test_bundle_lifecycle.py",
-    "line": "281",
+    "line": "280",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4860,7 +4860,7 @@
   {
     "name": "test_bundle_lifecycle__test_current_bundle_metadata_replaces_old_values",
     "file": "src/extensions/score_metamodel/tests/test_bundle_lifecycle.py",
-    "line": "323",
+    "line": "322",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4874,7 +4874,7 @@
   {
     "name": "test_check_needs_extends__test_id_shorthand_warns_for_a_need_in_another_document",
     "file": "src/extensions/score_metamodel/tests/test_check_needs_extends.py",
-    "line": "55",
+    "line": "56",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4888,7 +4888,7 @@
   {
     "name": "test_check_needs_extends__test_both_passes_use_the_document_index",
     "file": "src/extensions/score_metamodel/tests/test_check_needs_extends.py",
-    "line": "92",
+    "line": "93",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4902,7 +4902,7 @@
   {
     "name": "test_check_needs_extends__test_local_needextend_can_match_fields_set_by_an_earlier_directive",
     "file": "src/extensions/score_metamodel/tests/test_check_needs_extends.py",
-    "line": "134",
+    "line": "135",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4916,7 +4916,7 @@
   {
     "name": "TestCheckOptions__test_unknown_directive",
     "file": "src/extensions/score_metamodel/tests/test_check_options.py",
-    "line": "69",
+    "line": "70",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4930,7 +4930,7 @@
   {
     "name": "TestCheckOptions__test_unknown_option_present_in_neither_req_opt_neither_opt_opt",
     "file": "src/extensions/score_metamodel/tests/test_check_options.py",
-    "line": "93",
+    "line": "94",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4944,7 +4944,7 @@
   {
     "name": "test_check_options__test_milestone_parsing",
     "file": "src/extensions/score_metamodel/tests/test_check_options.py",
-    "line": "127",
+    "line": "128",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4958,7 +4958,7 @@
   {
     "name": "test_external_needs__test_extend_needs_json_exporter_uses_configured_value",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "36",
+    "line": "37",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4972,7 +4972,7 @@
   {
     "name": "test_external_needs__test_extend_needs_json_exporter_can_override_export_metadata",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "59",
+    "line": "60",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -4986,7 +4986,7 @@
   {
     "name": "test_external_needs__test_parse_external_needs_files[-expected0]",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "87",
+    "line": "88",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5000,7 +5000,7 @@
   {
     "name": "test_external_needs__test_parse_external_needs_files[[]-expected1]",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "87",
+    "line": "88",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5014,7 +5014,7 @@
   {
     "name": "test_external_needs__test_parse_external_needs_files[[\"/a/needs.json\", \"/b/needs_json/_build/needs\"]-expected2]",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "87",
+    "line": "88",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5028,7 +5028,7 @@
   {
     "name": "test_external_needs__test_parse_external_needs_files_rejects_other_values[not json]",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "108",
+    "line": "109",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5042,7 +5042,7 @@
   {
     "name": "test_external_needs__test_parse_external_needs_files_rejects_other_values[{\"a\": 1}]",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "108",
+    "line": "109",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5056,7 +5056,7 @@
   {
     "name": "test_external_needs__test_parse_external_needs_files_rejects_other_values[[1]]",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "108",
+    "line": "109",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5070,7 +5070,7 @@
   {
     "name": "test_external_needs__test_inventory_files_and_directories_are_registered",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "151",
+    "line": "152",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5084,7 +5084,7 @@
   {
     "name": "test_external_needs__test_unpublished_bundle_export_gets_the_reserved_host",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "177",
+    "line": "178",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5098,7 +5098,7 @@
   {
     "name": "test_external_needs__test_missing_inventory_is_an_error_and_not_registered",
     "file": "src/extensions/score_metamodel/tests/test_external_needs.py",
-    "line": "197",
+    "line": "198",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5574,7 +5574,7 @@
   {
     "name": "test_metamodel__init____test_returns_empty_list_when_filter_is_empty",
     "file": "src/extensions/score_metamodel/tests/test_metamodel__init__.py",
-    "line": "45",
+    "line": "39",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5588,7 +5588,7 @@
   {
     "name": "test_metamodel__init____test_returns_valid_checks",
     "file": "src/extensions/score_metamodel/tests/test_metamodel__init__.py",
-    "line": "55",
+    "line": "49",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5602,7 +5602,7 @@
   {
     "name": "test_metamodel__init____test_strips_whitespace",
     "file": "src/extensions/score_metamodel/tests/test_metamodel__init__.py",
-    "line": "66",
+    "line": "60",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5616,7 +5616,7 @@
   {
     "name": "test_metamodel__init____test_raises_assertion_for_invalid_check",
     "file": "src/extensions/score_metamodel/tests/test_metamodel__init__.py",
-    "line": "77",
+    "line": "71",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5630,7 +5630,7 @@
   {
     "name": "TestNeedHelper__test_default_values",
     "file": "src/extensions/score_metamodel/tests/test_metamodel__init__.py",
-    "line": "98",
+    "line": "92",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5644,7 +5644,7 @@
   {
     "name": "TestNeedHelper__test_custom_values_override_defaults",
     "file": "src/extensions/score_metamodel/tests/test_metamodel__init__.py",
-    "line": "114",
+    "line": "108",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5658,7 +5658,7 @@
   {
     "name": "TestNeedHelper__test_link_fields_extracted",
     "file": "src/extensions/score_metamodel/tests/test_metamodel__init__.py",
-    "line": "134",
+    "line": "128",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5672,7 +5672,7 @@
   {
     "name": "TestNeedHelper__test_extra_fields_in_extras",
     "file": "src/extensions/score_metamodel/tests/test_metamodel__init__.py",
-    "line": "156",
+    "line": "150",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5686,7 +5686,7 @@
   {
     "name": "TestNeedHelper__test_empty_links_not_in_kwargs",
     "file": "src/extensions/score_metamodel/tests/test_metamodel__init__.py",
-    "line": "173",
+    "line": "167",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5700,7 +5700,7 @@
   {
     "name": "TestNeedHelper__test_combined_core_links_and_extras",
     "file": "src/extensions/score_metamodel/tests/test_metamodel__init__.py",
-    "line": "186",
+    "line": "180",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5714,7 +5714,7 @@
   {
     "name": "test_metamodel_load__test_load_metamodel_data_explicit_path",
     "file": "src/extensions/score_metamodel/tests/test_metamodel_load.py",
-    "line": "30",
+    "line": "31",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5728,7 +5728,7 @@
   {
     "name": "test_metamodel_load__test_load_metamodel_data",
     "file": "src/extensions/score_metamodel/tests/test_metamodel_load.py",
-    "line": "44",
+    "line": "45",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5742,7 +5742,7 @@
   {
     "name": "test_metamodel_load__test_declared_link_is_accepted",
     "file": "src/extensions/score_metamodel/tests/test_metamodel_load.py",
-    "line": "148",
+    "line": "149",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5756,7 +5756,7 @@
   {
     "name": "test_metamodel_load__test_undeclared_link_is_rejected[mandatory_links]",
     "file": "src/extensions/score_metamodel/tests/test_metamodel_load.py",
-    "line": "166",
+    "line": "167",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5770,7 +5770,7 @@
   {
     "name": "test_metamodel_load__test_undeclared_link_is_rejected[optional_links]",
     "file": "src/extensions/score_metamodel/tests/test_metamodel_load.py",
-    "line": "166",
+    "line": "167",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5784,7 +5784,7 @@
   {
     "name": "test_metamodel_load__test_sphinx_needs_builtin_links_are_accepted",
     "file": "src/extensions/score_metamodel/tests/test_metamodel_load.py",
-    "line": "192",
+    "line": "193",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5798,7 +5798,7 @@
   {
     "name": "test_metamodel_load__test_all_undeclared_links_are_reported_at_once",
     "file": "src/extensions/score_metamodel/tests/test_metamodel_load.py",
-    "line": "218",
+    "line": "219",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5812,7 +5812,7 @@
   {
     "name": "test_metamodel_load__test_shipped_metamodel_declares_every_link_it_uses",
     "file": "src/extensions/score_metamodel/tests/test_metamodel_load.py",
-    "line": "240",
+    "line": "241",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -5826,7 +5826,7 @@
   {
     "name": "test_metamodel_load__test_tool_qualification_types_model_nested_traceability",
     "file": "src/extensions/score_metamodel/tests/test_metamodel_load.py",
-    "line": "250",
+    "line": "251",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -6470,7 +6470,7 @@
   {
     "name": "test_validate_mandatory_regexes__test_no_issues_for_strict_regexes",
     "file": "src/extensions/score_metamodel/tests/test_validate_mandatory_regexes.py",
-    "line": "40",
+    "line": "41",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -6484,7 +6484,7 @@
   {
     "name": "test_validate_mandatory_regexes__test_flags_wildcard_star",
     "file": "src/extensions/score_metamodel/tests/test_validate_mandatory_regexes.py",
-    "line": "54",
+    "line": "55",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -6498,7 +6498,7 @@
   {
     "name": "test_validate_mandatory_regexes__test_flags_bare_wildcard",
     "file": "src/extensions/score_metamodel/tests/test_validate_mandatory_regexes.py",
-    "line": "72",
+    "line": "73",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -6512,7 +6512,7 @@
   {
     "name": "test_validate_mandatory_regexes__test_flags_zero_or_more_quantifier",
     "file": "src/extensions/score_metamodel/tests/test_validate_mandatory_regexes.py",
-    "line": "87",
+    "line": "88",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -6526,7 +6526,7 @@
   {
     "name": "test_validate_mandatory_regexes__test_flags_empty_string_only_regex",
     "file": "src/extensions/score_metamodel/tests/test_validate_mandatory_regexes.py",
-    "line": "102",
+    "line": "103",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -6540,7 +6540,7 @@
   {
     "name": "test_validate_mandatory_regexes__test_flags_multiple_issues_in_one_type",
     "file": "src/extensions/score_metamodel/tests/test_validate_mandatory_regexes.py",
-    "line": "116",
+    "line": "117",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -6554,7 +6554,7 @@
   {
     "name": "test_validate_mandatory_regexes__test_flags_across_multiple_types",
     "file": "src/extensions/score_metamodel/tests/test_validate_mandatory_regexes.py",
-    "line": "139",
+    "line": "140",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -6568,7 +6568,7 @@
   {
     "name": "test_validate_mandatory_regexes__test_optional_options_not_checked",
     "file": "src/extensions/score_metamodel/tests/test_validate_mandatory_regexes.py",
-    "line": "156",
+    "line": "157",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -6582,7 +6582,7 @@
   {
     "name": "test_validate_mandatory_regexes__test_accepts_dict_input",
     "file": "src/extensions/score_metamodel/tests/test_validate_mandatory_regexes.py",
-    "line": "174",
+    "line": "175",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -6596,7 +6596,7 @@
   {
     "name": "test_rules_file_based__test_count_need_objects_ignores_nested_non_need_directives",
     "file": "src/extensions/score_metamodel/tests/test_rules_file_based.py",
-    "line": "112",
+    "line": "113",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -6680,7 +6680,7 @@
   {
     "name": "test_rules_file_based__test_count_need_objects_ignores_nested_non_need_directives",
     "file": "src/extensions/score_metamodel/tests/test_rules_file_based.py",
-    "line": "112",
+    "line": "113",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -6792,7 +6792,7 @@
   {
     "name": "test_rules_file_based__test_count_need_objects_ignores_nested_non_need_directives",
     "file": "src/extensions/score_metamodel/tests/test_rules_file_based.py",
-    "line": "112",
+    "line": "113",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7016,7 +7016,7 @@
   {
     "name": "test_rules_file_based__test_count_need_objects_ignores_nested_non_need_directives",
     "file": "src/extensions/score_metamodel/tests/test_rules_file_based.py",
-    "line": "112",
+    "line": "113",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7114,7 +7114,7 @@
   {
     "name": "test_rules_file_based__test_count_need_objects_ignores_nested_non_need_directives",
     "file": "src/extensions/score_metamodel/tests/test_rules_file_based.py",
-    "line": "112",
+    "line": "113",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7156,7 +7156,7 @@
   {
     "name": "test_rules_file_based__test_count_need_objects_ignores_nested_non_need_directives",
     "file": "src/extensions/score_metamodel/tests/test_rules_file_based.py",
-    "line": "112",
+    "line": "113",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7436,7 +7436,7 @@
   {
     "name": "test_traceability_metrics__test_get_need_types_by_tags_returns_matching_directives_only",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "29",
+    "line": "30",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7450,7 +7450,7 @@
   {
     "name": "test_traceability_metrics__test_get_need_types_by_tags_returns_empty_on_non_match",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "90",
+    "line": "91",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7464,7 +7464,7 @@
   {
     "name": "test_traceability_metrics__test_is_non_empty_string_and_non_string_behavior[  -False]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "119",
+    "line": "120",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7478,7 +7478,7 @@
   {
     "name": "test_traceability_metrics__test_is_non_empty_string_and_non_string_behavior[text-True]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "119",
+    "line": "120",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7492,7 +7492,7 @@
   {
     "name": "test_traceability_metrics__test_is_non_empty_string_and_non_string_behavior[value2-False]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "119",
+    "line": "120",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7506,7 +7506,7 @@
   {
     "name": "test_traceability_metrics__test_is_non_empty_string_and_non_string_behavior[value3-True]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "119",
+    "line": "120",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7520,7 +7520,7 @@
   {
     "name": "test_traceability_metrics__test_is_non_empty_string_and_non_string_behavior[0-False]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "119",
+    "line": "120",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7534,7 +7534,7 @@
   {
     "name": "test_traceability_metrics__test_is_non_empty_string_and_non_string_behavior[1-True]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "119",
+    "line": "120",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7548,7 +7548,7 @@
   {
     "name": "test_traceability_metrics__test_is_non_empty_string_and_non_string_behavior[None-False]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "119",
+    "line": "120",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7562,7 +7562,7 @@
   {
     "name": "test_traceability_metrics__test_safe_percent_zero[3-0-100.0]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "144",
+    "line": "145",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7576,7 +7576,7 @@
   {
     "name": "test_traceability_metrics__test_safe_percent_zero[1-4-25.0]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "144",
+    "line": "145",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7590,7 +7590,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_requirement_metrics_counts_links_and_missing_ids",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "158",
+    "line": "159",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7604,7 +7604,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_requirement_metrics_non_fully_linked",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "187",
+    "line": "188",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7618,7 +7618,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_requirement_metrics_non_fully_linked_2",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "213",
+    "line": "214",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7632,7 +7632,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_test_metrics_counts_linked_tests_and_broken_refs",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "239",
+    "line": "240",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7646,7 +7646,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_full_need_metrics_optional_external_feature_scope[False-None-1-1]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "275",
+    "line": "276",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7660,7 +7660,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_full_need_metrics_optional_external_feature_scope[True-None-6-2]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "275",
+    "line": "276",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7674,7 +7674,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_full_need_metrics_optional_external_feature_scope[True-feature_ids2-6-2]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "275",
+    "line": "276",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7688,7 +7688,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_full_need_metrics_optional_external_feature_scope[False-feature_ids3-1-1]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "275",
+    "line": "276",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7702,7 +7702,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_full_need_metrics_optional_external_feature_scope[True-feature_ids4-4-1]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "275",
+    "line": "276",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7716,7 +7716,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_full_need_metrics_optional_external_feature_scope[True-feature_ids5-5-1]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "275",
+    "line": "276",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -7730,7 +7730,7 @@
   {
     "name": "test_traceability_metrics__test_calculate_full_need_metrics_optional_external_feature_scope[True-feature_ids6-1-1]",
     "file": "src/extensions/score_metrics/tests/test_traceability_metrics.py",
-    "line": "275",
+    "line": "276",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
