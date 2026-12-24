@@ -156,10 +156,10 @@ Minimal example (root ``BUILD``)
     the Needs of the whole project as it is published, including the bundles
     that it mounts. Links to them go to the pages where they are published.
   - A public ``docs_bundle`` target. It gives the Needs of that bundle's own
-    pages, not those of the bundles mounted below it. A bundle is not
-    published by itself, so links to its Needs can not go to the page where
-    a project mounts it. Prefer the ``docs()`` target of the project that
-    publishes them.
+    pages, not those of the bundles mounted below it. If the bundle declares
+    its publishing project using ``root_docs`` and that project mounts it,
+    links to its Needs use the published mount path. An unpublished bundle
+    has no public link destination.
   - ``:needs_json_file`` of a ``docs()`` project: the same Needs as its
     ``:docs``. Still accepted; prefer ``:docs``. ``:needs_json`` remains
     accepted as a deprecated form without a warning for now.
@@ -333,17 +333,22 @@ Signature: ``docs_bundle(name, source_dir = None, srcs = [], data = [], entry_do
   Root documentation target whose structured project configuration and
   metamodel are used by this bundle's standalone Needs export. For a root
   documentation target declared in the same repository's root package, use
-  ``//:docs``. The reference is resolved to an internal configuration target,
-  so the bundle does not depend on the root bundle's composed content. It is
-  deliberately opt-in: standalone bundles otherwise keep their own local
-  configuration. The generated ``docs.__internal__.config`` target is an
-  implementation detail and is not part of the public target surface; it
-  publishes a structured provider for the bundle rule to consume.
+  ``//:docs``. The bundle reads its configuration from an independent
+  configuration target. Its standalone Needs export also reads the published
+  mount metadata from the root bundle provider, without including the root
+  bundle's source files in the Sphinx action. Standalone bundles without
+  ``root_docs`` keep their own local configuration. The generated
+  ``docs.__internal__.config`` target is an implementation detail and is not
+  part of the public target surface; it publishes a structured provider for
+  the bundle rule to consume.
   This includes the effective ``required_in_id`` namespace; a bundle associated
   with root docs cannot override it locally. A ``conf.py`` is never inherited.
 
-  The root project's ``project_url`` is resolved for the declaring bundle by
-  appending its workspace-relative Bazel package path.
+  If the project mounts this bundle, its standalone Needs export records the
+  root project's ``project_url`` and the final mount path, including any
+  intermediate mounts. External Needs links then point to the published
+  documentation pages. A bundle that the root project does not mount has
+  no published URL.
 
 - ``external_needs`` (list of bazel labels, optional)
   Needs that this bundle's pages can link to, but that other targets own;
