@@ -31,6 +31,7 @@ from src.extensions.score_metamodel.log import CheckLogger
 from src.extensions.score_metamodel.metamodel_types import (
     ProhibitedWordCheck as ProhibitedWordCheck,
     ScoreNeedType as ScoreNeedType,
+    get_need_type as get_need_type,
 )
 from src.extensions.score_metamodel.yaml_parser import (
     default_options as default_options,

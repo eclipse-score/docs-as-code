@@ -41,3 +41,12 @@ class ScoreNeedType(NeedType):
     # The dict maps the link name to a list of need types that are allowed as targets for that link.
     mandatory_links: None | dict[str, list[ScoreNeedType]]
     optional_links: None | dict[str, list[ScoreNeedType]]
+
+
+def get_need_type(needs_types: list[ScoreNeedType], directive: str) -> ScoreNeedType:
+    """Return the Need type with the given directive."""
+    for need_type in needs_types:
+        assert isinstance(need_type, dict), need_type
+        if need_type["directive"] == directive:
+            return need_type
+    raise ValueError(f"Need type {directive} not found in needs_types")

@@ -20,6 +20,7 @@ from typing import Any
 from python.runfiles import Runfiles
 from sphinx.config import Config
 from sphinx_needs.logging import get_logger
+from sphinx_needs.need_item import NeedItem
 
 from .env import Environment
 
@@ -47,6 +48,13 @@ def base_need_id(need_id: str) -> str:
     return need_id.split("[", 1)[0]
 
 
+def link_ids(need: NeedItem, link_name: str) -> list[str]:
+    """Return the Need IDs of a link field, with their conditions."""
+    if link_name not in need.iter_links_keys():
+        return []
+    return [str(target) for target in need.get_links(link_name, as_str=True)]
+
+
 def find_ws_root() -> Path | None:
     """
     Find the current MODULE.bazel workspace root directory.
@@ -59,9 +67,10 @@ def find_ws_root() -> Path | None:
     return Environment().optional_path("BUILD_WORKSPACE_DIRECTORY")
 
 
-def identify_environment() -> ExecutionEnvironment:
+def identify_environment(env: Environment | None = None) -> ExecutionEnvironment:
     """Identify how the current Python process was started."""
-    if find_ws_root() is not None:
+    env = env if env is not None else Environment()
+    if env.optional_path("BUILD_WORKSPACE_DIRECTORY") is not None:
         return ExecutionEnvironment.BAZEL_RUN
     if Runfiles.Create() is not None:
         return ExecutionEnvironment.BAZEL_BUILD

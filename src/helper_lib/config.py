@@ -12,21 +12,12 @@
 # *******************************************************************************
 
 import logging
-from enum import Enum
 from functools import cached_property
 from pathlib import Path
 
-from python.runfiles import Runfiles
-
-from src.helper_lib import Environment
+from src.helper_lib import Environment, ExecutionEnvironment, identify_environment
 
 logger = logging.getLogger(__name__)
-
-
-class ExecutionEnvironment(Enum):
-    BAZEL_RUN = "bazel_run"
-    BAZEL_BUILD = "bazel_build"
-    DIRECT = "direct"
 
 
 class DocsCliConfig:
@@ -38,14 +29,6 @@ class DocsCliConfig:
     source paths remain available for repository metadata such as GitHub edit
     links.
     """
-
-    def _identify_environment(self) -> ExecutionEnvironment:
-        """Identify how the current Python process was started."""
-        if self.ws_root:
-            return ExecutionEnvironment.BAZEL_RUN
-        if self._runfiles:
-            return ExecutionEnvironment.BAZEL_BUILD
-        return ExecutionEnvironment.DIRECT
 
     @property
     def is_bazel_build(self):
@@ -76,10 +59,9 @@ class DocsCliConfig:
 
         self._env = env
 
-        # These three must be queried first:
+        # These two must be queried first:
         self.ws_root = env.optional_path("BUILD_WORKSPACE_DIRECTORY")
-        self._runfiles = Runfiles.Create()
-        self.environment = self._identify_environment()
+        self.environment = identify_environment(env)
 
         # Sanity checks
         if self.ws_root:

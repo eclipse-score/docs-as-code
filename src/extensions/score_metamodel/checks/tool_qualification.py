@@ -25,14 +25,7 @@ from sphinx.application import Sphinx
 from sphinx_needs.need_item import NeedItem
 from sphinx_needs.views import NeedsView
 
-from src.helper_lib import base_need_id
-
-
-def _link_values(need: NeedItem, link_name: str) -> list[str]:
-    """Return an outgoing link field as plain IDs."""
-    if link_name not in need.iter_links_keys():
-        return []
-    return [str(item) for item in need.get_links(link_name, as_str=True)]
+from src.helper_lib import base_need_id, link_ids
 
 
 def _need_index(needs: Iterable[NeedItem]) -> dict[str, NeedItem]:
@@ -49,7 +42,7 @@ def _linked_targets(
 ) -> list[NeedItem]:
     """Resolve outgoing links from a Need, ignoring unknown targets."""
     targets: list[NeedItem] = []
-    for target_id in _link_values(source, link_name):
+    for target_id in link_ids(source, link_name):
         target = index.get(target_id) or index.get(base_need_id(target_id))
         if target is not None:
             targets.append(target)
@@ -65,7 +58,7 @@ def _owned_usecases(
         for need in all_needs
         if need["type"] == "tool_usecase"
         and doc_tool["id"]
-        in {base_need_id(link) for link in _link_values(need, "belongs_to")}
+        in {base_need_id(link) for link in link_ids(need, "belongs_to")}
     ]
 
 
@@ -79,7 +72,7 @@ def _malfunctions_for_usecase(
         for need in all_needs
         if need["type"] == "potential_tool_malfunction"
         and usecase_id
-        in {base_need_id(link) for link in _link_values(need, "parent_needs")}
+        in {base_need_id(link) for link in link_ids(need, "parent_needs")}
     ]
 
 
@@ -156,7 +149,7 @@ def _successful_full_testcase(
         if testcase["type"] != "testcase" or testcase.get("result") != "passed":
             continue
         fully_verified = {
-            base_need_id(link) for link in _link_values(testcase, "fully_verifies")
+            base_need_id(link) for link in link_ids(testcase, "fully_verifies")
         }
         if requirement_id in fully_verified:
             return True

@@ -19,9 +19,9 @@ import pytest
 from pyfakefs.fake_filesystem import FakeFilesystem as FFS
 from score_pytest.attribute_plugin import add_test_properties
 
+from src import helper_lib
 from src.docs_cli import cli as docs_cli
 from src.docs_cli.cli import sphinx_arguments
-from src.helper_lib import config as config_module
 from src.helper_lib.config import DocsCliConfig
 
 
@@ -494,7 +494,7 @@ def test_direct_invocation_resolves_paths_relative_to_cwd(
     monkeypatch.delenv("RUNFILES_DIR", raising=False)
     monkeypatch.delenv("RUNFILES_MANIFEST_FILE", raising=False)
     monkeypatch.setattr(
-        config_module.Runfiles,
+        helper_lib.Runfiles,
         "Create",
         staticmethod(lambda: None),
     )
