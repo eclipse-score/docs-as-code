@@ -32,20 +32,20 @@ from sphinx_needs.data import NeedsMutable, SphinxNeedsData
 from sphinx_needs.logging import get_logger
 from sphinx_needs.need_item import NeedItem
 
-from src.extensions.score_mounts import get_root_bazel_module
-from src.extensions.score_source_code_linker.need_source_links import (
+from score_mounts import get_root_bazel_module
+from score_source_code_linker.need_source_links import (
     SourceCodeLinks,
     group_by_need,
     store_source_code_links_combined_json,
 )
-from src.extensions.score_source_code_linker.testcase_annotations import (
+from score_source_code_linker.testcase_annotations import (
     annotate_testcase_results,
 )
-from src.extensions.score_source_code_linker.testcase_needs import (
+from score_source_code_linker.testcase_needs import (
     build_testcase_needs,
     construct_and_add_need,
 )
-from src.extensions.score_source_code_linker.testlink import (
+from score_source_code_linker.testlink import (
     DataForTestLink,
     load_data_of_test_case_json,
     load_test_xml_parsed_json,

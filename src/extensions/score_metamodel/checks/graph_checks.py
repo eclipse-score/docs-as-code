@@ -16,15 +16,16 @@ from functools import reduce
 from itertools import chain
 from typing import Any, cast
 
-from score_metamodel import (
-    CheckLogger,
-    graph_check,
-)
 from sphinx.application import Sphinx
 from sphinx_needs import logging
 from sphinx_needs.config import NeedType
 from sphinx_needs.need_item import NeedItem
 from sphinx_needs.views import NeedsView
+
+from score_metamodel import (
+    CheckLogger,
+    graph_check,
+)
 
 # This is the normal logger for this module, not for warnings on specific needs.
 # Use CheckLogger for that, which allows us to log the need id and location together with the warning message.

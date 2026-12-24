@@ -21,15 +21,15 @@ from score_pytest.attribute_plugin import add_test_properties
 from sphinx.application import Sphinx
 from sphinx.config import Config
 
-from src.extensions import score_mounts
-from src.extensions.score_mounts import (
+import score_mounts
+from score_mounts import (
     _configure_root_bundle_srcs_allowlist,  # pyright: ignore[reportPrivateUsage]
     _make_mount_entry,  # pyright: ignore[reportPrivateUsage] - white-box unit test
     _on_config_inited,  # pyright: ignore[reportPrivateUsage] - white-box unit test
     _resolve_source_mounts,  # pyright: ignore[reportPrivateUsage] - white-box unit test
     _set_document_mounts,  # pyright: ignore[reportPrivateUsage]
 )
-from src.extensions.score_mounts._resolver import (
+from score_mounts._resolver import (
     AssetSpec,
     BundleMetadata,
     MountsManifest,

@@ -20,7 +20,7 @@ from docutils import nodes
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx.application import Sphinx
 
-from src.extensions.score_source_code_linker.testcase_annotations import (
+from score_source_code_linker.testcase_annotations import (
     annotate_testcase_results,
 )
 

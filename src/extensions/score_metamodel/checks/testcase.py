@@ -12,11 +12,11 @@
 # *******************************************************************************
 """Validation rules for testcase needs, independent of their source."""
 
-from score_metamodel import CheckLogger, graph_check
 from sphinx.application import Sphinx
 from sphinx_needs.need_item import NeedItem
 from sphinx_needs.views import NeedsView
 
+from score_metamodel import CheckLogger, graph_check
 from src.helper_lib import base_need_id, link_ids
 
 # Link-level policy is applied only to test types for which the requirement

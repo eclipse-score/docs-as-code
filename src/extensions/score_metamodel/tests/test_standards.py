@@ -14,8 +14,8 @@
 import pytest
 from score_pytest.attribute_plugin import add_test_properties
 
-from src.extensions.score_metamodel.checks import standards
-from src.extensions.score_metamodel.tests import need
+from score_metamodel.checks import standards
+from score_metamodel.tests import need
 
 
 class TestStandards:

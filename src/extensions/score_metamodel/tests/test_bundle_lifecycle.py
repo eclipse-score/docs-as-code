@@ -20,10 +20,9 @@ from sphinx.application import Sphinx
 from sphinx_needs.data import NeedsInfoType
 from sphinx_needs.need_item import NeedItem, NeedItemSourceUnknown, NeedsContent
 
-import src.extensions.score_metamodel.bundle_metadata as bundle_metadata
-from src.extensions.score_mounts._resolver import BazelTarget, BundleMetadata
-
-from . import need as make_need
+import score_metamodel.bundle_metadata as bundle_metadata
+from score_metamodel.tests import need as make_need
+from score_mounts._resolver import BazelTarget, BundleMetadata
 
 
 def _need(

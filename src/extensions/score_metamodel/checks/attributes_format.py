@@ -14,9 +14,10 @@
 import string
 from typing import cast
 
-from score_metamodel import CheckLogger, ProhibitedWordCheck, get_need_type, local_check
 from sphinx.application import Sphinx
 from sphinx_needs.need_item import NeedItem
+
+from score_metamodel import CheckLogger, ProhibitedWordCheck, get_need_type, local_check
 
 
 # req-Id: tool_req__docs_common_attr_id_scheme

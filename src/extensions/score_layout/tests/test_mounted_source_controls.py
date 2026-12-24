@@ -17,11 +17,11 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
-from html_options import return_html_theme_options
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx.application import Sphinx
 
-from src.extensions.score_layout import configure_mounted_source_controls
+from score_layout import configure_mounted_source_controls
+from score_layout.html_options import return_html_theme_options
 
 
 @add_test_properties(

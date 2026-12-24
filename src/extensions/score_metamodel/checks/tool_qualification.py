@@ -20,11 +20,11 @@ use-case and malfunction graph.
 from collections.abc import Iterable
 from typing import Any
 
-from score_metamodel import CheckLogger, graph_check, local_check
 from sphinx.application import Sphinx
 from sphinx_needs.need_item import NeedItem
 from sphinx_needs.views import NeedsView
 
+from score_metamodel import CheckLogger, graph_check, local_check
 from src.helper_lib import base_need_id, link_ids
 
 

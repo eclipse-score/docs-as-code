@@ -34,7 +34,7 @@ filegroup(
 py_library(
     name = "score_metrics",
     srcs = [":all_sources"],
-    imports = ["."],
+    imports = [".."],
     visibility = ["//visibility:public"],
     deps = [
         requirement("sphinx"),

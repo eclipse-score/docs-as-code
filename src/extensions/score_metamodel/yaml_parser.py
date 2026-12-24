@@ -21,7 +21,7 @@ from ruamel.yaml import YAML
 from sphinx_needs import logging
 from sphinx_needs.data import NeedsCoreFields
 
-from src.extensions.score_metamodel.metamodel_types import (
+from score_metamodel.metamodel_types import (
     ProhibitedWordCheck,
     ScoreNeedType,
 )

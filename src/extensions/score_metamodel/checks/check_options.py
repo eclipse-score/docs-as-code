@@ -13,6 +13,9 @@
 import re
 from typing import cast
 
+from sphinx.application import Sphinx
+from sphinx_needs.need_item import NeedItem
+
 from score_metamodel import (
     CheckLogger,
     ScoreNeedType,
@@ -20,8 +23,6 @@ from score_metamodel import (
     get_need_type,
     local_check,
 )
-from sphinx.application import Sphinx
-from sphinx_needs.need_item import NeedItem
 
 
 def _get_normalized(need: NeedItem, key: str) -> list[str]:

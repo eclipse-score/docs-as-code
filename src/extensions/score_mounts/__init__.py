@@ -56,12 +56,12 @@ from sphinx.environment import BuildEnvironment
 from sphinx.util import logging
 from sphinx_mounts.mounter import DocRoot
 
-from src.extensions.score_mounts._assets import (
+from score_mounts._assets import (
     check_asset_conflicts,
     copy_assets,
     plan_asset_copies,
 )
-from src.extensions.score_mounts._resolver import (
+from score_mounts._resolver import (
     AssetSpec,
     BundleMetadata,
     MountsManifest,

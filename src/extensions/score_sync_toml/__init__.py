@@ -14,7 +14,7 @@ from pathlib import Path
 
 from sphinx.application import Sphinx
 
-from src.extensions.score_sync_toml._mounts import register_mounts
+from score_sync_toml._mounts import register_mounts
 from src.helper_lib import config_setdefault, find_git_root
 
 

@@ -22,8 +22,8 @@ from score_pytest.attribute_plugin import add_test_properties
 from sphinx_needs.need_item import NeedItem
 from sphinx_needs.views import NeedsView
 
-from src.extensions.score_metamodel.checks.testcase import check_testcase_metadata
-from src.extensions.score_metamodel.tests import fake_check_logger, need
+from score_metamodel.checks.testcase import check_testcase_metadata
+from score_metamodel.tests import fake_check_logger, need
 
 
 class DummyNeedsView:

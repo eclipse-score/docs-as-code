@@ -23,7 +23,7 @@ import pytest
 # This depends on the `attribute_plugin` in our tooling repository
 from attribute_plugin import add_test_properties  # type: ignore[import-untyped]
 
-from src.extensions.score_source_code_linker.testlink import (
+from score_source_code_linker.testlink import (
     DataForTestLink,
     DataForTestLink_JSON_Decoder,
     DataForTestLink_JSON_Encoder,
@@ -438,7 +438,7 @@ def test_dataoftestcase_encoder_fallback():
 )
 def test_datafortestlink_encoder_fallback():
     """Cover line 103: DataForTestLink encoder falls back to parent for unknown types"""
-    from src.extensions.score_source_code_linker.testlink import (
+    from score_source_code_linker.testlink import (
         DataForTestLink_JSON_Encoder,
     )
 
@@ -456,7 +456,7 @@ def test_datafortestlink_encoder_fallback():
 )
 def test_datafortestlink_decoder_non_testlink_dict():
     """Cover line 132: DataForTestLink decoder returns dict unchanged"""
-    from src.extensions.score_source_code_linker.testlink import (
+    from score_source_code_linker.testlink import (
         DataForTestLink_JSON_Decoder,
     )
 

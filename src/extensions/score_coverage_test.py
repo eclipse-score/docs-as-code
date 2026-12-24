@@ -25,7 +25,7 @@ from sphinx.application import Sphinx
 from sphinx.environment import BuildEnvironment
 from sphinx.testing.util import SphinxTestApp
 
-from src.extensions import score_coverage
+import score_coverage
 
 
 @pytest.mark.parametrize(

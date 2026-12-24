@@ -37,14 +37,14 @@ from sphinx_needs.need_item import (
     NeedsContent,
 )
 
-from src.extensions.score_source_code_linker import (
+from score_source_code_linker import (
     apply_links_to_needs,
     find_need,
     get_cache_filename,
     group_by_need,
     load_link_inputs,
 )
-from src.extensions.score_source_code_linker.testlink import (
+from score_source_code_linker.testlink import (
     DataForTestLink,
     store_test_xml_parsed_json,
 )

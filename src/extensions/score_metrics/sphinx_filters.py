@@ -41,11 +41,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from sphinx_needs.need_item import NeedItem
+
 from score_metrics.traceability_metrics import CALCULATED_METRICS
 
 # Import the public version-scoping helper for filtering by valid_from
 from score_sphinx_needs_templates import req_in_report_version
-from sphinx_needs.need_item import NeedItem
 
 # Import shared verification metrics helpers
 from src.helper_lib.verification_metrics import (
