@@ -66,12 +66,13 @@ def test_module_report_lists_needs_that_needextend_links_to_a_component(
     )[0]
     assert set(re.findall(r'href="[^"]*#(comp_req__\w+)"', requirements)) == {
         "comp_req__modern_component__platform_feature",
+        "comp_req__modern_qm_invalid",
         "comp_req__scenarios__extended",
         "comp_req__scenarios__versioned_link",
     }
 
     # And the charts count them and the architecture elements
-    assert "Requirements (QM) — Status: valid 3, invalid 0" in html
+    assert "Requirements (QM) — Status: valid 3, invalid 1" in html
     assert "Architecture Elements (QM) — Status: valid 2, invalid 0" in html
 
 

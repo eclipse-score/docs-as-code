@@ -29,6 +29,46 @@
        display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.35em;
        border-radius: 50%; vertical-align: -0.05em;
    }
+
+   /* Shared colour legend used by the verification reports. */
+   .chart-legend {
+       display: grid;
+       grid-template-columns: max-content max-content;
+       gap: 0.4em 1.6em;
+       justify-content: start;
+       font-size: 0.85em;
+       margin: 0.2em 0;
+   }
+
+   /* Test coverage starts on the second row. */
+   .chart-legend-group:nth-child(3) {
+       grid-column: 1 / -1;
+   }
+
+   /* Work products starts on the third row. */
+   .chart-legend-group:nth-child(4) {
+       grid-column: 1 / -1;
+   }
+
+   .chart-legend-group {
+       display: inline-flex;
+       flex-wrap: wrap;
+       align-items: center;
+       gap: 0.2em 0.8em;
+   }
+   .chart-legend-group > span[title] { cursor: help; }
+   .chart-legend-head { font-weight: 600; }
+   .chart-legend-dot {
+       display: inline-block; width: 0.8em; height: 0.8em;
+       margin-right: 0.35em; border-radius: 50%; vertical-align: -0.05em;
+       border: 1px solid rgba(0, 0, 0, 0.25);
+   }
+   .chart-legend-details { margin: 0 0 0.4em 0; font-size: 0.85em; }
+   .chart-legend-details > summary { cursor: pointer; }
+   .chart-legend-details > p { margin: 0.4em 0 0 1em; }
+
    </style>
+
+{{ chart_legend(false, true) }}
 
 {{ verification_overview_table(report_version|default(None, true), docname) }}
