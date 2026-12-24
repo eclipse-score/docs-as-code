@@ -9352,6 +9352,34 @@
     "FullyVerifies": null
   },
   {
+    "name": "test_bundle_source_path__test_full_and_published_build_accept_the_feature_in_the_mount_path[:needs_json]",
+    "file": "src/tests/end_to_end/test_bundle_source_path.py",
+    "line": "34",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": null,
+    "DerivationTechnique": null,
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
+    "name": "test_bundle_source_path__test_full_and_published_build_accept_the_feature_in_the_mount_path[:needs/cooling]",
+    "file": "src/tests/end_to_end/test_bundle_source_path.py",
+    "line": "34",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": null,
+    "DerivationTechnique": null,
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
     "name": "test_coverage_summary__test_coverage_summary_uses_existing_bounded_implementation_files",
     "file": "src/tests/end_to_end/test_coverage_summary.py",
     "line": "50",
@@ -9772,9 +9800,23 @@
     "FullyVerifies": null
   },
   {
+    "name": "test_published_needs__test_nested_bundle_is_found_when_files_are_mounted_at_the_same_path",
+    "file": "src/tests/end_to_end/test_published_needs.py",
+    "line": "94",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": null,
+    "DerivationTechnique": null,
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
     "name": "test_published_needs__test_project_can_mount_a_page_generated_from_published_needs",
     "file": "src/tests/end_to_end/test_published_needs.py",
-    "line": "78",
+    "line": "117",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9788,7 +9830,7 @@
   {
     "name": "test_published_needs__test_published_needs_resolve_the_external_needs_of_the_bundle",
     "file": "src/tests/end_to_end/test_published_needs.py",
-    "line": "91",
+    "line": "130",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9802,7 +9844,7 @@
   {
     "name": "test_published_needs__test_bundle_can_mount_the_project_that_it_links_to",
     "file": "src/tests/end_to_end/test_published_needs.py",
-    "line": "107",
+    "line": "146",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9816,7 +9858,7 @@
   {
     "name": "test_published_needs__test_published_needs_exclude_the_bundles_of_a_third_module",
     "file": "src/tests/end_to_end/test_published_needs.py",
-    "line": "119",
+    "line": "158",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9830,7 +9872,7 @@
   {
     "name": "test_published_needs__test_mount_path_can_have_characters_that_a_target_name_can_not_have",
     "file": "src/tests/end_to_end/test_published_needs.py",
-    "line": "134",
+    "line": "173",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10012,7 +10054,7 @@
   {
     "name": "test_bundle_source_path__test_feature_missing_from_the_package_is_reported",
     "file": "src/tests/end_to_end/test_bundle_source_path.py",
-    "line": "34",
+    "line": "41",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10752,9 +10794,37 @@
     "FullyVerifies": null
   },
   {
+    "name": "test_published_needs__test_nested_bundle_can_be_imported_without_the_bundle_around_it",
+    "file": "src/tests/end_to_end/test_published_needs.py",
+    "line": "78",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": null,
+    "DerivationTechnique": null,
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
+    "name": "test_published_needs__test_wrong_path_in_published_needs_is_reported",
+    "file": "src/tests/end_to_end/test_published_needs.py",
+    "line": "106",
+    "result": "passed",
+    "repo_name": "score_docs_as_code",
+    "hash": "",
+    "url": "",
+    "TestType": null,
+    "DerivationTechnique": null,
+    "result_text": "",
+    "PartiallyVerifies": null,
+    "FullyVerifies": null
+  },
+  {
     "name": "test_published_needs__test_published_needs_do_not_use_the_conf_py_of_the_project",
     "file": "src/tests/end_to_end/test_published_needs.py",
-    "line": "140",
+    "line": "179",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",

@@ -573,6 +573,9 @@ each with its placement (<code class="docutils literal notranslate"><span class=
 <code class="docutils literal notranslate"><span class="pre">toctree_index</span></code>). See <a class="reference internal" href="../how-to/bundles/index.html#howto-mount-external-sources"><span class="std std-ref">Use Documentation Bundles</span></a> for the full reference.
 An entry can also name a plain file target. Its files then become assets;
 see <a class="reference internal" href="#bundle-asset-entries"><span class="std std-ref">Asset entries in bundles</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">published_needs</span></code> (list of dicts, optional)
+Bundles below a mounted bundle that other projects can import on their own.
+See <a class="reference internal" href="#published-nested-bundle-needs"><span class="std std-ref">Nested bundles</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">deps</span></code> (list of bazel labels)
 Additional Bazel dependencies to add to the Python binaries and the virtual environment
 target. Use this to add project-specific Python modules.</p>
@@ -826,6 +829,29 @@ other bundles does not build.</p></li>
 <li><p>As in the full build, bundles that another module mounts from a third module
 are not included.</p></li>
 </ul>
+<section id="nested-bundles">
+<span id="published-nested-bundle-needs"></span><h3>Nested bundles<a class="headerlink" href="#nested-bundles" title="Link to this heading">#</a></h3>
+<p>The Needs of a nested bundle are part of the target of the bundle that mounts
+it. To let other projects import the nested bundle on its own, list it in
+<code class="docutils literal notranslate"><span class="pre">published_needs</span></code> with its full path in the project:</p>
+<div class="highlight-starlark notranslate"><div class="highlight"><pre><span></span><span class="c1"># "//thermal:docs" mounts "//thermal/sensors:docs" at "sensors".</span>
+<span class="n">docs</span><span class="p">(</span>
+    <span class="n">bundles</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"bundle"</span><span class="p">:</span> <span class="s2">"//thermal:docs"</span><span class="p">,</span> <span class="s2">"mount_at"</span><span class="p">:</span> <span class="s2">"features/thermal"</span><span class="p">}],</span>
+    <span class="n">published_needs</span> <span class="o">=</span> <span class="p">[{</span>
+        <span class="s2">"bundle"</span><span class="p">:</span> <span class="s2">"//thermal/sensors:docs"</span><span class="p">,</span>
+        <span class="s2">"mount_at"</span><span class="p">:</span> <span class="s2">"features/thermal/sensors"</span><span class="p">,</span>
+    <span class="p">}],</span>
+    <span class="c1"># ...</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>This creates <code class="docutils literal notranslate"><span class="pre">:needs/features/thermal/sensors</span></code>. <code class="docutils literal notranslate"><span class="pre">docs()</span></code> can not do this
+without the entry, because Bazel does not show it what another bundle mounts.
+The build of the target fails when the bundle is not at this path.</p>
+<p>The project must be able to see the nested bundle (<code class="docutils literal notranslate"><span class="pre">visibility</span></code>). Import
+either the nested bundle or the bundle around it, not both: they contain the
+same Need IDs.</p>
+</section>
 </section>
 <section id="asset-entries-in-bundles">
 <span id="bundle-asset-entries"></span><h2>Asset entries in <code class="docutils literal notranslate"><span class="pre">bundles</span></code><a class="headerlink" href="#asset-entries-in-bundles" title="Link to this heading">#</a></h2>
@@ -976,7 +1002,10 @@ assets: docutils reads these files directly, not through Sphinx. Use
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bazel-macro-docs-bundle">Bazel macro: <code class="docutils literal notranslate"><span class="pre">docs_bundle</span></code></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#published-needs-of-one-bundle">Published Needs of one bundle</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#published-needs-of-one-bundle">Published Needs of one bundle</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#nested-bundles">Nested bundles</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#asset-entries-in-bundles">Asset entries in <code class="docutils literal notranslate"><span class="pre">bundles</span></code></a></li>
 </ul>
   </nav></div>
