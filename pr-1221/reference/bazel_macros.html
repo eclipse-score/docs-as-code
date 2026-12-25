@@ -750,7 +750,7 @@ the bundle. This lets the
 same bundle be mounted at different locations by different consumers without
 changing its canonical entry page.</p>
 </div>
-<ul>
+<ul class="simple">
 <li><dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">code_targets</span></code> (list of Bazel labels, optional)</dt><dd><p>Implementation targets or filegroups to scan for requirement tags.
 Implementation target <code class="docutils literal notranslate"><span class="pre">srcs</span></code>, <code class="docutils literal notranslate"><span class="pre">hdrs</span></code>, and <code class="docutils literal notranslate"><span class="pre">textual_hdrs</span></code> are collected
@@ -768,6 +768,8 @@ of the Bazel bundle target name.</p>
 </dd>
 </dl>
 </li>
+</ul>
+<ul id="docs-bundle-root-docs">
 <li><p><code class="docutils literal notranslate"><span class="pre">root_docs</span></code> (bazel label, optional)
 The <code class="docutils literal notranslate"><span class="pre">docs()</span></code> or <code class="docutils literal notranslate"><span class="pre">docs_bundle</span></code> target that mounts this bundle. The
 bundle’s standalone Needs export takes two things from it:</p>
@@ -776,7 +778,9 @@ bundle’s standalone Needs export takes two things from it:</p>
 the <code class="docutils literal notranslate"><span class="pre">required_in_id</span></code> namespace. The bundle can not override them. A
 <code class="docutils literal notranslate"><span class="pre">conf.py</span></code> is never inherited.</p></li>
 <li><p>The published location of the bundle’s pages: the <code class="docutils literal notranslate"><span class="pre">project_url</span></code> and the
-<code class="docutils literal notranslate"><span class="pre">mount_at</span></code> path. External Needs links to the bundle go there.</p></li>
+<code class="docutils literal notranslate"><span class="pre">mount_at</span></code> path. External Needs links to the bundle go there. The
+project must pass <code class="docutils literal notranslate"><span class="pre">project_url</span></code> to <code class="docutils literal notranslate"><span class="pre">docs()</span></code>. If it is only in
+<code class="docutils literal notranslate"><span class="pre">conf.py</span></code>, the links have no public URL, and Bazel prints a message.</p></li>
 </ul>
 <p>For a bundle that the project mounts directly, use the <code class="docutils literal notranslate"><span class="pre">docs()</span></code> target of
 the project, for example <code class="docutils literal notranslate"><span class="pre">//:docs</span></code>. For a nested bundle, use the
