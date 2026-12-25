@@ -46,6 +46,7 @@ Which test layer fits which change: `docs/internals/testing.rst`.
 - Replace completely: no compatibility layer without a consumer that needs it,
   no old and new implementation side by side, no code kept "for reference".
   Breaking a consumer follows `docs/internals/breaking_changes.rst`.
+  A new or stricter metamodel check is a breaking change too.
 - Stay in scope. Do not reformat, rename or restructure code the task does not touch.
 - Before calling a change done, update the affected docs, tool requirements and tests,
   and delete what became dead: code, comments, docs, test fixtures.
@@ -94,20 +95,23 @@ Existing code that differs is not a reason to touch it.
 |---|---|
 | Need, Needs | an item managed by sphinx-needs, e.g. a requirement or an architecture element |
 | tool requirement | a `tool_req__*` Need in `docs/internals/requirements/` |
-| bundle | the output of `docs_bundle()`, documentation that other projects mount |
-| mount | a bundle placed into another project's documentation tree |
+| bundle | documentation pages that a project or another bundle can mount. Declared with `docs_bundle()`; every `docs()` project also provides itself as the bundle `:docs_bundle` |
+| mount | a bundle placed at a path (`mount_at`) in the documentation tree of a project or of another bundle |
 
 ## Commits and pull requests
 
 - Commit titles follow Conventional Commits, e.g. `fix: …` or `fix(templates): …`.
   The scope is optional. Use one that already occurs in `git log`, do not invent one.
+  Breaking changes are marked with `!`, e.g. `feat!: …`.
   The title describes the effect, not the mechanism.
 - One concern per pull request.
 
 ## Skills
 
 Task-specific instructions live in `.claude/skills/<name>/SKILL.md`.
-Agents without skill support read the matching file themselves before starting such a task.
+Claude Code and GitHub Copilot load them from there.
+Codex does not search this folder. If your tool does not offer these skills,
+read the matching file yourself before you start such a task.
 
 - `docs-as-code-pull-request`: before opening a pull request or marking it ready for review.
 - `self-review`: before committing, review the own diff for typical AI mistakes.

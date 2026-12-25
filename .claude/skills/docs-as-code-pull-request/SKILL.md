@@ -7,8 +7,9 @@ description: Use before opening a pull request in docs-as-code, before marking i
 
 ## 1. AI review
 
-Run at least one AI review of the whole branch diff before opening the pull request,
-and again after later changes, at the latest before it is marked ready for review.
+Run at least one AI review of the whole branch diff before the pull request is marked ready for review.
+If your tool can review a local branch, do it before opening the pull request.
+Review again after later changes.
 The diff is against the branch the pull request targets: `main`, or the branch below in a stack.
 Fetch it and compare against the remote branch `<remote>/<base>`, not a local copy that may be stale.
 `<remote>` is the git remote that points to `eclipse-score/docs-as-code`; `git remote -v` shows its name.

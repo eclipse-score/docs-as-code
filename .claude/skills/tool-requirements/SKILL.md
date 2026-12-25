@@ -27,9 +27,14 @@ and with every consuming repository, so they must match the code exactly.
 - The metamodel `src/extensions/score_metamodel/metamodel.yaml` and the checks in
   `src/extensions/score_metamodel/checks/` implement most tool requirements.
 - Code links to a tool requirement with a comment `# req-Id: tool_req__…` directly above the implementing code.
-- Tests link with `@add_test_properties(partially_verifies=[…])` or `fully_verifies=[…]`
-  from `score_pytest.attribute_plugin`; `test_type` and `derivation_technique` are required too. See `docs/how-to/test_to_doc_links.rst`.
-  The qualification report shows both kinds of links, whatever the test result.
+- Python tests link with `@add_test_properties(partially_verifies=[…])` or `fully_verifies=[…]`
+  from `score_pytest.attribute_plugin`; `test_type`, `derivation_technique` and a docstring on the test are required too.
+  See `docs/how-to/test_to_doc_links.rst`.
+- File-based metamodel tests in `src/extensions/score_metamodel/tests/rst/` link with the options
+  `:partially_verifies_list:` or `:fully_verifies_list:` of the `test_metadata` Need at the top of the file.
+  See `src/extensions/docs/rst_filebased_testing.md`.
+- Both kinds of tests may pin the version they verify: `tool_req__…[version==N]`.
+- The qualification report shows full and partial links, whatever the test result.
   Its coverage check applies to tool requirements named in `:violates:` of a malfunction with
   `:safety_affected: YES` and `:detection_sufficient: NO`. Such a requirement counts as covered only with a passed
   `fully_verifies` test; `partially_verifies` tests are not enough.
@@ -42,8 +47,12 @@ and with every consuming repository, so they must match the code exactly.
    - The change fulfills it as written: update `:implemented:` if it moves to `YES` or `PARTIAL`.
    - The change alters what it promises: change the text, raise `:version:`, and check `:satisfies:` and `:parent_covered:`
      against the current process requirements.
-   - No tool requirement covers the new behavior: add one with `:satisfies:` to the process requirement it serves.
-     Without a process requirement to satisfy, ask whether the behavior is needed at all.
+     Then check every test that pins the old version with `[version==N]`: adapt the test if needed and raise the pin.
+   - No tool requirement covers the new behavior, but a process requirement asks for it:
+     add a tool requirement with `:satisfies:` to that process requirement.
+   - No process requirement asks for the behavior, e.g. for bundles, mounts or the command-line tools:
+     it needs no tool requirement. Do not force a `:satisfies:` link to an unrelated process requirement.
+     Say in the impact analysis of the pull request that no tool requirement is affected.
    - The behavior is removed, but a process requirement still asks for it: keep the tool requirement
      and set `:implemented:` to `PARTIAL` or `NO`, so the gap stays documented.
      Reassess the malfunctions in `tool_verification.rst` that name it in `:violates:`.
@@ -52,7 +61,9 @@ and with every consuming repository, so they must match the code exactly.
      reassess every malfunction in `tool_verification.rst` that names it in `:violates:`.
    - In both removal cases, remove the `req-Id:` and `verifies` references to it from code and tests that no longer implement or verify it.
 3. Keep the `req-Id:` comments and test links in sync with the code that actually implements and verifies the requirement.
-4. Build the docs with `bazel run //:docs`: broken links and metamodel violations fail the build.
+4. Run the unit tests, then build the docs with `bazel run //:docs`.
+   Links to unknown Needs, metamodel violations and test links to an outdated version fail the build.
+   The build only sees the links of tests that have a result, so without a test run it misses outdated ones.
 
 ## Review
 
