@@ -9844,7 +9844,7 @@
   {
     "name": "test_root_docs_config__test_root_docs_can_mount_a_page_generated_from_a_bundle_needs_export",
     "file": "src/tests/end_to_end/test_root_docs_config.py",
-    "line": "58",
+    "line": "67",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9858,7 +9858,7 @@
   {
     "name": "test_root_docs_config__test_unmounted_bundle_has_no_published_url",
     "file": "src/tests/end_to_end/test_root_docs_config.py",
-    "line": "73",
+    "line": "86",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -9998,7 +9998,7 @@
   {
     "name": "test_bundle_source_path__test_feature_missing_from_the_package_is_reported",
     "file": "src/tests/end_to_end/test_bundle_source_path.py",
-    "line": "43",
+    "line": "48",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10782,7 +10782,7 @@
   {
     "name": "test_root_docs_config__test_external_bundle_needs_link_to_the_published_mount",
     "file": "src/tests/end_to_end/test_root_docs_config.py",
-    "line": "43",
+    "line": "46",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -10796,7 +10796,7 @@
   {
     "name": "test_root_docs_config__test_child_bundle_does_not_inherit_the_root_legacy_conf_py",
     "file": "src/tests/end_to_end/test_root_docs_config.py",
-    "line": "89",
+    "line": "105",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
