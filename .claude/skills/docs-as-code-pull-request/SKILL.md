@@ -10,14 +10,15 @@ description: Use before opening a pull request in docs-as-code, before marking i
 Run at least one AI review of the whole branch diff before opening the pull request,
 and again after later changes, at the latest before it is marked ready for review.
 The diff is against the branch the pull request targets: `main`, or the branch below in a stack.
-Fetch it and compare against the remote branch, e.g. `upstream/main`, not a local copy that may be stale.
+Fetch it and compare against the remote branch `<remote>/<base>`, not a local copy that may be stale.
+`<remote>` is the git remote that points to `eclipse-score/docs-as-code`; `git remote -v` shows its name.
 Any tool is fine; use its own review feature instead of a hand-written review prompt:
 
 - Claude Code: `/code-review` with the effort level that fits your model.
   Check in its output which commits it reviewed; once the pull request exists, pass its number as target.
   For requirements or docs that make claims about the code, add `--include-pre-existing`:
   such claims fail exactly where the existing code already differs, and the default filter drops those findings.
-- Codex: `codex review --base upstream/<base>`.
+- Codex: `codex review --base <remote>/<base>`.
 - GitHub Copilot: request Copilot as reviewer once the draft pull request exists.
 
 Fix findings that are in scope and real, then review again.
@@ -25,7 +26,7 @@ For findings you do not fix, answer in the review thread or under `Notes for rev
 
 ## 2. Title
 
-Conventional Commits with an existing scope, e.g. `fix(templates): …`.
+Same format as commit titles, see `AGENTS.md`.
 Describe the effect for the user of docs-as-code, not the mechanism.
 
 ## 3. Description

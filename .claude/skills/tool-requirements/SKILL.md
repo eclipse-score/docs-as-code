@@ -45,7 +45,7 @@ and with every consuming repository, so they must match the code exactly.
    - No tool requirement covers the new behavior: add one with `:satisfies:` to the process requirement it serves.
      Without a process requirement to satisfy, ask whether the behavior is needed at all.
    - The behavior is removed, but a process requirement still asks for it: keep the tool requirement
-     and set `:implemented:` to `PARTIAL` or `NO`, so the status chart at the top of `requirements.rst` shows the gap.
+     and set `:implemented:` to `PARTIAL` or `NO`, so the gap stays documented.
      Reassess the malfunctions in `tool_verification.rst` that name it in `:violates:`.
    - The behavior is removed because nothing asks for it any more: set `:status: invalid`.
      This does not remove it from the qualification report:
@@ -56,6 +56,5 @@ and with every consuming repository, so they must match the code exactly.
 
 ## Review
 
-Claims in requirements fail where the existing code already differs.
-Review such changes with `/code-review --include-pre-existing` in Claude Code,
-or ask the reviewing tool explicitly to check every claim against the current code.
+The AI review must check every claim in a requirement against the current code, also where the code did not change.
+How to run it: skill `docs-as-code-pull-request`, section "AI review".

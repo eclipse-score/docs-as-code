@@ -33,7 +33,7 @@ so a change here can break their documentation builds.
 | Task | Command |
 |---|---|
 | Python environment for IDE and tests | `bazel run //:ide_support` |
-| Unit tests | `bazel test //... --build_tests_only` |
+| Unit tests | `bazel test --lockfile_mode=error //... --build_tests_only` |
 | End-to-end tests | `.venv_docs/bin/python -m pytest -vv src/tests/end_to_end` |
 | Lint, format, type check, copyright headers | `uvx pre-commit run --all-files` |
 | Build this repository's docs | `bazel run //:docs` |
@@ -52,6 +52,9 @@ Which test layer fits which change: `docs/internals/testing.rst`.
 
 ## Code
 
+These rules and the ones for comments and tests apply to new and changed code.
+Existing code that differs is not a reason to touch it.
+
 - Python: every function and class gets a short docstring that says what it is for.
   No `Args:` / `Returns:` / `Raises:` sections that repeat the type hints.
 - Use `Enum` / `StrEnum` instead of magic strings and numbers.
@@ -64,11 +67,26 @@ Which test layer fits which change: `docs/internals/testing.rst`.
 ## Comments and docs
 
 - Comments explain why, docstrings explain what, both for a reader who does not know the design.
+- Write top-down: first what the thing is and how it relates to its surroundings,
+  then what follows from that, and only then the reason for a specific line.
+  Start with the subject by name, not with a detail the reader cannot place yet.
+  - ❌ "Its published path has two parts, and only `component` knows the second one, so …"
+  - ✅ "`nested_component` is mounted by `component`, and `component` is mounted by the project.
+    So its pages are published at …"
+- Do not repeat in English what the code already says. Explain why it is there and what breaks without it.
+- Explain values that are odd on purpose, e.g. a mount path that differs from the folder name so that a test can fail.
 - Comments and docs describe the code as it is now.
   Never describe the change: no "now", "new", "no longer", "previously", "changed to".
   That belongs in the commit message and the pull request.
 - Write short, concrete sentences. No filler, no marketing words, no summaries of what was just said.
 - Do not create summary, notes or report files that nobody asked for.
+
+## Tests
+
+- A test says why its case matters: who would notice the error, and how.
+- Comment an assertion only if its reason is not obvious,
+  e.g. when it only proves that the scenario is set up correctly.
+- Test data explains itself: a Need, link or fixture says in its own text what it is there for.
 
 ## Terminology
 
@@ -81,7 +99,8 @@ Which test layer fits which change: `docs/internals/testing.rst`.
 
 ## Commits and pull requests
 
-- Commit titles follow Conventional Commits with the scopes in use, e.g. `fix(templates): …`, `feat(bundles): …`.
+- Commit titles follow Conventional Commits, e.g. `fix: …` or `fix(templates): …`.
+  The scope is optional. Use one that already occurs in `git log`, do not invent one.
   The title describes the effect, not the mechanism.
 - One concern per pull request.
 

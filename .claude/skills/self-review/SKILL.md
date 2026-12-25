@@ -5,7 +5,8 @@ description: Use before committing in docs-as-code and when reviewing a pull req
 
 # Self-review
 
-Read the full diff against the fetched base branch (`git diff upstream/<base>...HEAD` plus uncommitted changes) as a reviewer would.
+Read the full diff against the fetched base branch (`git diff <remote>/<base>...HEAD` plus uncommitted changes) as a reviewer would.
+`<remote>` is the git remote that points to `eclipse-score/docs-as-code`.
 In a stack, the base is the branch below, not `main`.
 Fix every hit before committing. When reviewing someone else's pull request, report the hits as review comments.
 
@@ -26,10 +27,13 @@ Fix every hit before committing. When reviewing someone else's pull request, rep
 
 ## Comments and docstrings
 
-- [ ] No comment narrates the change: "now", "new", "no longer", "previously", "changed to", "updated", "fixed".
-- [ ] No comment repeats the code (`# increment counter`, `# return the result`).
-- [ ] No `Args:` / `Returns:` / `Raises:` sections that repeat type hints.
-- [ ] Every non-obvious decision has a comment that says why.
+The rules are in `AGENTS.md`, sections "Code" and "Comments and docs". To find violations:
+
+- [ ] Search the added lines for "now", "new", "no longer", "previously", "changed to", "updated", "fixed":
+      they usually narrate the change.
+- [ ] Look for decisions a reader would question. Each has a comment that says why.
+- [ ] Read each comment without the code next to it. Is it clear what it talks about, from the first sentence on?
+- [ ] Cover each comment and read only the code. If nothing is lost, delete the comment.
 
 ## Tests
 
@@ -38,6 +42,7 @@ Fix every hit before committing. When reviewing someone else's pull request, rep
 - [ ] Given / When / Then is visible; one behavior per test; the name says what is expected.
 - [ ] Updated expected outputs under `_expected/` are reviewed line by line, not accepted blindly.
 - [ ] No test was added only to have one. Each test must increase confidence.
+- [ ] Test and test data say why the case matters, see "Tests" in `AGENTS.md`.
 
 ## Docs, commit message and pull request
 
