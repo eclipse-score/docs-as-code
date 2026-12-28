@@ -22,15 +22,16 @@ from types import SimpleNamespace
 from typing import cast
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
+from sphinx.application import Sphinx
+from sphinx.config import Config
+from sphinx_needs.needsfile import NeedsList
+
 import score_metamodel.external_needs as ext_needs
 from score_metamodel.external_needs import (
     connect_external_needs,
     parse_external_needs_files,
 )
-from score_pytest.attribute_plugin import add_test_properties
-from sphinx.application import Sphinx
-from sphinx.config import Config
-from sphinx_needs.needsfile import NeedsList
 
 
 @add_test_properties(

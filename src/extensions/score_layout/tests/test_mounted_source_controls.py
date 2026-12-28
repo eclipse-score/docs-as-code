@@ -18,14 +18,11 @@ from typing import Any, cast
 from unittest.mock import Mock
 
 import pytest
-from html_options import return_html_theme_options
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx.application import Sphinx
 
-from src.extensions.score_layout import (
-    configure_mounted_source_controls,
-    update_config,
-)
+from score_layout import configure_mounted_source_controls, update_config
+from score_layout.html_options import return_html_theme_options
 
 
 @add_test_properties(
@@ -70,6 +67,7 @@ def test_logo_override_preserves_documentation_metadata(
     custom_logo = "custom-logo.png"
 
     config = SimpleNamespace(
+        _raw_config={},
         needs_layouts={},
         needs_default_layout="",
         html_theme="",
@@ -126,6 +124,7 @@ def test_logo_override_preserves_explicit_text(
     """Explicitly configured logo text must not be overwritten."""
 
     config = SimpleNamespace(
+        _raw_config={},
         needs_layouts={},
         needs_default_layout="",
         html_theme="",

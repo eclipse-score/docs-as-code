@@ -27,7 +27,7 @@ from xml.etree.ElementTree import Element
 
 from sphinx_needs import logging
 
-from src.extensions.score_source_code_linker.testlink import (
+from score_source_code_linker.testlink import (
     DataOfTestCase,
 )
 from src.helper_lib import find_ws_root

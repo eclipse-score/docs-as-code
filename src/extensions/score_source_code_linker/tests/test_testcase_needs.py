@@ -19,8 +19,8 @@ from typing import Any
 import pytest
 from attribute_plugin import add_test_properties  # type: ignore[import-untyped]
 
-import src.extensions.score_source_code_linker.testcase_needs as testcase_needs
-from src.extensions.score_source_code_linker.testlink import DataOfTestCase
+import score_source_code_linker.testcase_needs as testcase_needs
+from score_source_code_linker.testlink import DataOfTestCase
 from src.helper_lib.repo_info import RepoInfo
 
 

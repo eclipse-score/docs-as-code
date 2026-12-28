@@ -14,6 +14,10 @@
 from typing import Any, cast
 
 import pytest
+from score_pytest.attribute_plugin import add_test_properties
+from sphinx_needs.exceptions import NeedsInvalidFilter
+from sphinx_needs.need_item import NeedItem
+from sphinx_needs.utils import check_and_get_external_filter_func
 
 # noqa
 import score_metrics.sphinx_filters as sphinx_filters
@@ -22,10 +26,6 @@ from score_metrics.sphinx_filters import (
     generic_pie_items_by_tag,
     generic_pie_linked_items,
 )
-from score_pytest.attribute_plugin import add_test_properties
-from sphinx_needs.exceptions import NeedsInvalidFilter
-from sphinx_needs.need_item import NeedItem
-from sphinx_needs.utils import check_and_get_external_filter_func
 
 
 @add_test_properties(

@@ -22,7 +22,7 @@ filegroup(
 py_library(
     name = "score_draw_uml_funcs",
     srcs = [":all_sources"],
-    imports = ["."],
+    imports = [".."],
     visibility = ["//visibility:public"],
     deps = [
         requirement("sphinx"),

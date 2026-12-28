@@ -52,7 +52,7 @@ filegroup(
 py_library(
     name = "score_metamodel",
     srcs = [":sources"],
-    imports = ["."],
+    imports = [".."],
     visibility = ["//visibility:public"],
     deps = [
         requirement("docutils"),

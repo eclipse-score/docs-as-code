@@ -24,13 +24,16 @@ from sphinx_needs.exceptions import NeedsInvalidFilter
 from sphinx_needs.filter_common import quiet_filters
 from sphinx_needs.need_item import NeedItem
 
-from src.extensions.score_coverage import read_coverage_summaries
-from src.extensions.score_mounts import get_document_bundle
+from score_coverage import read_coverage_summaries
+from score_mounts import get_document_bundle
+from score_sphinx_needs_templates import (
+    module_report,
+    report_charts,
+    verification_overview,
+)
+from score_sphinx_needs_templates.module_report import ModuleReport, ReportComponent
 from src.helper_lib import base_need_id, config_setdefault
 from src.helper_lib.verification_metrics import parse_version
-
-from . import module_report, report_charts, verification_overview
-from .module_report import ModuleReport, ReportComponent
 
 _application: Sphinx | None = None
 _build_environment: BuildEnvironment | None = None

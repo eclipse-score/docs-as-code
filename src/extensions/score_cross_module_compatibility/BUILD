@@ -17,7 +17,7 @@ load("@score_tools//score_pytest:pytest.bzl", "score_pytest")
 py_library(
     name = "score_cross_module_compatibility",
     srcs = ["__init__.py"],
-    imports = ["."],
+    imports = [".."],
     visibility = ["//visibility:public"],
     deps = [
         requirement("sphinx"),

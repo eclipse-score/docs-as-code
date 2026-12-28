@@ -15,8 +15,9 @@
 from typing import Any
 
 import pytest
-import score_sphinx_needs_templates as templates
 from score_pytest.attribute_plugin import add_test_properties
+
+import score_sphinx_needs_templates as templates
 from score_sphinx_needs_templates.module_report import ModuleReport
 
 

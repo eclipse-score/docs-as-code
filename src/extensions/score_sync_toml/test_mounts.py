@@ -17,9 +17,9 @@ import pytest
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx.application import Sphinx
 
-from src.extensions import score_sync_toml
-from src.extensions.score_sync_toml import _mounts
-from src.extensions.score_sync_toml._mounts import materialize_mounts
+import score_sync_toml
+from score_sync_toml import _mounts
+from score_sync_toml._mounts import materialize_mounts
 
 
 @add_test_properties(

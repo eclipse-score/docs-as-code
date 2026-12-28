@@ -21,10 +21,11 @@ import pytest
 from docutils import nodes
 from matplotlib.figure import Figure
 from score_pytest.attribute_plugin import add_test_properties
-from score_sphinx_needs_templates import report_charts
-from score_sphinx_needs_templates.report_charts import BarRow, draw_report_bars
 from sphinx.application import Sphinx
 from sphinx.testing.util import SphinxTestApp
+
+from score_sphinx_needs_templates import report_charts
+from score_sphinx_needs_templates.report_charts import BarRow, draw_report_bars
 
 
 def _texts(figure: Figure) -> list[tuple[str, str]]:

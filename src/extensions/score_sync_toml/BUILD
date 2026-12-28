@@ -27,7 +27,7 @@ filegroup(
 py_library(
     name = "score_sync_toml",
     srcs = [":all_sources"],
-    imports = ["."],
+    imports = [".."],
     visibility = ["//visibility:public"],
     deps = [
         requirement("sphinx"),

@@ -19,7 +19,7 @@ from typing import Any
 
 from sphinx.application import Sphinx
 
-from src.extensions.score_metamodel import ScoreNeedType, register_score_need_types
+from score_metamodel import ScoreNeedType, register_score_need_types
 
 extensions = [
     "sphinx_needs",

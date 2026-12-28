@@ -49,7 +49,7 @@ from sphinx_needs.utils import (
 )
 from sphinx_needs.views import NeedsAndPartsListView
 
-from src.extensions.score_coverage import (
+from score_coverage import (
     note_coverage_dependency,
     read_coverage_summaries,
 )

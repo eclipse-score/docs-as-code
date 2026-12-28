@@ -252,10 +252,6 @@ def _resolve_external_needs_labels(external_needs):
             inventory_labels.append(_bundle_needs_inventory_label(label))
     return inventory_labels
 
-def _package_relative_project_url(base_url, package_path):
-    """Append a workspace-relative Bazel package to a project URL."""
-    return join_path(base_url, package_path)
-
 def _root_docs_config_label(root_docs):
     """Map a public ``docs`` label to its internal config target.
 

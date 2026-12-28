@@ -15,6 +15,7 @@ from unittest.mock import mock_open, patch
 
 import pytest
 from attribute_plugin import add_test_properties  # type: ignore[import-untyped]
+
 from score_metamodel import ProhibitedWordCheck, load_metamodel_data
 
 MODEL_DIR = Path(__file__).absolute().parent / "model"

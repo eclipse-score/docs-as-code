@@ -26,10 +26,10 @@ from sphinx_mounts.mounter import (
     _is_within_any,  # pyright: ignore[reportPrivateUsage] - the function the path check uses
 )
 
-from src.extensions.score_mounts import (
+from score_mounts import (
     _allow_asset_roots,  # pyright: ignore[reportPrivateUsage] - white-box unit test
 )
-from src.extensions.score_mounts._resolver import (
+from score_mounts._resolver import (
     AssetSpec,
     BundleMetadata,
     MountsManifest,

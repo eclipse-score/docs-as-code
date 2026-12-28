@@ -54,21 +54,6 @@ class NeedLink:
         return cls(**rest, repo=repo if repo is not None else DefaultRepoInfo())
 
 
-def DefaultNeedLink() -> NeedLink:
-    """
-    Return a default NeedLinks to be used as 'default args' or so
-    Like this better than adding defaults to the dataclass, as it is deliberate
-    """
-    return NeedLink(
-        file=Path("."),
-        line=0,
-        tag="",
-        need="",
-        full_line="",
-        # repo defaults to DefaultRepoInfo()
-    )
-
-
 class NeedLinkEncoder(json.JSONEncoder):
     def default(self, o: object):
         if isinstance(o, NeedLink):

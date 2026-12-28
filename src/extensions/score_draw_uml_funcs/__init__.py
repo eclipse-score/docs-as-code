@@ -28,6 +28,9 @@ which then can be invoked inside 'needarch' and 'needuml' blocks in rst files.
 from collections.abc import Callable
 from typing import Any, cast
 
+from sphinx.application import Sphinx
+from sphinx_needs.logging import get_logger
+
 from score_draw_uml_funcs.draw_helpers import (
     gen_header,
     gen_interface_element,
@@ -40,8 +43,6 @@ from score_draw_uml_funcs.draw_helpers import (
     get_interface_from_int,
     get_module,
 )
-from sphinx.application import Sphinx
-from sphinx_needs.logging import get_logger
 
 CollectResult = tuple[
     str,  # structure_text

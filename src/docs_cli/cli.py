@@ -31,14 +31,14 @@ from sphinx_autobuild.__main__ import (
     main as sphinx_autobuild_main,  # type: ignore[reportUnknownVariableType] # sphinx_autobuild doesn't provide complete type annotations
 )
 
-from src.docs_cli import sarif_summary
-from src.docs_cli.lcov_summary import generate_summary
-from src.extensions.score_mounts._resolver import (
+from score_mounts._resolver import (
     AssetSpec,
     DataFileSpec,
     load_mounts_manifest,
     resolve_location,
 )
+from src.docs_cli import sarif_summary
+from src.docs_cli.lcov_summary import generate_summary
 from src.helper_lib import (
     Environment,
     find_git_root,

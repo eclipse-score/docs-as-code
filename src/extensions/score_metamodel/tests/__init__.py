@@ -22,7 +22,7 @@ from sphinx_needs.need_item import (
     NeedsContent,
 )
 
-from src.extensions.score_metamodel import CheckLogger
+from score_metamodel import CheckLogger
 
 # Location CheckLogger reports for a need created by need().
 EXPECTED_LOCATION = "docs/docname.rst:42"

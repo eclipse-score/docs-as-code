@@ -37,14 +37,14 @@ from sphinx_needs.need_item import (
     NeedsContent,
 )
 
-from src.extensions.score_source_code_linker import (
+from score_source_code_linker import (
     apply_links_to_needs,
     find_need,
     get_cache_filename,
     group_by_need,
     load_link_inputs,
 )
-from src.extensions.score_source_code_linker.testlink import (
+from score_source_code_linker.testlink import (
     DataForTestLink,
     store_test_xml_parsed_json,
 )
@@ -52,7 +52,6 @@ from src.helper_lib import (
     get_current_git_hash,
 )
 from src.helper_lib.needlinks import (
-    DefaultNeedLink,
     NeedLink,
     NeedLinkEncoder,
     load_source_code_links_json,
@@ -334,11 +333,12 @@ def test_inject_links_matches_versioned_need_across_modules(
     needs_data.add_need(untouched_need)
     untouched_fields = dict(untouched_need)
 
-    first_module_link = replace(
-        DefaultNeedLink(),
-        need="TREQ_ID_1",
+    first_module_link = NeedLink(
         file=Path("first.py"),
         line=3,
+        tag="",
+        need="TREQ_ID_1",
+        full_line="",
         repo=RepoInfo(
             name="first", hash="abc123", url="https://github.com/example/first"
         ),

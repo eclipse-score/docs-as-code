@@ -16,12 +16,13 @@ from typing import cast
 from unittest.mock import MagicMock, Mock
 
 import pytest
-from score_metamodel.checks import check_needs_extends
 from score_pytest.attribute_plugin import add_test_properties
 from sphinx.testing.util import SphinxTestApp
 from sphinx_needs.config import NeedsSphinxConfig
 from sphinx_needs.data import NeedsExtendType, NeedsMutable, SphinxNeedsData
 from sphinx_needs.need_item import NeedItem, NeedItemSourceUnknown
+
+from score_metamodel.checks import check_needs_extends
 
 
 def _mock_need(need_id: str, docname: str) -> NeedItem:

@@ -44,7 +44,7 @@ py_library(
     # RUNFILES_DIR mechanism to access them. This makes the code much simpler.
     # And it makes the library far easier extractable from bazel into a normal
     # python package if we ever want to do that.
-    imports = ["."],
+    imports = [".."],
     visibility = ["//visibility:public"],
     deps = [
         requirement("pydata-sphinx-theme"),

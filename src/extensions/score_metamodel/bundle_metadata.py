@@ -30,8 +30,8 @@ from sphinx_needs import logging
 from sphinx_needs.data import SphinxNeedsData
 from sphinx_needs.need_item import NeedItem
 
-from src.extensions.score_mounts import get_document_bundles
-from src.extensions.score_mounts._resolver import BundleMetadata
+from score_mounts import get_document_bundles
+from score_mounts._resolver import BundleMetadata
 
 logger = logging.get_logger(__name__)
 

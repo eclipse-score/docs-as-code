@@ -38,6 +38,9 @@ venv = ".venv_docs"
 
 [tool.ruff]
 target-version = "py312"
+# Why "src/extensions": the extensions are imported as `score_*`. Without this
+# entry, ruff sorts them as third-party packages.
+src = [".", "src", "src/extensions"]
 
 [tool.ruff.lint]
 select = [
@@ -48,7 +51,8 @@ select = [
   "C90",  # mccabe (complexity checks)
   "UP",   # pyupgrade (modern Python 3.12+ features)
   "SIM",  # flake8-simplify (simplifies code patterns)
-  "RET"   # flake8-return (consistent return statements)
+  "RET",  # flake8-return (consistent return statements)
+  "TID251", # flake8-tidy-imports (banned imports, see banned-api below)
 
   # FIXME:
   # "W",    # pycodestyle warnings
@@ -74,6 +78,11 @@ combine-as-imports = true
 # Local remnants of the former in-repository score_pytest package must not
 # change import sorting for this now external Bazel-provided test dependency.
 known-third-party = ["score_pytest"]
+
+# Why: Sphinx loads the extensions as `score_*`. An import through
+# `src.extensions` loads the same file again as a second module.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"src.extensions".msg = "Import the extension by its short name, for example `score_mounts`."
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = [

@@ -16,10 +16,9 @@ from pathlib import Path
 from typing import Any, cast
 from urllib.parse import quote
 
-import html_options
-import sphinx_options
 from sphinx.application import Sphinx
 
+from score_layout import html_options, sphinx_options
 from src.helper_lib import Environment, config_setdefault, ws_root_in_git_root
 
 logger = logging.getLogger(__name__)

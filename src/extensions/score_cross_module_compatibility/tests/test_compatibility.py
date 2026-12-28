@@ -15,6 +15,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
+from score_pytest.attribute_plugin import add_test_properties
+from sphinx.application import Sphinx
+from sphinx_needs.need_item import NeedItem, NeedLink
+
 from score_cross_module_compatibility import (
     MANDATORY_ATTRIBUTE,
     MANDATORY_LINK,
@@ -24,9 +28,6 @@ from score_cross_module_compatibility import (
     get_reporter,
     setup,
 )
-from score_pytest.attribute_plugin import add_test_properties
-from sphinx.application import Sphinx
-from sphinx_needs.need_item import NeedItem, NeedLink
 
 
 class FakeNeed(dict[str, object]):
