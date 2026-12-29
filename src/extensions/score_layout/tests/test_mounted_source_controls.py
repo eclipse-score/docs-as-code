@@ -167,6 +167,11 @@ def test_logo_override_preserves_explicit_text(
     assert "alt_text" not in logo
 
 
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
 def test_version_switcher_is_not_fetched_at_build_time() -> None:
     """The switcher is rendered, but the build never downloads versions.json."""
     app = cast(

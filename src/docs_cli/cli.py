@@ -42,6 +42,7 @@ from src.docs_cli.lcov_summary import generate_summary
 from src.helper_lib import (
     Environment,
     find_git_root,
+    get_github_repo_info,
     get_runfiles_dir,
     ws_root_in_git_root,
 )
@@ -208,6 +209,17 @@ def _external_needs_files(config: DocsCliConfig) -> list[str]:
     return list(dict.fromkeys(paths))
 
 
+def _git_output(git_root: Path, *args: str) -> str:
+    """Return the output of a Git command, or an empty string if it fails."""
+    result = subprocess.run(
+        ["git", "-C", str(git_root), *args],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
 def resolve_documentation_metadata(
     config: DocsCliConfig,
 ) -> tuple[str, str]:
@@ -218,6 +230,9 @@ def resolve_documentation_metadata(
 
     if repository:
         doc_name = repository.rsplit("/", 1)[-1]
+    # Use the remote repository name when available.
+    elif git_root and _git_output(git_root, "remote"):
+        doc_name = get_github_repo_info(git_root).rsplit("/", 1)[-1]
     elif git_root:
         doc_name = git_root.name
     elif config.ws_root:
@@ -237,42 +252,13 @@ def resolve_documentation_metadata(
     else:
         doc_ref = ""
 
+    # Prefer the branch name, even when HEAD is also tagged.
     if not doc_ref and git_root:
-        tag = subprocess.run(
-            [
-                "git",
-                "-C",
-                str(git_root),
-                "describe",
-                "--tags",
-                "--exact-match",
-                "HEAD",
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if tag.returncode == 0:
-            doc_ref = tag.stdout.strip()
-        else:
-            branch = subprocess.run(
-                [
-                    "git",
-                    "-C",
-                    str(git_root),
-                    "symbolic-ref",
-                    "--quiet",
-                    "--short",
-                    "HEAD",
-                ],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+        doc_ref = _git_output(git_root, "symbolic-ref", "--quiet", "--short", "HEAD")
 
-            if branch.returncode == 0:
-                doc_ref = branch.stdout.strip()
-
+    # Fall back to an exact tag for detached HEAD.
+    if not doc_ref and git_root:
+        doc_ref = _git_output(git_root, "describe", "--tags", "--exact-match", "HEAD")
     return doc_name, doc_ref
 
 

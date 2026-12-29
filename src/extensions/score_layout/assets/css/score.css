@@ -181,6 +181,9 @@ ul.navbar-nav li a {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    height: auto;
+    max-height: none;
+    gap: 0;
 }
 
 .navbar-brand .logo__title {

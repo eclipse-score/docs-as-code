@@ -84,23 +84,19 @@ def update_config(app: Sphinx, _config: Any):
         **html_options.return_html_context(app),
         **app.config.html_context,
     }
-    default_theme_options = html_options.return_html_theme_options(app)
-    user_theme_options = app.config.html_theme_options
-
-    if "logo" in user_theme_options:
-        logo_options = user_theme_options["logo"].copy()
-        logo_options.setdefault(
-            "text",
-            default_theme_options.get("logo", {}).get("text", ""),
-        )
-    else:
-        logo_options = default_theme_options.get("logo", {}).copy()
-
-    app.config.html_theme_options = {
-        **default_theme_options,
-        **user_theme_options,
-        "logo": logo_options,
+    defaults = html_options.return_html_theme_options(app)
+    options: dict[str, Any] = {
+        **defaults,
+        **app.config.html_theme_options,
     }
+
+    # A project with its own logo must keep its configuration.
+    options["logo"] = {
+        "text": defaults["logo"]["text"],
+        **options["logo"],
+    }
+
+    app.config.html_theme_options = options
 
     logger.debug(f"score_layout __file__: {__file__}")
 
