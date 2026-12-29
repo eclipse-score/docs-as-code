@@ -1,0 +1,31 @@
+{
+  "schema_version": "2",
+  "generated_by": "sphinx_build",
+  "overall_metrics": {
+    "total": 72,
+    "with_code_link": 65,
+    "with_test_link": 58,
+    "fully_linked": 54,
+    "with_code_link_pct": 90.27777777777779,
+    "with_test_link_pct": 80.55555555555556,
+    "fully_linked_pct": 75.0
+  },
+  "metrics_by_type": {
+    "tool_req": {
+      "total": 72,
+      "with_code_link": 65,
+      "with_test_link": 58,
+      "fully_linked": 54,
+      "with_code_link_pct": 90.27777777777779,
+      "with_test_link_pct": 80.55555555555556,
+      "fully_linked_pct": 75.0
+    }
+  },
+  "tests": {
+    "total": 914,
+    "linked_to_requirements": 222,
+    "linked_to_requirements_pct": 24.288840262582056,
+    "broken_references": []
+  },
+  "verification_metrics": {}
+}
