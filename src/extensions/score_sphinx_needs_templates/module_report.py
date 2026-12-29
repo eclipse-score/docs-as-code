@@ -61,8 +61,12 @@ class ReportComponent:
 
 @dataclass
 class ModuleReport:
-    """The module a verification report covers and its component sections."""
+    """The module a verification report belongs to and its component sections.
+
+    ``feature_requirements`` come from the features the report ``covers``.
+    """
 
     module_id: str
     version: str | None
     components: list[ReportComponent]
+    feature_requirements: list[NeedItem]

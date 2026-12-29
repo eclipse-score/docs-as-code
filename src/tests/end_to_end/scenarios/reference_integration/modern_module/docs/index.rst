@@ -120,4 +120,5 @@ chart only if it knows the links that ``needextend`` adds.
    :status: valid
    :verification_method: Automated tests
    :belongs_to: mod__modern_module
+   :covers: feat__platform_feature
    :post_template: module_verification_report
