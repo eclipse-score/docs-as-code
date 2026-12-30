@@ -2891,8 +2891,8 @@
     "repo_name": "score_docs_as_code",
     "hash": "",
     "url": "",
-    "TestType": null,
-    "DerivationTechnique": null,
+    "TestType": "interface-test",
+    "DerivationTechnique": "equivalence-classes",
     "result_text": "",
     "PartiallyVerifies": null,
     "FullyVerifies": null
@@ -2900,7 +2900,7 @@
   {
     "name": "test_mounted_source_controls__test_local_page_keeps_all_source_controls",
     "file": "src/extensions/score_layout/tests/test_mounted_source_controls.py",
-    "line": "212",
+    "line": "217",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
@@ -2914,7 +2914,7 @@
   {
     "name": "test_mounted_source_controls__test_mounted_page_keeps_page_toc",
     "file": "src/extensions/score_layout/tests/test_mounted_source_controls.py",
-    "line": "228",
+    "line": "233",
     "result": "passed",
     "repo_name": "score_docs_as_code",
     "hash": "",
