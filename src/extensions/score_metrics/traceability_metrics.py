@@ -19,7 +19,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 from sphinx.application import Sphinx
@@ -28,13 +27,11 @@ from sphinx_needs.need_item import NeedItem
 from sphinx_needs.views import NeedsView
 
 from score_metamodel import ScoreNeedType
-from score_metamodel.yaml_parser import load_metamodel_data
 
 # Import shared verification metrics helpers
 from src.helper_lib.verification_metrics import (
     count_coverage_filtered,
     count_status_filtered,
-    is_need_in_component,
 )
 
 CALCULATED_METRICS: dict[str, Any] = {}
@@ -128,110 +125,33 @@ def calculate_test_metrics(
     }
 
 
-def calculate_status_and_coverage_metrics(
-    needs_list: list[NeedItem],
-) -> dict[str, dict[str, int]]:
-    """Calculate status distribution and test coverage for a list of needs.
-
-    Version scoping is done by the callers via ``req_in_report_version``.
-
-    Returns a dict with:
-    - status: {valid: int, valid_inspected: int, invalid: int}
-    - coverage: {fully_covered: int, partially_covered: int, not_covered: int}
-    """
-    status_counts = {"valid": 0, "valid_inspected": 0, "invalid": 0}
-    coverage_counts = {"fully_covered": 0, "partially_covered": 0, "not_covered": 0}
-
-    for need in needs_list:
-        # Status distribution
-        status = str(need.get("status", ""))
-        if status in status_counts:
-            status_counts[status] += 1
-
-        # Test coverage (based on verifies_back links)
-        has_fully = bool(need.get("fully_verifies_back"))
-        has_partially = bool(need.get("partially_verifies_back"))
-
-        if has_fully:
-            coverage_counts["fully_covered"] += 1
-        elif has_partially:
-            coverage_counts["partially_covered"] += 1
-        else:
-            coverage_counts["not_covered"] += 1
-
-    return {"status": status_counts, "coverage": coverage_counts}
-
-
-def calculate_verification_metrics(  # noqa: C901
-    all_needs: NeedsView, report_version: str | None = None
+def calculate_verification_metrics(
+    all_needs: NeedsView,
 ) -> dict[str, dict[str, dict[str, dict[str, int]]]]:
-    """Calculate per-component verification metrics for verification reports.
-
-    Args:
-        all_needs: All needs view from Sphinx build.
-        report_version: Optional version to filter requirements by valid_from.
-            Note: Architecture elements are NOT version-filtered as they have
-            no valid_from or derived_from attributes.
-
-    Looks for needs that have belongs_to links to components and calculates
-    status/coverage metrics for requirements and architecture elements.
-    """
+    """Calculate per-component verification status and coverage metrics."""
     verification_metrics: dict[str, dict[str, dict[str, dict[str, int]]]] = {}
+    needs = list(all_needs.values())
+    component_ids = {need["id"] for need in needs if need.get("type") == "comp"}
 
-    # Find all components by looking at Needs with type "comp"
-    component_ids: set[str] = {
-        n["id"] for n in all_needs.values() if n.get("type") == "comp"
-    }
-
-    # Simple version filter function for use with shared helpers
-    def version_filter_func(need: NeedItem, version: str) -> bool:
-        """Simple passthrough to req_in_report_version for shared helpers."""
-        from score_sphinx_needs_templates import req_in_report_version
-
-        return req_in_report_version(need, version)
-
-    # Calculate metrics per component
     for component_id in component_ids:
-        # Requirements (comp_req with satisfied_by pointing to this component)
-        # Version filtering is applied to requirements
-        reqs = [
-            n
-            for n in all_needs.values()
-            if is_need_in_component(n, component_id, "requirements")
-        ]
-
-        if report_version:
-            req_metrics = {
+        verification_metrics[component_id] = {
+            category: {
                 "status": count_status_filtered(
-                    reqs,
+                    needs,
                     component_id,
-                    "requirements",
-                    report_version,
-                    version_filter_func,
+                    category,
+                    version=None,
+                    version_filter_func=None,
                 ),
                 "coverage": count_coverage_filtered(
-                    reqs,
+                    needs,
                     component_id,
-                    "requirements",
-                    report_version,
-                    version_filter_func,
+                    category,
+                    version=None,
+                    version_filter_func=None,
                 ),
             }
-        else:
-            req_metrics = calculate_status_and_coverage_metrics(reqs)
-
-        # Architecture elements (comp_arc_sta, comp_arc_dyn with belongs_to this component)
-        # Version filtering is NOT applied to architecture elements
-        arch = [
-            n
-            for n in all_needs.values()
-            if is_need_in_component(n, component_id, "architecture")
-        ]
-        arch_metrics = calculate_status_and_coverage_metrics(arch)
-
-        verification_metrics[component_id] = {
-            "requirements": req_metrics,
-            "architecture": arch_metrics,
+            for category in ("requirements", "architecture")
         }
 
     return verification_metrics
@@ -246,17 +166,15 @@ def calculate_full_need_metrics(app: Sphinx, include_external: bool):
     global CALCULATED_METRICS
     all_needs: NeedsView = SphinxNeedsData(app.env).get_needs_view()
 
-    raw_metamodel_path = app.config.score_metamodel_yaml
-    override_path = Path(raw_metamodel_path) if raw_metamodel_path else None
-    metamodel = load_metamodel_data(override_path)
-
     # We either get the types that should be considered from the configuration
-    # If none are specified the need types declared in the Metamodel with
-    # the tags 'requirement' are taken
+    # If none are specified, use the registered need types tagged 'requirement'.
+    # This includes types contributed by additional extensions.
     raw = getattr(app.config, "score_metrics_requirement_types", "").strip()
     filter_reqs = [t.strip() for t in raw.split(",") if t.strip()]
     if not filter_reqs:
-        filter_reqs = get_need_types_by_tags(metamodel.needs_types, {"requirement"})
+        filter_reqs = get_need_types_by_tags(
+            app.config.score_need_types, {"requirement"}
+        )
     external_feature_ids = set(
         getattr(app.config, "score_metrics_external_feature_ids", [])
     )
