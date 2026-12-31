@@ -95,13 +95,11 @@ Minimal example (root ``BUILD``)
   The first underscore-separated prefix is removed (for example,
   ``score_docs_as_code`` becomes ``docs_as_code``). If a ``conf.py`` exists,
   it remains authoritative for the root Sphinx build; these macro arguments
-  are not used to override it. They are still published when supplied so an
-  associated child bundle can receive explicit root metadata; supply them
-  explicitly when associated bundles need that metadata. Values are not read
-  back from ``conf.py`` or inherited from it.
-  The root bundle nevertheless publishes the module-derived
-  ``required_in_id`` through the root docs configuration; associated child
-  bundles inherit it and cannot override it locally.
+  are not used to override it.
+
+  ``project_url`` is also required for the ``:needs/<mount_at>`` targets (see
+  :ref:`published_bundle_needs`). Bazel can not read it from a ``conf.py``, so
+  supply it here even when a ``conf.py`` exists.
 
 - ``data`` (list of bazel labels)
   Supporting files for this project's root ``:docs_bundle``. The files are
@@ -124,6 +122,10 @@ Minimal example (root ``BUILD``)
   ``toctree_index``). See :ref:`howto_mount_external_sources` for the full reference.
   An entry can also name a plain file target. Its files then become assets;
   see :ref:`bundle_asset_entries`.
+
+- ``published_needs`` (list of dicts, optional)
+  Bundles below a mounted bundle that other projects can import on their own.
+  See :ref:`published_nested_bundle_needs`.
 
 - ``deps`` (list of bazel labels)
   Additional Bazel dependencies to add to the Python binaries and the virtual environment
@@ -155,11 +157,14 @@ Minimal example (root ``BUILD``)
   - A public ``docs()`` target (``:docs``, or its ``:docs_bundle``). It gives
     the Needs of the whole project as it is published, including the bundles
     that it mounts. Links to them go to the pages where they are published.
+  - ``:needs/<mount_at>`` of a ``docs()`` project: the Needs of one bundle that
+    the project mounts. Links to them go to the pages of that project. Use it
+    to import a part of another project; see :ref:`published_bundle_needs`.
   - A public ``docs_bundle`` target. It gives the Needs of that bundle's own
-    pages, not those of the bundles mounted below it. A bundle is not
-    published by itself, so links to its Needs can not go to the page where
-    a project mounts it. Prefer the ``docs()`` target of the project that
-    publishes them.
+    pages, not those of the bundles mounted below it. A bundle does not know
+    where it is published, so links to its Needs do not go to a real page.
+    Use it between bundles of the same repository. To link to another
+    project, use one of the entries above.
   - ``:needs_json_file`` of a ``docs()`` project: the same Needs as its
     ``:docs``. Still accepted; prefer ``:docs``. ``:needs_json`` remains
     accepted as a deprecated form without a warning for now.
@@ -246,7 +251,7 @@ site).
        visibility = ["//visibility:public"],
    )
 
-Signature: ``docs_bundle(name, source_dir = None, srcs = [], data = [], entry_doc = "index", bundles = [], code_targets = [], primary_need_id = None, root_docs = None, visibility = None, external_needs = [])``.
+Signature: ``docs_bundle(name, source_dir = None, srcs = [], data = [], entry_doc = "index", bundles = [], code_targets = [], primary_need_id = None, visibility = None, external_needs = [])``.
 
 - ``source_dir`` (string, optional)
   Directory holding the bundle's own doc sources. It is globbed the same way as
@@ -329,33 +334,95 @@ Signature: ``docs_bundle(name, source_dir = None, srcs = [], data = [], entry_do
    selected Need receives bundle-level target metadata. The ID is independent
    of the Bazel bundle target name.
 
-- ``root_docs`` (bazel label, optional)
-  Root documentation target whose structured project configuration and
-  metamodel are used by this bundle's standalone Needs export. For a root
-  documentation target declared in the same repository's root package, use
-  ``//:docs``. The reference is resolved to an internal configuration target,
-  so the bundle does not depend on the root bundle's composed content. It is
-  deliberately opt-in: standalone bundles otherwise keep their own local
-  configuration. The generated ``docs.__internal__.config`` target is an
-  implementation detail and is not part of the public target surface; it
-  publishes a structured provider for the bundle rule to consume.
-  This includes the effective ``required_in_id`` namespace; a bundle associated
-  with root docs cannot override it locally. A ``conf.py`` is never inherited.
-
-  The root project's ``project_url`` is resolved for the declaring bundle by
-  appending its workspace-relative Bazel package path.
-
 - ``external_needs`` (list of bazel labels, optional)
   Needs that this bundle's pages can link to, but that other targets own;
   the same values as :ref:`docs(external_needs) <external_needs_attribute>`.
-  Only the bundle's own Needs export (``needs_local``) loads them. They are
-  not part of that export, and their pages are not mounted. A project that
-  mounts the bundle does not get them: it must mount them too, or name them
-  in its own ``external_needs``.
+  The bundle's own Needs export (``needs_local``) loads them, and so does
+  ``:needs/<mount_at>`` of a project that mounts the bundle. They are not part
+  of these exports, and their pages are not mounted. The full build of a
+  project that mounts the bundle does not get them: it must mount them too, or
+  name them in its own ``external_needs``.
+
+  For ``:needs/<mount_at>``, this list must also cover the links in the pages
+  of the bundles mounted below this one.
 
   Do not name the project that mounts the bundle: its published Needs already
   contain the bundle's own Needs, so the build fails on duplicate IDs. See
   :ref:`howto_bundle_external_needs`.
+
+.. _published_bundle_needs:
+
+Published Needs of one bundle
+-----------------------------
+
+``docs()`` creates a public target ``:needs/<mount_at>`` for each bundle that
+the project mounts directly. It gives the Needs of this bundle, including the
+bundles mounted below it. Another project can import them without the rest of
+the project:
+
+.. code-block:: starlark
+
+   # Module "score_platform" publishes the feature at "features/thermal".
+   docs(
+       bundles = [{"bundle": "//thermal:docs", "mount_at": "features/thermal"}],
+       project = "Platform",
+       project_url = "https://example.org/platform",
+   )
+
+   # Another module. Links go to
+   # https://example.org/platform/main/features/thermal/...
+   docs(
+       external_needs = ["@score_platform//:needs/features/thermal"],
+       # ...
+   )
+
+- Sphinx builds only the pages of the bundle, not the whole project.
+- The build uses the ``project``, ``project_url`` and ``metamodel`` of the
+  project. It does not use a ``conf.py``.
+- The bundle does not name the project. When two projects mount the same
+  bundle, each has its own target with its own links. Import only one of them:
+  they contain the same Need IDs.
+- The path of the target is the ``mount_at`` path. When the project moves the
+  bundle, the label changes too.
+- There is no target when ``project_url`` is not set in ``docs()``, when the
+  bundle is mounted at the root of the project, when several entries in
+  ``bundles`` have the same ``mount_at``, or when ``mount_at`` has characters
+  other than letters, digits and ``-_./+=,@~#%``. There is also none when the
+  repository has a Bazel package at that path, for example
+  ``needs/features/BUILD``.
+- The bundle needs pages of its own. The target of a bundle that only mounts
+  other bundles does not build.
+- As in the full build, bundles that another module mounts from a third module
+  are not included.
+
+.. _published_nested_bundle_needs:
+
+Nested bundles
+~~~~~~~~~~~~~~
+
+The Needs of a nested bundle are part of the target of the bundle that mounts
+it. To let other projects import the nested bundle on its own, list it in
+``published_needs`` with its full path in the project:
+
+.. code-block:: starlark
+
+   # "//thermal:docs" mounts "//thermal/sensors:docs" at "sensors".
+   docs(
+       bundles = [{"bundle": "//thermal:docs", "mount_at": "features/thermal"}],
+       published_needs = [{
+           "bundle": "//thermal/sensors:docs",
+           "mount_at": "features/thermal/sensors",
+       }],
+       # ...
+   )
+
+This creates ``:needs/features/thermal/sensors``. ``docs()`` can not do this
+without the entry, because Bazel does not show it what another bundle mounts.
+The build of the target fails when the bundle is not at this path.
+
+The project must be able to see the nested bundle (``visibility``). Import
+either the nested bundle or the bundle around it, not both: they contain the
+same Need IDs.
 
 .. _bundle_asset_entries:
 

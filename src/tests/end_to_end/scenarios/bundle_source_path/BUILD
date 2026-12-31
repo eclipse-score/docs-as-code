@@ -13,9 +13,11 @@
 
 load("@score_docs_as_code//:docs.bzl", "docs")
 
+exports_files(["metamodel.yaml"])
+
 # The bundle's ID feature part ("thermal") is part of its Bazel package, not of
-# its mount point. The ID check must accept it both here and in the bundle's
-# standalone Needs build.
+# its mount point. The ID check must accept it both here and in the build of
+# this one bundle (``needs/parts``).
 docs(
     bundles = [{
         "bundle": "//bundle_source_path/features/thermal:docs",

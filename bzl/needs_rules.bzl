@@ -19,11 +19,7 @@ explicit action inputs; a manifest by itself does not make the files named by
 that manifest available inside a sandbox.
 """
 
-load(
-    "@score_docs_as_code//:bzl/bundle_rules.bzl",
-    "DocsBundleInfo",
-    "sphinx_config_options",
-)
+load("@score_docs_as_code//:bzl/bundle_rules.bzl", "DocsBundleInfo")
 
 def _shell_quote(value):
     """Put *value* in single quotes, so that ``shlex.split`` in the docs CLI
@@ -33,6 +29,29 @@ def _shell_quote(value):
     an escaped quote, start a new quoted part.
     """
     return "'" + value.replace("'", "'\\''") + "'"
+
+def _external_needs_outside(bundle, external_needs):
+    """Give the external Needs files that are not from a bundle in ``bundle``.
+
+    A bundle can name a bundle that it mounts in its ``external_needs``: its
+    own Needs export has only its own pages, so it needs the Needs of the
+    mounted bundle from outside. In a build of the full bundle, these pages are
+    part of the build. Then the same Needs from outside would be duplicates.
+    """
+    own_bundles = {entry.bundle_label: True for entry in bundle.entries}
+    result = []
+    for file in external_needs:
+        # ``owner`` is the target that creates the file. For the own Needs
+        # export of a bundle, it is ``<bundle>.__internal__.needs_local``. For
+        # the Needs of a whole project, it is one of two targets of docs(),
+        # and the bundle of that project is always ``docs_bundle``.
+        if file.owner.name in ("needs_json", "needs_json_file"):
+            bundle_name = "docs_bundle"
+        else:
+            bundle_name = file.owner.name.removesuffix(".__internal__.needs_local")
+        if str(file.owner.same_package_label(bundle_name)) not in own_bundles:
+            result.append(file)
+    return result
 
 def _sphinx_docs_impl(ctx):
     """Run Sphinx against the Bazel execution-root source tree."""
@@ -46,40 +65,30 @@ def _sphinx_docs_impl(ctx):
     if not bundle.own_source_files.to_list():
         fail("Sphinx requires a bundle with direct documentation sources")
 
-    bundle_config = bundle.config
     config_file = ctx.file.config
-    if config_file:
-        # A checked-in conf.py owns Sphinx configuration. In particular, do
-        # not inject the bundle's fallback metamodel because that would
-        # override ``score_metamodel_yaml`` configured by conf.py.
-        config_options = []
-        metamodel_file = ctx.file.score_metamodel_yaml
-    else:
-        # Serialize the semantic provider values only at the action boundary.
-        # ``required_in_id`` is the effective value from the bundle provider;
-        # the bundle's root-docs association has already supplied it when this
-        # is a child bundle.
-        config_options = sphinx_config_options(
-            project = bundle_config.project,
-            project_url = bundle_config.project_url,
-            required_in_id = bundle_config.required_in_id,
-        )
+    metamodel_file = ctx.file.score_metamodel_yaml
+    config_options = ctx.attr.config_options
+    if not config_file:
+        # Without a checked-in conf.py, the launcher uses Sphinx's ``-C`` mode,
+        # and all configuration comes from these options.
+        if not config_options:
+            fail("Sphinx Needs action requires structured configuration options")
+        if not metamodel_file:
+            fail("Sphinx Needs action requires a metamodel")
 
-        # Configuration-free actions need a concrete metamodel input. Use an
-        # explicitly supplied label first, then the bundle's inherited default.
-        metamodel_file = ctx.file.score_metamodel_yaml or bundle_config.metamodel
-    if not config_file and not config_options:
-        fail("Sphinx Needs action requires structured configuration options")
-    if not config_file and not metamodel_file:
-        fail("Sphinx Needs action requires a metamodel")
+        # The start page of the build. Only the bundle itself knows it: docs()
+        # also declares this action for bundles of other packages.
+        own_entry = [entry for entry in bundle.entries if entry.root_bundle][0]
+        config_options = config_options + ["--define=master_doc=" + own_entry.entry_doc]
+    external_needs = ctx.files.external_needs
+    if ctx.attr.drop_mounted_external_needs:
+        external_needs = _external_needs_outside(bundle, external_needs)
 
     # File labels provide execroot-relative paths for this action's sandbox.
     # Pass them through the environment variables consumed by the CLI; reserve
     # the JSON option list for non-path Sphinx overrides.
     # Encode option lists as JSON so spaces, quotes and '=' survive the
-    # environment boundary. A missing config file tells the launcher to use
-    # Sphinx's ``-C`` mode; structured configuration then arrives as CLI
-    # overrides instead of a generated ``conf.py``.
+    # environment boundary.
     env = {
         "ACTION": "build_needs_json",
         "SOURCE_DIRECTORY": bundle.source_dir_execroot_path,
@@ -92,7 +101,7 @@ def _sphinx_docs_impl(ctx):
         # ``$(rlocationpaths)`` gives ``bazel run`` (see docs()): each path in
         # shell quotes, separated by spaces. The docs CLI reads both the same
         # way. Why quotes: a Bazel package name may contain spaces.
-        "EXTERNAL_NEEDS_FILES": " ".join([_shell_quote(f.path) for f in ctx.files.external_needs]),
+        "EXTERNAL_NEEDS_FILES": " ".join([_shell_quote(f.path) for f in external_needs]),
         "SCORE_SOURCELINKS": (
             ctx.file.score_sourcelinks_json.path if ctx.file.score_sourcelinks_json else ""
         ),
@@ -123,7 +132,7 @@ def _sphinx_docs_impl(ctx):
                 ctx.file.score_sourcelinks_json,
                 ctx.file.mounts_manifest,
             ] if file] + assets +
-            ctx.files.data + ctx.files.tools + ctx.files.external_needs,
+            ctx.files.data + ctx.files.tools + external_needs,
             transitive = [bundle.own_source_files],
         ),
         outputs = [output],
@@ -138,6 +147,9 @@ sphinx_docs = rule(
     attrs = {
         "bundle": attr.label(providers = [DocsBundleInfo], mandatory = True),
         "config": attr.label(allow_single_file = True),
+        # The Sphinx options from sphinx_config_options(). Only for a build
+        # without ``config``: a checked-in conf.py is the only configuration.
+        "config_options": attr.string_list(),
         "data": attr.label_list(allow_files = True),
         "tools": attr.label_list(allow_files = True),
         # Typed labels let the action pass their execroot paths through the
@@ -150,6 +162,9 @@ sphinx_docs = rule(
         # pages of this build can link to their Needs, but this build does not
         # export them in its own needs.json.
         "external_needs": attr.label_list(allow_files = True),
+        # True for the published Needs of a mounted bundle. Why: see
+        # _external_needs_outside().
+        "drop_mounted_external_needs": attr.bool(default = False),
         "extra_opts": attr.string_list(),
         # The launcher runs on the build host and carries extension runfiles.
         "sphinx": attr.label(cfg = "exec", executable = True, mandatory = True),
