@@ -237,8 +237,11 @@ def draw_report_bars(rows: Sequence[BarRow], *, show_counts: bool = True) -> Fig
             )
     axes.set_xlim(0, 100)
     axes.set_ylim(len(rows) - 0.5, -0.5)
+    # A label can be a Need title. "$...$" in it is not math.
     axes.set_yticks(
-        range(len(rows)), [textwrap.fill(row.label, _LABEL_WRAP) for row in rows]
+        range(len(rows)),
+        [textwrap.fill(row.label, _LABEL_WRAP) for row in rows],
+        parse_math=False,
     )
     axes.set_xticks(range(0, 101, 25), [f"{tick}%" for tick in range(0, 101, 25)])
     axes.tick_params(length=0, labelsize=_FONT_SIZE)
