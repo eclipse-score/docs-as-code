@@ -62,8 +62,7 @@ EMPTY = "—"
 
 HEADERS = (
     "Feature",
-    "Involved modules (maturity)",
-    "Components",
+    "Modules (maturity)",
     "Feature requirement status",
     "Feature requirement test coverage",
     "Component requirement status",
@@ -76,25 +75,24 @@ HEADERS = (
 
 @dataclass
 class Status:
-    """``valid`` and ``valid_inspected`` both count as valid.
-
-    The overview does not split by safety class, so it cannot tell an
-    inspected ASIL B Need from a QM one that is not inspected by design.
-    """
+    """Count requirement statuses for one safety class."""
 
     valid: int = 0
+    valid_inspected: int = 0
     invalid: int = 0
 
     @property
     def total(self) -> int:
-        return self.valid + self.invalid
+        return self.valid + self.valid_inspected + self.invalid
 
     def add(self, counts: Mapping[str, int]) -> None:
-        self.valid += counts["valid"] + counts["valid_inspected"]
+        self.valid += counts["valid"]
+        self.valid_inspected += counts["valid_inspected"]
         self.invalid += counts["invalid"]
 
     def __iadd__(self, other: Status) -> Status:
         self.valid += other.valid
+        self.valid_inspected += other.valid_inspected
         self.invalid += other.invalid
         return self
 
@@ -151,25 +149,55 @@ class FeatureRow:
     # module ID -> (title, maturity, its module verification report if exactly one)
     modules: dict[str, tuple[str, str, Need | None]] = field(default_factory=dict)
     components: int = 0
-    feat_status: Status = field(default_factory=Status)
-    feat_coverage: Coverage = field(default_factory=Coverage)
-    comp_status: Status = field(default_factory=Status)
-    comp_coverage: Coverage = field(default_factory=Coverage)
+    feat_status: dict[str, Status] = field(
+        default_factory=lambda: {
+            "ASIL_B": Status(),
+            "QM": Status(),
+        }
+    )
+    feat_coverage: dict[str, Coverage] = field(
+        default_factory=lambda: {
+            "ASIL_B": Coverage(),
+            "QM": Coverage(),
+        }
+    )
+    comp_status: dict[str, Status] = field(
+        default_factory=lambda: {
+            "ASIL_B": Status(),
+            "QM": Status(),
+        }
+    )
+    comp_coverage: dict[str, Coverage] = field(
+        default_factory=lambda: {
+            "ASIL_B": Coverage(),
+            "QM": Coverage(),
+        }
+    )
     lines: Measured = field(default_factory=Measured)
     branches: Measured = field(default_factory=Measured)
-    workproducts_found: int = 0
-    workproducts_expected: int = 0
+
+    workproducts_valid: int = 0
+    workproducts_draft: int = 0
+    workproducts_invalid: int = 0
+    workproducts_missing: int = 0
 
     def __iadd__(self, other: FeatureRow) -> FeatureRow:
         self.components += other.components
-        self.feat_status += other.feat_status
-        self.feat_coverage += other.feat_coverage
-        self.comp_status += other.comp_status
-        self.comp_coverage += other.comp_coverage
+        for safety in SAFETY_CLASSES:
+            self.feat_status[safety] += other.feat_status[safety]
+        for safety in SAFETY_CLASSES:
+            self.feat_coverage[safety] += other.feat_coverage[safety]
+        for safety in SAFETY_CLASSES:
+            self.comp_status[safety] += other.comp_status[safety]
+        for safety in SAFETY_CLASSES:
+            self.comp_coverage[safety] += other.comp_coverage[safety]
         self.lines += other.lines
         self.branches += other.branches
-        self.workproducts_found += other.workproducts_found
-        self.workproducts_expected += other.workproducts_expected
+        self.workproducts_valid += other.workproducts_valid
+        self.workproducts_draft += other.workproducts_draft
+        self.workproducts_invalid += other.workproducts_invalid
+        self.workproducts_missing += other.workproducts_missing
+
         return self
 
 
@@ -308,8 +336,8 @@ class Overview:
 
 
 def _count(
-    status: Status,
-    coverage: Coverage,
+    status: dict[str, Status],
+    coverage: dict[str, Coverage],
     reqs: list[Need],
     owner_id: str,
     category: str,
@@ -318,8 +346,8 @@ def _count(
     """Add the requirements of one owner, counted like the report charts."""
     for safety in SAFETY_CLASSES:
         args = (reqs, owner_id, category, scope.version, scope.req_in_version, safety)
-        status.add(count_status_filtered(*args))
-        coverage.add(count_coverage_filtered(*args))
+        status[safety].add(count_status_filtered(*args))
+        coverage[safety].add(count_coverage_filtered(*args))
 
 
 def _add_component(
@@ -351,14 +379,21 @@ def _add_component(
     row.lines.add(summary.get("lines", {}))
     row.branches.add(summary.get("branches", {}))
     component_title = str(component["title"])
-    row.workproducts_expected += len(workproducts)
-    row.workproducts_found += sum(
-        any(
-            workproduct_document_matches(doc, wp, component_id, component_title)
+    for wp_id in workproducts:
+        matching_documents = [
+            doc
             for doc in index.documents
-        )
-        for wp in workproducts
-    )
+            if workproduct_document_matches(doc, wp_id, component_id, component_title)
+        ]
+
+        if not matching_documents:
+            row.workproducts_missing += 1
+        elif any(doc.get("status") == "valid" for doc in matching_documents):
+            row.workproducts_valid += 1
+        elif any(doc.get("status") == "draft" for doc in matching_documents):
+            row.workproducts_draft += 1
+        else:
+            row.workproducts_invalid += 1
 
 
 def collect_feature_rows(
@@ -458,38 +493,107 @@ def _dot(text: str, color: str) -> str:
     )
 
 
-def _status_bar(status: Status) -> str | None:
-    return _bar(
-        [(status.valid, GREEN, "valid"), (status.invalid, RED, "invalid")],
-        f"{_percent(status.valid, status.total)} valid",
-    )
+def _status_bar(status: dict[str, Status]) -> str | None:
+    """Render ASIL B above QM using the shared report status colours."""
+    asil = status["ASIL_B"]
+    qm = status["QM"]
 
-
-def _test_coverage_bar(coverage: Coverage) -> str | None:
-    return _bar(
+    asil_bar = _bar(
         [
-            (coverage.fully, GREEN, "fully covered"),
-            (coverage.partially, ORANGE, "partially covered"),
-            (coverage.not_covered, RED, "not covered"),
+            (asil.valid_inspected, GREEN, "valid_inspected"),
+            (asil.valid, YELLOW, "valid"),
+            (asil.invalid, RED, "invalid"),
         ],
-        f"{_percent(coverage.fully, coverage.total)} fully, "
-        f"{_percent(coverage.partially, coverage.total)} partly",
+        (
+            f"ASIL B: {_percent(asil.valid, asil.total)} valid, "
+            f"{_percent(asil.valid_inspected, asil.total)} inspected, "
+            f"{_percent(asil.invalid, asil.total)} invalid"
+        ),
     )
+
+    qm_valid = qm.valid + qm.valid_inspected
+    qm_bar = _bar(
+        [
+            (qm_valid, GREEN, "valid"),
+            (qm.invalid, RED, "invalid"),
+        ],
+        (
+            f"QM: {_percent(qm_valid, qm.total)} valid, "
+            f"{_percent(qm.invalid, qm.total)} invalid"
+        ),
+    )
+
+    if asil_bar is None and qm_bar is None:
+        return None
+
+    return f'<div class="score-vo-safety-status">{asil_bar or ""}{qm_bar or ""}</div>'
+
+
+def _test_coverage_bar(coverage: dict[str, Coverage]) -> str | None:
+    """Render separate test coverage bars for ASIL B and QM."""
+
+    bars = []
+
+    for safety, label in (("ASIL_B", "ASIL B"), ("QM", "QM")):
+        values = coverage[safety]
+
+        bar = _bar(
+            [
+                (values.fully, GREEN, "fully covered"),
+                (values.partially, ORANGE, "partially covered"),
+                (values.not_covered, RED, "not covered"),
+            ],
+            (
+                f"{label}: "
+                f"{_percent(values.fully, values.total)} fully, "
+                f"{_percent(values.partially, values.total)} partially, "
+                f"{_percent(values.not_covered, values.total)} not covered"
+            ),
+        )
+
+        if bar is not None:
+            bars.append(bar)
+
+    if not bars:
+        return None
+
+    return '<div class="score-vo-safety-coverage">' + "".join(bars) + "</div>"
 
 
 def _measured_dot(measured: Measured) -> str | None:
     if not measured.total:
         return None
     percent = 100 * measured.covered / measured.total
-    color = next(c for limit, c in COVERAGE_BANDS if percent >= limit)
-    return _dot(f"{round(percent)}%", color)
+    return f"{round(percent)}%"
 
 
-def _workproduct_dot(found: int, expected: int) -> str | None:
-    if not expected:
+def _workproduct_bar(row: FeatureRow) -> str | None:
+    """Render work-product status distribution as a proportional bar."""
+
+    valid = row.workproducts_valid
+    draft = row.workproducts_draft
+    invalid = row.workproducts_invalid
+    missing = row.workproducts_missing
+
+    total = valid + draft + invalid + missing
+
+    if total == 0:
         return None
-    color = GREEN if found == expected else (YELLOW if found else RED)
-    return _dot(f"{found}/{expected}", color)
+
+    return _bar(
+        [
+            (valid, GREEN, "valid"),
+            (draft, YELLOW, "draft"),
+            (invalid, ORANGE, "invalid"),
+            (missing, RED, "missing"),
+        ],
+        (
+            f"{_percent(valid, total)} valid, "
+            f"{_percent(draft, total)} draft, "
+            f"{_percent(invalid, total)} invalid, "
+            f"{_percent(missing, total)} missing"
+        ),
+    )
 
 
 def _rst(text: str) -> str:
@@ -520,7 +624,7 @@ def _report_link(title: str, report: Need | None, anchor: str = "") -> str:
 
 
 def _text_cells(row: FeatureRow, feature: str, total: bool = False) -> list[str]:
-    modules = ", ".join(
+    modules = "\n\n".join(
         f"{_report_link(title, report)} ({_rst(maturity)})"
         for title, maturity, report in sorted(
             row.modules.values(), key=lambda m: (m[0], m[1])
@@ -530,7 +634,6 @@ def _text_cells(row: FeatureRow, feature: str, total: bool = False) -> list[str]
         feature,
         # Every module is already listed in the rows above the total.
         "" if total else modules or EMPTY,
-        str(row.components),
     ]
 
 
@@ -542,7 +645,7 @@ def _html_cells(row: FeatureRow) -> list[str | None]:
         _test_coverage_bar(row.comp_coverage),
         _measured_dot(row.lines),
         _measured_dot(row.branches),
-        _workproduct_dot(row.workproducts_found, row.workproducts_expected),
+        _workproduct_bar(row),
     ]
 
 
@@ -550,7 +653,12 @@ def _cell_lines(content: str | None, first: bool) -> list[str]:
     """One list-table cell; ``None`` is an empty figure, ``<`` starts HTML."""
     bullet = "   * - " if first else "     - "
     if content is None or not content.startswith("<"):
-        return [f"{bullet}{EMPTY if content is None else content}".rstrip()]
+        text = EMPTY if content is None else content
+        parts = text.split("\n")
+        return [
+            f"{bullet}{parts[0]}".rstrip(),
+            *(f"       {part}" if part else "" for part in parts[1:]),
+        ]
     return [f"{bullet}.. raw:: html", "", f"          {content}"]
 
 
