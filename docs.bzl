@@ -22,8 +22,8 @@ Both macros accept ``external_needs``: Needs of other targets that their pages
 can link to. A ``docs()`` label there gives the Needs of that project as it is
 published. A ``docs_bundle`` label gives the Needs of that bundle's own
 pages. A bundle can associate itself with a
-repository's root docs configuration without depending on the root bundle's
-composed content.
+repository's root docs configuration. Its standalone Needs export reads
+the published mount metadata without including the root bundle's source files.
 """
 
 # Multiple approaches are available to build the same documentation output:
@@ -143,6 +143,7 @@ def _needs_sphinx_docs(
         score_metamodel_yaml = None,
         tools = [],
         sphinx_build_data = [],
+        publishing_bundle = None,
         visibility = None):
     """Declare one Bazel action that runs Sphinx's Needs builder.
 
@@ -167,6 +168,7 @@ def _needs_sphinx_docs(
     sphinx_docs(
         name = name,
         bundle = bundle,
+        publishing_bundle = publishing_bundle,
         # A source conf.py is an optional action input. When it is absent,
         # ``config_options`` puts the structured settings on Sphinx's command
         # line and the launcher selects configuration-free mode.
@@ -344,10 +346,10 @@ def _declare_docs_bundle(
                        Need receives bundle-level target metadata.
       root_docs_config: Internal provider target for the root bundle's
                          structured ``docs()`` configuration.
-      is_root_bundle: Whether this is the project root bundle. Root bundles
-                      retain the configured canonical project URL.
                          Public callers provide the corresponding ``root_docs``
                          label instead.
+      is_root_bundle: Whether this is the project root bundle. A root bundle
+                      has no own Needs export; ``needs_json`` has its Needs.
       visibility: Target visibility.
       **kwargs: Additional attributes forwarded to the underlying rule.
     """
@@ -409,7 +411,6 @@ def _declare_docs_bundle(
         code_files = code_files,
         primary_need_id = primary_need_id,
         root_docs_config = root_docs_config,
-        is_root_bundle = is_root_bundle,
         visibility = visibility,
         **kwargs
     )
@@ -468,7 +469,6 @@ def _declare_docs_bundle(
         code_targets = code_targets,
         code_files = code_files,
         root_docs_config = root_docs_config,
-        is_root_bundle = is_root_bundle,
         visibility = visibility,
         tags = ["manual"],
     )
@@ -504,7 +504,8 @@ def _declare_bundle_local_needs(
         mounts_manifest,
         data = [],
         visibility = None,
-        resolved_external_needs_labels = []):
+        resolved_external_needs_labels = [],
+        publishing_bundle = None):
     """Create the own Needs export of a ``docs_bundle``.
 
     The export uses Sphinx's configuration-free mode with structured baseline
@@ -530,6 +531,7 @@ def _declare_bundle_local_needs(
     _needs_sphinx_docs(
         name = needs_local_builder,
         bundle = source_bundle,
+        publishing_bundle = publishing_bundle,
         config = None,
         sphinx_build_deps = sphinx_build_deps,
         sphinx_build_data = data,
@@ -579,8 +581,8 @@ def docs_bundle(
     distinct home while allowing ``docs()`` to use the shared declaration for
     the project root. ``root_docs`` associates the bundle with the root
     documentation project's structured configuration, including
-    ``required_in_id``, without making it depend on the root bundle's composed
-    documentation sources.
+    ``required_in_id``. The bundle does not depend on the root bundle. Only its
+    own Needs export does, to look up where the root project mounts the bundle.
 
     ``external_needs`` takes the same values as in ``docs()``: the pages of
     this bundle can link to these Needs. Only the bundle's own Needs export
@@ -601,6 +603,19 @@ def docs_bundle(
         **kwargs
     )
 
+    # The bundle's own Needs export looks up where the root project mounts this
+    # bundle, so that links go to the published pages. Only the export depends
+    # on the root project's bundle; the public bundle does not.
+    publishing_bundle = None
+    if root_docs != None:
+        publishing_bundle = select({
+            # This export is itself analyzed for such a lookup, because the
+            # root project mounts a page generated from it. Another lookup
+            # here would be a dependency cycle (see bzl/needs_rules.bzl).
+            Label("//src:is_published_mount_lookup"): None,
+            "//conditions:default": str(root_docs).rsplit(":", 1)[0] + ":docs_bundle",
+        })
+
     # The bundle above may contain child bundles. Its own Needs export reads
     # the own-only view instead, so it holds only the Needs of this bundle.
     _declare_bundle_local_needs(
@@ -614,6 +629,7 @@ def docs_bundle(
         data = data,
         visibility = visibility,
         resolved_external_needs_labels = _resolve_external_needs_labels(external_needs),
+        publishing_bundle = publishing_bundle,
     )
 
 def _missing_requirements(deps):
@@ -704,8 +720,7 @@ def docs(
                 configuration override.
       project_url: Optional project URL. Required with ``project`` when no
                    root ``conf.py`` exists; passed to Sphinx as a structured
-                   configuration override. The calling Bazel package path is
-                   appended relative to the workspace.
+                   configuration override.
       data: Additional files owned by this project's root ``:docs_bundle``.
         This is shorthand for declaring supporting/runtime files in that root
         bundle; mounted child content belongs in the child

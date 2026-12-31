@@ -14,6 +14,7 @@
 load("@aspect_rules_py//py:defs.bzl", "py_library")
 load("@rules_python//python:pip.bzl", "compile_pip_requirements")
 load("@score_tools//score_pytest:pytest.bzl", "score_pytest")
+load("//:bzl/needs_rules.bzl", "published_mount_lookup_flag")
 load(":plantuml.bzl", "plantuml_binary")
 
 # These are only exported because they're passed as files to the //docs.bzl
@@ -49,6 +50,22 @@ filegroup(
         "//src/extensions/score_sync_toml:all_sources",
         "//src/helper_lib:all_sources",
     ],
+    visibility = ["//visibility:public"],
+)
+
+# On while a bundle's own Needs export looks up where a project mounts the
+# bundle. Never set it by hand: bzl/needs_rules.bzl turns it on and explains why.
+published_mount_lookup_flag(
+    name = "published_mount_lookup",
+    build_setting_default = False,
+    visibility = ["//visibility:public"],
+)
+
+# The condition for select() in docs_bundle(), which runs in the packages of
+# consumers. So it must be public.
+config_setting(
+    name = "is_published_mount_lookup",
+    flag_values = {":published_mount_lookup": "True"},
     visibility = ["//visibility:public"],
 )
 

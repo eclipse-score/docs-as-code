@@ -25,6 +25,51 @@ load(
     "sphinx_config_options",
 )
 
+# How an own Needs export finds the page path of its bundle
+# ---------------------------------------------------------
+# Only the project that mounts a bundle (its publisher) knows where the pages
+# of the bundle end up. So the Needs action reads the mount from the
+# publisher's ``:docs_bundle`` (attribute ``publishing_bundle``).
+#
+# The publisher may also mount a page that is generated from this same Needs
+# export. A plain dependency would then be a cycle, which Bazel rejects:
+#
+#   Needs export -> publisher -> generated page -> Needs export
+#
+# Bazel can analyze one target several times, with different build settings
+# (a "configuration"), and treats each result as a separate node of the
+# dependency graph. The mount lookup uses this. It analyzes the publisher with
+# the flag ``//src:published_mount_lookup`` turned on, and with this flag on, a
+# Needs export has no ``publishing_bundle`` (see docs_bundle() in docs.bzl):
+#
+#   Needs export -> publisher (lookup) -> generated page (lookup)
+#                -> Needs export (lookup), which does not look up a mount
+#
+# The lookup reads only a path from the result of the analysis. Bazel builds
+# no files of the publisher for it.
+
+def _published_mount_lookup_flag_impl(_ctx):
+    """Do nothing: only the value of the flag matters, and select() reads it."""
+    return []
+
+published_mount_lookup_flag = rule(
+    implementation = _published_mount_lookup_flag_impl,
+    # Not a command-line flag. Only the transition below turns it on.
+    build_setting = config.bool(flag = False),
+    doc = "Build setting that is on while a Needs export looks up its published mount.",
+)
+
+def _published_mount_lookup_transition_impl(_settings, _attr):
+    """Turn the lookup flag on for the dependency that uses this transition."""
+    return {"//src:published_mount_lookup": True}
+
+# A transition changes build settings for one dependency and everything below.
+_published_mount_lookup_transition = transition(
+    implementation = _published_mount_lookup_transition_impl,
+    inputs = [],
+    outputs = ["//src:published_mount_lookup"],
+)
+
 def _shell_quote(value):
     """Put *value* in single quotes, so that ``shlex.split`` in the docs CLI
     gets it back as one word, even if it contains spaces or quotes.
@@ -59,11 +104,37 @@ def _sphinx_docs_impl(ctx):
         # ``required_in_id`` is the effective value from the bundle provider;
         # the bundle's root-docs association has already supplied it when this
         # is a child bundle.
+        project_url = bundle_config.project_url
+        published_mount = ""
+        if ctx.attr.publishing_bundle:
+            # The own-only bundle entry has the public bundle's label. The
+            # publisher's entries already contain fully rebased mount paths,
+            # including all intermediate mounts. Read only the scalar path
+            # here, without adding the publisher's source files to the action.
+            bundle_label = bundle.entries[0].bundle_label
+
+            # Bazel gives a list for an attribute with a transition, even
+            # though this one always holds a single target.
+            publisher = ctx.attr.publishing_bundle[0][DocsBundleInfo]
+            matches = [
+                entry.mount_at
+                for entry in publisher.entries
+                if entry.bundle_label == bundle_label
+            ]
+            if matches:
+                published_mount = matches[0]
+            else:
+                # A bundle can inherit project configuration without being
+                # mounted by that project. It has no published URL in that case.
+                project_url = ""
+
         config_options = sphinx_config_options(
             project = bundle_config.project,
-            project_url = bundle_config.project_url,
+            project_url = project_url,
             required_in_id = bundle_config.required_in_id,
         )
+        if project_url and published_mount:
+            config_options.append("--define=published_mount=" + published_mount)
 
         # Configuration-free actions need a concrete metamodel input. Use an
         # explicitly supplied label first, then the bundle's inherited default.
@@ -137,6 +208,13 @@ sphinx_docs = rule(
     implementation = _sphinx_docs_impl,
     attrs = {
         "bundle": attr.label(providers = [DocsBundleInfo], mandatory = True),
+        # The ``:docs_bundle`` of the project that publishes ``bundle``. Used
+        # only to look up the mount; its files are not inputs of the action.
+        # The transition prevents a dependency cycle, see the top of this file.
+        "publishing_bundle": attr.label(
+            providers = [DocsBundleInfo],
+            cfg = _published_mount_lookup_transition,
+        ),
         "config": attr.label(allow_single_file = True),
         "data": attr.label_list(allow_files = True),
         "tools": attr.label_list(allow_files = True),
