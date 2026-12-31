@@ -318,8 +318,8 @@ Versioning
   :tags: Documents
   :implemented: YES
   :version: 1
-  :parent_covered: YES
-  :satisfies: gd_req__doc_types[version==1]
+  :parent_covered: YES: Together with the other type requirements
+  :satisfies: gd_req__doc_types[version==1], gd_req__process_management_build_blocks[version==1]
 
   Docs-as-Code shall support the following document types:
 
@@ -388,8 +388,8 @@ Versioning
   :tags: Requirements
   :implemented: YES
   :version: 1
-  :satisfies: gd_req__req_structure[version==1]
-  :parent_covered: YES: Together with tool_req__docs_linkage
+  :satisfies: gd_req__req_structure[version==1], gd_req__process_management_build_blocks[version==1]
+  :parent_covered: YES: Together with tool_req__docs_linkage and the other type requirements
 
   Docs-as-Code shall support the following requirement types:
 
@@ -1058,7 +1058,7 @@ is described in the platform.
   :tags: Process / Other
   :implemented: YES
   :version: 1
-  :satisfies: gd_req__process_management_build_blocks_attr[version==1], gd_req__process_management_build_blocks_link[version==1]
+  :satisfies: gd_req__process_management_build_blocks[version==1], gd_req__process_management_build_blocks_attr[version==1], gd_req__process_management_build_blocks_link[version==1]
 
   Docs-as-Code shall support the following workflow types:
 
@@ -1070,7 +1070,7 @@ is described in the platform.
   :tags: Process / Other
   :implemented: YES
   :version: 1
-  :satisfies: gd_req__process_management_build_blocks_attr[version==1], gd_req__process_management_build_blocks_link[version==1]
+  :satisfies: gd_req__process_management_build_blocks[version==1], gd_req__process_management_build_blocks_attr[version==1], gd_req__process_management_build_blocks_link[version==1]
 
   Docs-as-Code shall support the following workproduct types:
 
@@ -1081,7 +1081,7 @@ is described in the platform.
   :tags: Process / Other
   :version: 1
   :implemented: YES
-  :satisfies: gd_req__process_management_build_blocks_attr[version==1], gd_req__process_management_build_blocks_link[version==1]
+  :satisfies: gd_req__process_management_build_blocks[version==1], gd_req__process_management_build_blocks_attr[version==1], gd_req__process_management_build_blocks_link[version==1]
 
   Docs-as-Code shall support the following requirement types:
 
@@ -1093,11 +1093,51 @@ is described in the platform.
   :tags: Process / Other
   :version: 1
   :implemented: YES
-  :satisfies: gd_req__process_management_build_blocks_attr[version==1], gd_req__process_management_build_blocks_link[version==1]
+  :satisfies: gd_req__process_management_build_blocks[version==1], gd_req__process_management_build_blocks_attr[version==1], gd_req__process_management_build_blocks_link[version==1]
 
   Docs-as-Code shall support the following requirement types:
 
   * Standard Workproduct (std_wp)
+
+
+.. tool_req:: Role Types
+  :id: tool_req__docs_role_types
+  :tags: Process / Other
+  :version: 1
+  :implemented: YES
+  :satisfies: gd_req__process_management_build_blocks[version==1]
+
+  Docs-as-Code shall support the following role types:
+
+  * Role (role)
+
+
+.. tool_req:: Process Description Types
+  :id: tool_req__docs_process_doc_types
+  :tags: Process / Other
+  :version: 1
+  :implemented: YES
+  :satisfies: gd_req__process_management_build_blocks[version==1]
+
+  Docs-as-Code shall support the following process description types:
+
+  * Getting Started (doc_getstrt)
+  * Concept Definition (doc_concept)
+
+
+.. tool_req:: Guidance Types
+  :id: tool_req__docs_guidance_types
+  :tags: Process / Other
+  :version: 1
+  :implemented: YES
+  :satisfies: gd_req__process_management_build_blocks[version==1]
+
+  Docs-as-Code shall support the following guidance types:
+
+  * Process Guideline (gd_guidl)
+  * Process Template (gd_temp)
+  * Process Checklist (gd_chklst)
+  * Process Method (gd_method)
 
 
 .. tool_req:: Decision Record Type
