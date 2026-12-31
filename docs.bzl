@@ -21,9 +21,9 @@ project's Needs are exported as a whole by ``needs_json``.
 Both macros accept ``external_needs``: Needs of other targets that their pages
 can link to. A ``docs()`` label there gives the Needs of that project as it is
 published. A ``docs_bundle`` label gives the Needs of that bundle's own
-pages. A bundle can associate itself with a
-repository's root docs configuration without depending on the root bundle's
-composed content.
+pages. A bundle can associate itself with the docs configuration of the
+project or bundle that mounts it, without depending on the content of that
+project or bundle.
 """
 
 # Multiple approaches are available to build the same documentation output:
@@ -65,6 +65,7 @@ load(
     "@score_docs_as_code//:bzl/bundle_rules.bzl",
     "collect_bundle_code_files",
     "create_bundle",
+    "declare_docs_bundle_config_target",
     "declare_docs_config_target",
     "external_docs_runfiles",
     "generate_code_target_sourcelinks",
@@ -252,14 +253,26 @@ def _resolve_external_needs_labels(external_needs):
             inventory_labels.append(_bundle_needs_inventory_label(label))
     return inventory_labels
 
+def _declare_config_visibility(name):
+    """Make the config target of ``name`` visible in its own repository only.
+
+    Bundles in all packages of the repository can name it in ``root_docs``.
+    """
+    config_visibility = _bundle_internal_target(name, "config_visibility")
+    native.package_group(
+        name = config_visibility,
+        packages = ["//..."],
+    )
+    return [":" + config_visibility]
+
 def _root_docs_config_label(root_docs):
-    """Map a public ``docs`` label to its internal config target.
+    """Map a public ``docs`` or ``docs_bundle`` label to its internal config target.
 
     ``root_docs`` is intentionally the user-facing label. The executable
     ``//:docs`` target may depend on the bundles that reference it, so using it
-    directly as a provider dependency would create a Bazel cycle. ``docs()``
-    publishes the provider on the sibling ``.__internal__.config`` target
-    instead; that target contains only scalar configuration and the metamodel.
+    directly as a provider dependency would create a Bazel cycle. Both macros
+    publish the provider on the sibling ``.__internal__.config`` target
+    instead; that target contains only plain values and the metamodel.
     """
     root_docs_label = str(root_docs)
     if ":" not in root_docs_label:
@@ -342,12 +355,11 @@ def _declare_docs_bundle(
       primary_need_id: Sphinx-Needs ID of the primary Need representing this
                        bundle. Other Needs may remain in the bundle; only this
                        Need receives bundle-level target metadata.
-      root_docs_config: Internal provider target for the root bundle's
-                         structured ``docs()`` configuration.
-      is_root_bundle: Whether this is the project root bundle. Root bundles
-                      retain the configured canonical project URL.
-                         Public callers provide the corresponding ``root_docs``
-                         label instead.
+      root_docs_config: Internal config target with the structured
+                        configuration of this bundle. Public callers provide
+                        the corresponding ``root_docs`` label instead.
+      is_root_bundle: Whether this is the project root bundle. A root bundle
+                      has no own Needs export; ``needs_json`` has its Needs.
       visibility: Target visibility.
       **kwargs: Additional attributes forwarded to the underlying rule.
     """
@@ -409,7 +421,6 @@ def _declare_docs_bundle(
         code_files = code_files,
         primary_need_id = primary_need_id,
         root_docs_config = root_docs_config,
-        is_root_bundle = is_root_bundle,
         visibility = visibility,
         **kwargs
     )
@@ -468,7 +479,6 @@ def _declare_docs_bundle(
         code_targets = code_targets,
         code_files = code_files,
         root_docs_config = root_docs_config,
-        is_root_bundle = is_root_bundle,
         visibility = visibility,
         tags = ["manual"],
     )
@@ -577,16 +587,30 @@ def docs_bundle(
     The declaration itself is delegated to the shared helper. Keeping this
     public entry point separate gives bundle-specific consumer targets a
     distinct home while allowing ``docs()`` to use the shared declaration for
-    the project root. ``root_docs`` associates the bundle with the root
-    documentation project's structured configuration, including
-    ``required_in_id``, without making it depend on the root bundle's composed
-    documentation sources.
+    the project root. ``root_docs`` names the ``docs()`` or ``docs_bundle``
+    target that mounts this bundle. The bundle inherits the structured
+    configuration of the project from there, including ``required_in_id``, and
+    learns where its pages are published. It does not depend on the
+    documentation sources of that target.
 
     ``external_needs`` takes the same values as in ``docs()``: the pages of
     this bundle can link to these Needs. Only the bundle's own Needs export
     loads them; they are not part of that export, and the bundle does not
     mount their pages.
     """
+
+    # The config target of this bundle inherits from the one of ``root_docs``.
+    # Bundles that this one mounts can in turn name it as their ``root_docs``.
+    root_docs_config = None
+    if root_docs != None:
+        root_docs_config = declare_docs_bundle_config_target(
+            name = _bundle_internal_target(name, "config"),
+            bundle = ":" + name,
+            root_docs_config = _root_docs_config_label(root_docs),
+            bundles = bundles,
+            visibility = _declare_config_visibility(name),
+        )
+
     bundle = _declare_docs_bundle(
         name = name,
         source_dir = source_dir,
@@ -596,7 +620,7 @@ def docs_bundle(
         bundles = bundles,
         code_targets = code_targets,
         primary_need_id = primary_need_id,
-        root_docs_config = _root_docs_config_label(root_docs) if root_docs != None else None,
+        root_docs_config = root_docs_config,
         visibility = visibility,
         **kwargs
     )
@@ -704,8 +728,7 @@ def docs(
                 configuration override.
       project_url: Optional project URL. Required with ``project`` when no
                    root ``conf.py`` exists; passed to Sphinx as a structured
-                   configuration override. The calling Bazel package path is
-                   appended relative to the workspace.
+                   configuration override.
       data: Additional files owned by this project's root ``:docs_bundle``.
         This is shorthand for declaring supporting/runtime files in that root
         bundle; mounted child content belongs in the child
@@ -797,18 +820,14 @@ def docs(
     bundle_config_metamodel = metamodel or Label(
         "@score_docs_as_code//src/extensions/score_metamodel:metamodel_yaml",
     )
-    config_visibility = _bundle_internal_target("docs", "config_visibility")
-    native.package_group(
-        name = config_visibility,
-        packages = ["//..."],
-    )
     root_docs_config = declare_docs_config_target(
         name = _bundle_internal_target("docs", "config"),
         project = project or module_name_without_prefix,
         project_url = project_url or "",
         required_in_id = module_name_without_prefix,
         metamodel = bundle_config_metamodel,
-        visibility = [":" + config_visibility],
+        bundles = bundles,
+        visibility = _declare_config_visibility("docs"),
     )
 
     # Convention in this macro: an optional Bazel label is named ``*_label``

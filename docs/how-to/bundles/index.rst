@@ -118,6 +118,30 @@ mounted bundles link to Needs of their host, move those Needs into a bundle
 of their own. The host mounts it next to the others, and the other bundles
 name it in ``external_needs``.
 
+.. _howto_import_single_bundle:
+
+Let other projects import a single bundle
+-----------------------------------------
+
+Another project can name the bundle itself in its ``external_needs`` instead
+of your whole project. Its links then need to know where you publish the
+bundle. Set ``root_docs`` to the target that mounts the bundle:
+
+.. code-block:: starlark
+
+   docs_bundle(
+       name = "docs",
+       source_dir = ".",
+       root_docs = "//:docs",
+       visibility = ["//visibility:public"],
+   )
+
+Your ``docs()`` target needs ``project_url``. A value in ``conf.py`` is not
+enough, because Bazel can not read it.
+
+For a bundle inside another bundle, ``root_docs`` names that other bundle. See
+the :ref:`root_docs reference <docs_bundle_root_docs>` for an example.
+
 Refresh the generated project configuration
 -------------------------------------------
 

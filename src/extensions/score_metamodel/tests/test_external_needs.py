@@ -119,7 +119,11 @@ def test_parse_external_needs_files_rejects_other_values(raw: str) -> None:
 
 
 def _write_inventory(
-    json_file: Path, *, project_url: str | None, need_ids: list[str]
+    json_file: Path,
+    *,
+    project_url: str | None,
+    need_ids: list[str],
+    published_mount: str | None = None,
 ) -> Path:
     """Write a minimal versioned Sphinx-Needs inventory."""
     data: dict[str, object] = {
@@ -130,6 +134,8 @@ def _write_inventory(
     }
     if project_url is not None:
         data["project_url"] = project_url
+    if published_mount is not None:
+        data["published_mount"] = published_mount
     json_file.parent.mkdir(parents=True, exist_ok=True)
     json_file.write_text(json.dumps(data), encoding="utf-8")
     return json_file
@@ -172,6 +178,33 @@ def test_inventory_files_and_directories_are_registered(
     assert _connect(monkeypatch, [json_file, directory]) == [
         {"base_url": "https://example.test/a/main", "json_path": str(json_file)},
         {"base_url": "/main", "json_path": str(directory / "needs.json")},
+    ]
+
+
+@add_test_properties(
+    partially_verifies=[],
+    test_type="interface-test",
+    derivation_technique="equivalence-classes",
+)
+def test_published_mount_is_added_to_the_base_url_and_encoded(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Links to a bundle go below its mount path, also with special characters.
+
+    An unencoded "#" would start the fragment of the link and cut off the page.
+    """
+    json_file = _write_inventory(
+        tmp_path / "feature.__internal__.needs_local" / "needs.json",
+        project_url="https://example.test/a",
+        need_ids=["REQ-A"],
+        published_mount="features/C# api",
+    )
+
+    assert _connect(monkeypatch, [json_file]) == [
+        {
+            "base_url": "https://example.test/a/main/features/C%23%20api",
+            "json_path": str(json_file),
+        },
     ]
 
 

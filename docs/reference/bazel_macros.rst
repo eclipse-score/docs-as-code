@@ -156,10 +156,10 @@ Minimal example (root ``BUILD``)
     the Needs of the whole project as it is published, including the bundles
     that it mounts. Links to them go to the pages where they are published.
   - A public ``docs_bundle`` target. It gives the Needs of that bundle's own
-    pages, not those of the bundles mounted below it. A bundle is not
-    published by itself, so links to its Needs can not go to the page where
-    a project mounts it. Prefer the ``docs()`` target of the project that
-    publishes them.
+    pages, not those of the bundles mounted below it. If the bundle declares
+    with ``root_docs`` which project or bundle mounts it, links to its Needs
+    go to the published pages. An unpublished bundle has no public link
+    destination.
   - ``:needs_json_file`` of a ``docs()`` project: the same Needs as its
     ``:docs``. Still accepted; prefer ``:docs``. ``:needs_json`` remains
     accepted as a deprecated form without a warning for now.
@@ -329,21 +329,55 @@ Signature: ``docs_bundle(name, source_dir = None, srcs = [], data = [], entry_do
    selected Need receives bundle-level target metadata. The ID is independent
    of the Bazel bundle target name.
 
-- ``root_docs`` (bazel label, optional)
-  Root documentation target whose structured project configuration and
-  metamodel are used by this bundle's standalone Needs export. For a root
-  documentation target declared in the same repository's root package, use
-  ``//:docs``. The reference is resolved to an internal configuration target,
-  so the bundle does not depend on the root bundle's composed content. It is
-  deliberately opt-in: standalone bundles otherwise keep their own local
-  configuration. The generated ``docs.__internal__.config`` target is an
-  implementation detail and is not part of the public target surface; it
-  publishes a structured provider for the bundle rule to consume.
-  This includes the effective ``required_in_id`` namespace; a bundle associated
-  with root docs cannot override it locally. A ``conf.py`` is never inherited.
+.. _docs_bundle_root_docs:
 
-  The root project's ``project_url`` is resolved for the declaring bundle by
-  appending its workspace-relative Bazel package path.
+- ``root_docs`` (bazel label, optional)
+  The ``docs()`` or ``docs_bundle`` target that mounts this bundle. The
+  bundle's standalone Needs export takes two things from it:
+
+  - The structured configuration of the project: its name, its metamodel and
+    the ``required_in_id`` namespace. The bundle can not override them. A
+    ``conf.py`` is never inherited.
+  - The published location of the bundle's pages: the ``project_url`` and the
+    ``mount_at`` path. External Needs links to the bundle go there. The
+    project must pass ``project_url`` to ``docs()``. If it is only in
+    ``conf.py``, the links have no public URL, and Bazel prints a message.
+
+  For a bundle that the project mounts directly, use the ``docs()`` target of
+  the project, for example ``//:docs``. For a nested bundle, use the
+  ``docs_bundle`` that mounts it. That bundle needs ``root_docs`` as well; the
+  paths of all levels are joined:
+
+  .. code-block:: python
+
+     # BUILD: the project publishes the feature at "features/thermal".
+     docs(
+         bundles = [{"bundle": "//thermal:docs", "mount_at": "features/thermal"}],
+         # ...
+     )
+
+     # thermal/BUILD: the feature mounts its component at "sensor".
+     docs_bundle(
+         name = "docs",
+         root_docs = "//:docs",
+         bundles = [{"bundle": "//thermal/sensor:docs", "mount_at": "sensor"}],
+         source_dir = ".",
+     )
+
+     # thermal/sensor/BUILD: published at "features/thermal/sensor".
+     docs_bundle(
+         name = "docs",
+         root_docs = "//thermal:docs",
+         source_dir = ".",
+     )
+
+  If the ``root_docs`` target does not list this bundle in its ``bundles``,
+  the bundle has no published URL, and Bazel prints a message. The ``bundles``
+  entry must name the bundle itself, not an ``alias`` of it.
+
+  The bundle reads only configuration from ``root_docs``. It does not depend
+  on the pages of that target. Without ``root_docs``, a bundle keeps its own
+  local configuration and has no published URL.
 
 - ``external_needs`` (list of bazel labels, optional)
   Needs that this bundle's pages can link to, but that other targets own;

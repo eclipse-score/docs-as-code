@@ -54,7 +54,7 @@ DocsBundleInfo = provider(
         # Structured Sphinx configuration for this bundle's standalone Needs
         # export. These are semantic values; the Sphinx ``--define`` list is
         # assembled only at the action boundary.
-        "config": "Structured project, URL, ID prefix, and metamodel configuration.",
+        "config": "Structured project, URL, ID prefix, metamodel, and published mount path.",
     },
 )
 
@@ -64,13 +64,30 @@ DocsBundleInfo = provider(
 # compose a child bundle, while that child still needs to read the root
 # project's configuration. A separate target avoids creating a dependency
 # cycle between the root bundle and its children.
+#
+# A ``docs_bundle`` with ``root_docs`` has such a target too. It takes the
+# values of the target that ``root_docs`` names and adds where that target
+# mounts the bundle. So the published path of a nested bundle builds up from
+# one config target to the next:
+#
+#   docs()                 project_url, mounts ":a" at "features/a"
+#     ^ root_docs
+#   docs_bundle(":a")      published at "features/a", mounts ":b" at "parts"
+#     ^ root_docs
+#   docs_bundle(":b")      published at "features/a/parts"
+#
+# The mounts are plain strings, not Bazel dependencies. So a bundle can look
+# up its path without a dependency on the pages of the project, which may be
+# generated from this very bundle.
 DocsConfigInfo = provider(
-    doc = "Structured configuration published by a repository's docs() root.",
+    doc = "Structured configuration published by a docs() root or a docs_bundle.",
     fields = {
         # This is the Starlark struct payload carried by the provider. The
         # target that publishes this provider is referenced through a Bazel
         # label; callers must first obtain the provider from that target.
-        "values": "Structured project, URL base, ID prefix, and metamodel configuration.",
+        # ``published_mount`` is None and ``project_url`` is empty when the
+        # bundle is not published.
+        "values": "Structured project, URL, ID prefix, metamodel, published mount path, and mounts (bundle label -> mount_at).",
     },
 )
 
@@ -182,18 +199,7 @@ def _parent_index_docname(mount_at):
     parent = mount_at.rsplit("/", 1)[0] if "/" in mount_at else ""
     return join_path(parent, "index")
 
-def _package_relative_project_url(base_url, package_path):
-    """Append a bundle's workspace-relative Bazel package to its project URL.
-
-    ``project_url`` identifies the documentation root represented by the
-    bundle. A bundle declared from a nested Bazel package therefore needs a
-    package-specific URL, while an empty root package keeps the configured URL
-    unchanged. The base URL is retained separately in ``DocsBundleInfo`` so a
-    child of a child does not append all ancestor package paths repeatedly.
-    """
-    return join_path(base_url, package_path)
-
-def sphinx_config_options(project, project_url = "", required_in_id = ""):
+def sphinx_config_options(project, project_url = "", required_in_id = "", published_mount = None):
     """Serialize semantic bundle configuration for the Sphinx action boundary."""
     options = [
         "--define=extensions=score_sphinx_bundle",
@@ -204,15 +210,20 @@ def sphinx_config_options(project, project_url = "", required_in_id = ""):
         options.append("--define=project_url=" + project_url)
     if required_in_id:
         options.append("--define=required_in_id=" + required_in_id)
+    if published_mount:
+        options.append("--define=published_mount=" + published_mount)
     return options
 
 def _docs_config_impl(ctx):
     """Publish the structured configuration for one ``docs()`` root."""
     return [DocsConfigInfo(values = struct(
         project = ctx.attr.project,
-        project_url_base = ctx.attr.project_url,
+        project_url = ctx.attr.project_url,
         required_in_id = ctx.attr.required_in_id,
         metamodel = ctx.file.metamodel,
+        # The pages of the root project itself are not below a mount.
+        published_mount = "",
+        mounts = ctx.attr.mounts,
     ))]
 
 _docs_config = rule(
@@ -225,9 +236,91 @@ _docs_config = rule(
             allow_single_file = True,
             mandatory = True,
         ),
+        "mounts": attr.string_dict(),
     },
     doc = "Internal structured configuration target for a docs() root.",
 )
+
+def _canonical_label(label):
+    """Give the full label of a target, as seen from the current BUILD file.
+
+    A bundle and the project that mounts it can write the same label in
+    different ways, for example ``:docs`` and ``//feature:docs``. The full
+    label is the same for both, so that a lookup finds it.
+    """
+    return str(native.package_relative_label(label))
+
+def _mounts_by_label(bundles):
+    """Map the full label of each entry in ``bundles`` to its ``mount_at``.
+
+    File targets in ``bundles`` are included as well: a macro can not see the
+    type of a target. That is harmless, because no bundle looks them up.
+    """
+    declarations = [_parse_bundle_declaration(bundle) for bundle in bundles]
+    return {
+        _canonical_label(declaration.bundle): declaration.mount_at
+        for declaration in declarations
+    }
+
+def _docs_bundle_config_impl(ctx):
+    """Publish the inherited configuration of a bundle, with its mount path."""
+    parent = ctx.attr.root_docs_config[DocsConfigInfo].values
+    if ctx.attr.bundle_label not in parent.mounts:
+        project_url = ""
+        published_mount = None
+
+        # buildifier: disable=print
+        print(("%s is not in the bundles of its root_docs, so links to its Needs have no " +
+               "public URL. If another docs_bundle mounts it, name that one in root_docs; " +
+               "it needs root_docs as well.") % ctx.attr.bundle_label)
+    elif parent.published_mount == None:
+        # Nothing below an unpublished bundle is published either.
+        project_url = ""
+        published_mount = None
+    else:
+        # ``project_url`` can be empty here. The path is still useful then: the
+        # check of the Need IDs reads it.
+        project_url = parent.project_url
+        published_mount = join_path(parent.published_mount, parent.mounts[ctx.attr.bundle_label])
+
+        # An empty parent path means that the parent is the ``docs()`` target.
+        # Bundles further down do not repeat the message.
+        if not project_url and not parent.published_mount:
+            # buildifier: disable=print
+            print(("Links to the Needs of %s have no public URL, because the docs() target in its " +
+                   "root_docs has no project_url. Bazel can not read a project_url from conf.py.") % ctx.attr.bundle_label)
+    return [DocsConfigInfo(values = struct(
+        project = parent.project,
+        project_url = project_url,
+        required_in_id = parent.required_in_id,
+        metamodel = parent.metamodel,
+        published_mount = published_mount,
+        mounts = ctx.attr.mounts,
+    ))]
+
+_docs_bundle_config = rule(
+    implementation = _docs_bundle_config_impl,
+    attrs = {
+        # The config target of the docs() or docs_bundle that mounts this one.
+        "root_docs_config": attr.label(providers = [DocsConfigInfo], mandatory = True),
+        # The key of this bundle in the mounts of ``root_docs_config``.
+        "bundle_label": attr.string(mandatory = True),
+        "mounts": attr.string_dict(),
+    },
+    doc = "Internal structured configuration target for a docs_bundle with root_docs.",
+)
+
+def declare_docs_bundle_config_target(name, bundle, root_docs_config, bundles, visibility = None):
+    """Declare the internal config target of a ``docs_bundle`` with ``root_docs``."""
+    _docs_bundle_config(
+        name = name,
+        bundle_label = _canonical_label(bundle),
+        root_docs_config = root_docs_config,
+        mounts = _mounts_by_label(bundles),
+        visibility = visibility,
+        tags = ["manual"],
+    )
+    return ":" + name
 
 def declare_docs_config_target(
         name,
@@ -235,6 +328,7 @@ def declare_docs_config_target(
         project_url,
         required_in_id,
         metamodel,
+        bundles = [],
         visibility = None):
     """Declare the internal config target addressed through ``root_docs``."""
     _docs_config(
@@ -243,6 +337,7 @@ def declare_docs_config_target(
         project_url = project_url,
         required_in_id = required_in_id,
         metamodel = metamodel,
+        mounts = _mounts_by_label(bundles),
         # The target is internal by naming convention, but bundles in nested
         # packages still need to consume its provider through ``root_docs``.
         visibility = visibility,
@@ -743,32 +838,14 @@ def _docs_bundle_impl(ctx):
         ],
     )
 
-    # A bundle associated with a root docs project inherits that project's
-    # structured configuration. The root config target is deliberately
+    # A bundle associated with a root docs project uses the configuration that
+    # its config target inherited from there. Config targets are deliberately
     # separate from the root bundle: the root bundle may compose this bundle,
     # so making the child depend on ``:docs_bundle`` would create a cycle.
     # The provider carries semantic values; Sphinx CLI options are assembled
     # later by the Needs action.
     if ctx.attr.root_docs_config:
-        root_config = ctx.attr.root_docs_config[DocsConfigInfo].values
-        project_url = root_config.project_url_base
-        if not ctx.attr.is_root_bundle:
-            # A reusable bundle represents the package in which it is
-            # declared, so its local Needs inventory gets a package-relative
-            # URL. The root bundle itself represents the configured project;
-            # keeping its canonical URL unchanged is required by consumers
-            # that import the root inventory as external Needs.
-            project_url = _package_relative_project_url(
-                root_config.project_url_base,
-                ctx.label.package,
-            )
-        bundle_config = struct(
-            project = root_config.project,
-            project_url = project_url,
-            project_url_base = root_config.project_url_base,
-            required_in_id = root_config.required_in_id,
-            metamodel = root_config.metamodel,
-        )
+        bundle_config = ctx.attr.root_docs_config[DocsConfigInfo].values
     else:
         # A standalone bundle has no repository-level configuration to inherit.
         # Use the owner-provided project name when an internal own-only
@@ -778,9 +855,9 @@ def _docs_bundle_impl(ctx):
         bundle_config = struct(
             project = ctx.attr.project_name or ctx.label.name,
             project_url = "",
-            project_url_base = "",
             required_in_id = "",
             metamodel = ctx.file.metamodel,
+            published_mount = None,
         )
 
     return [
@@ -838,10 +915,6 @@ _docs_bundle = rule(
             default = Label("@score_docs_as_code//src/extensions/score_metamodel:metamodel_yaml"),
         ),
         "root_docs_config": attr.label(providers = [DocsConfigInfo]),
-        # ``docs()`` marks its own bundle so its exported project URL stays at
-        # the configured canonical root. Standalone docs_bundle targets use
-        # their Bazel package as the relative URL suffix.
-        "is_root_bundle": attr.bool(default = False),
         # True for the own-only view of a bundle: its own pages, data and
         # assets, without child bundles and their files. The bundle's own
         # Needs build reads this view, so it exports only the bundle's own
@@ -864,7 +937,6 @@ def create_bundle(
         code_targets = [],
         code_files = None,
         root_docs_config = None,
-        is_root_bundle = False,
         project_name = None,
         own_only = False,
         visibility = None,
@@ -908,7 +980,6 @@ def create_bundle(
         code_targets = code_targets,
         code_files = code_files,
         root_docs_config = root_docs_config,
-        is_root_bundle = is_root_bundle,
         own_only = own_only,
         visibility = visibility,
         **kwargs
