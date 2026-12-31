@@ -20,6 +20,7 @@ import logging
 import os
 import shlex
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -38,7 +39,13 @@ from score_mounts._resolver import (
 )
 from src.docs_cli import sarif_summary
 from src.docs_cli.lcov_summary import generate_summary
-from src.helper_lib import Environment, get_runfiles_dir, ws_root_in_git_root
+from src.helper_lib import (
+    Environment,
+    find_git_root,
+    get_github_repo_info,
+    get_runfiles_dir,
+    ws_root_in_git_root,
+)
 from src.helper_lib.config import DocsCliConfig
 
 logger = logging.getLogger(__name__)
@@ -202,6 +209,59 @@ def _external_needs_files(config: DocsCliConfig) -> list[str]:
     return list(dict.fromkeys(paths))
 
 
+def _git_output(git_root: Path, *args: str) -> str:
+    """Return the output of a Git command, or an empty string if it fails."""
+    result = subprocess.run(
+        ["git", "-C", str(git_root), *args],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def resolve_documentation_metadata(
+    config: DocsCliConfig,
+) -> tuple[str, str]:
+    """Resolve the consuming repository name and documentation Git ref."""
+
+    repository = env.get("GITHUB_REPOSITORY", "")
+    git_root = find_git_root()
+
+    if repository:
+        doc_name = repository.rsplit("/", 1)[-1]
+    # Use the remote repository name when available.
+    elif git_root and _git_output(git_root, "remote"):
+        doc_name = get_github_repo_info(git_root).rsplit("/", 1)[-1]
+    elif git_root:
+        doc_name = git_root.name
+    elif config.ws_root:
+        doc_name = config.ws_root.name
+    else:
+        doc_name = ""
+
+    github_head_ref = env.get("GITHUB_HEAD_REF", "").strip()
+    github_ref = env.get("GITHUB_REF", "").strip()
+
+    if github_head_ref and github_ref.startswith("refs/pull/"):
+        doc_ref = github_head_ref
+    elif github_ref.startswith("refs/tags/"):
+        doc_ref = github_ref.removeprefix("refs/tags/")
+    elif github_ref.startswith("refs/heads/"):
+        doc_ref = github_ref.removeprefix("refs/heads/")
+    else:
+        doc_ref = ""
+
+    # Prefer the branch name, even when HEAD is also tagged.
+    if not doc_ref and git_root:
+        doc_ref = _git_output(git_root, "symbolic-ref", "--quiet", "--short", "HEAD")
+
+    # Fall back to an exact tag for detached HEAD.
+    if not doc_ref and git_root:
+        doc_ref = _git_output(git_root, "describe", "--tags", "--exact-match", "HEAD")
+    return doc_name, doc_ref
+
+
 def sphinx_arguments(
     config: DocsCliConfig,
 ) -> list[str]:
@@ -226,6 +286,15 @@ def sphinx_arguments(
         # configured); consumed by the score_mounts extension.
         f"--define=mounts_manifest={mounts_manifest or ''}",
     ]
+
+    doc_name, doc_ref = resolve_documentation_metadata(config)
+
+    base_arguments.extend(
+        [
+            f"--define=score_doc_name={doc_name}",
+            f"--define=score_doc_ref={doc_ref}",
+        ]
+    )
 
     if config.is_bazel_build:
         # The Bazel action declares ``output_dir`` as its output tree, and that

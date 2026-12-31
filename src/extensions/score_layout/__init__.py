@@ -53,6 +53,9 @@ _SOURCE_DEPENDENT_SIDEBAR_ITEMS = frozenset({"edit-this-page", "sourcelink"})
 def setup(app: Sphinx) -> dict[str, str | bool]:
     logger.debug("score_layout setup called")
 
+    app.add_config_value("score_doc_name", "", "html")
+    app.add_config_value("score_doc_ref", "", "html")
+
     app.connect("config-inited", update_config)
     # Run after the PyData theme creates its edit-URL callback so mounted pages
     # can replace the callback with a workspace-aware one.
@@ -81,10 +84,19 @@ def update_config(app: Sphinx, _config: Any):
         **html_options.return_html_context(app),
         **app.config.html_context,
     }
-    app.config.html_theme_options = {
-        **html_options.return_html_theme_options(app),
+    defaults = html_options.return_html_theme_options(app)
+    options: dict[str, Any] = {
+        **defaults,
         **app.config.html_theme_options,
     }
+
+    # A project with its own logo must keep its configuration.
+    options["logo"] = {
+        "text": defaults["logo"]["text"],
+        **options["logo"],
+    }
+
+    app.config.html_theme_options = options
 
     logger.debug(f"score_layout __file__: {__file__}")
 
