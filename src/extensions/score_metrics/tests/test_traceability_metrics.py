@@ -23,8 +23,9 @@ from sphinx_needs.need_item import NeedItem, NeedItemSourceExternal
 from sphinx_needs.views import NeedsView
 
 import score_metrics.traceability_metrics as metrics
-from score_metamodel import ScoreNeedType
+from score_metamodel import ScoreNeedType, register_score_need_types
 from score_metamodel.tests import need as make_need
+from score_metamodel.yaml_parser import load_metamodel_data
 
 
 @add_test_properties(
@@ -271,6 +272,148 @@ def test_calculate_test_metrics_counts_linked_tests_and_broken_refs() -> None:
     assert result["broken_references"] == [
         {"testcase": "TC_2", "missing_need": "REQ_404"}
     ]
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="equivalence-classes",
+)
+def test_calculate_verification_metrics_counts_per_component_and_category() -> None:
+    """Keep the status and verification counts for each component and category."""
+    needs: list[dict[str, Any]] = [
+        {"id": "comp__a", "type": "comp"},
+        {"id": "comp__b", "type": "comp"},
+        {
+            "id": "comp_req__fully",
+            "type": "comp_req",
+            "satisfied_by": ["comp__a", "comp__b"],
+            "status": "valid_inspected",
+            "fully_verifies_back": ["tc__a"],
+            "partially_verifies_back": ["tc__b"],
+        },
+        {
+            "id": "comp_req__partial",
+            "type": "comp_req",
+            "satisfied_by": ["comp__a"],
+            "status": "valid",
+            "partially_verifies_back": ["tc__b"],
+        },
+        {
+            "id": "comp_req__uncovered",
+            "type": "comp_req",
+            "satisfied_by": ["comp__a"],
+            "status": "invalid",
+        },
+        {
+            "id": "comp_arc_sta__a",
+            "type": "comp_arc_sta",
+            "belongs_to": ["comp__a"],
+            "status": "valid",
+            "fully_verifies_back": ["tc__a"],
+        },
+        {
+            "id": "comp_arc_dyn__a",
+            "type": "comp_arc_dyn",
+            "belongs_to": ["comp__a"],
+            "status": "draft",
+        },
+        {"id": "feat_req__ignored", "type": "feat_req", "satisfied_by": ["comp__a"]},
+        {"id": "comp_req__unassigned", "type": "comp_req", "status": "valid"},
+    ]
+    all_needs = cast(NeedsView, {need["id"]: need for need in needs})
+
+    assert metrics.calculate_verification_metrics(all_needs) == {
+        "comp__a": {
+            "requirements": {
+                "status": {"valid": 1, "valid_inspected": 1, "invalid": 1},
+                "coverage": {
+                    "fully_covered": 1,
+                    "partially_covered": 1,
+                    "not_covered": 1,
+                },
+            },
+            "architecture": {
+                "status": {"valid": 1, "valid_inspected": 0, "invalid": 0},
+                "coverage": {
+                    "fully_covered": 1,
+                    "partially_covered": 0,
+                    "not_covered": 1,
+                },
+            },
+        },
+        "comp__b": {
+            "requirements": {
+                "status": {"valid": 0, "valid_inspected": 1, "invalid": 0},
+                "coverage": {
+                    "fully_covered": 1,
+                    "partially_covered": 0,
+                    "not_covered": 0,
+                },
+            },
+            "architecture": {
+                "status": {"valid": 0, "valid_inspected": 0, "invalid": 0},
+                "coverage": {
+                    "fully_covered": 0,
+                    "partially_covered": 0,
+                    "not_covered": 0,
+                },
+            },
+        },
+    }
+
+
+@add_test_properties(
+    partially_verifies=["tool_req__docs_test_linkage_metrics"],
+    test_type="requirements-based",
+    derivation_technique="equivalence-classes",
+)
+@pytest.mark.parametrize(
+    ("requirement_types", "expected_types"),
+    [
+        ("", {"comp_req", "custom_req"}),
+        ("comp_req", {"comp_req"}),
+    ],
+)
+def test_calculate_full_need_metrics_uses_registered_requirement_types(
+    monkeypatch: pytest.MonkeyPatch,
+    requirement_types: str,
+    expected_types: set[str],
+) -> None:
+    """Discover registered requirement types unless an explicit filter overrides them."""
+    monkeypatch.setattr(metrics, "CALCULATED_METRICS", {})
+    app = MagicMock()
+    app.env = MagicMock(spec=BuildEnvironment)
+    needs_data = SphinxNeedsData(app.env)
+    for need in [
+        make_need(id="comp_req__local", type="comp_req"),
+        make_need(id="custom_req__local", type="custom_req"),
+        make_need(id="comp__local", type="comp"),
+    ]:
+        needs_data.add_need(need)
+    needs_data.needs_is_post_processed = True
+
+    app.config = SimpleNamespace(
+        score_metamodel_yaml=None,
+        score_metrics_requirement_types=requirement_types,
+        score_need_types=[],
+        needs_types=[],
+    )
+    metamodel = load_metamodel_data(None)
+    register_score_need_types(app, metamodel.needs_types)
+    custom_req = next(
+        need_type
+        for need_type in metamodel.needs_types
+        if need_type["directive"] == "comp_req"
+    ).copy()
+    custom_req.update(directive="custom_req", title="Custom requirement", prefix="CR")
+    register_score_need_types(app, [custom_req])
+
+    metrics.calculate_full_need_metrics(app, include_external=False)
+
+    result = metrics.CALCULATED_METRICS
+    assert set(result["metrics_by_type"]) == expected_types
+    assert result["overall_metrics"]["total"] == len(expected_types)
 
 
 @add_test_properties(
