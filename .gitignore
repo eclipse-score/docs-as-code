@@ -33,6 +33,7 @@ __pycache__/
 /consumer_test.log
 .clwb
 
-# AI
+# AI: local agent state stays untracked, the shared skills are versioned
 /.codex
-/.claude
+/.claude/*
+!/.claude/skills/
