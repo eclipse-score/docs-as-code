@@ -51,3 +51,20 @@ local_path_override(
     module_name = "score_tool_report_mounted",
     path = "tool_qualification_report/mounted_module",
 )
+
+# A docs_bundle() in a repository from use_repo_rule, mounted by the
+# external_bundle scenario. Bazel gives no module name in such a repository.
+spec_repo = use_repo_rule("//external_bundle:spec_repo.bzl", "spec_repo")
+
+spec_repo(
+    name = "repo_rule_spec",
+    index = "//external_bundle:spec/index.rst",
+)
+
+# The same files with docs() instead of docs_bundle(). docs() needs a module
+# name, so loading this repository fails with a clear message.
+spec_repo(
+    name = "repo_rule_docs",
+    as_docs = True,
+    index = "//external_bundle:spec/index.rst",
+)

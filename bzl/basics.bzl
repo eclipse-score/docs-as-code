@@ -14,10 +14,30 @@ def require_bazel_module_name():
     """Read the declaring module name while expanding a documentation macro."""
     module_name = native.module_name()
     if not module_name:
+        # Why a separate message: a repository from use_repo_rule or a module
+        # extension has no MODULE.bazel, so the user cannot add a name there.
+        repo_name = native.repo_name()
+        if repo_name:
+            fail(("docs() cannot get a Bazel module name in repository %r. " +
+                  "Use docs_bundle() there, and mount it from docs() in a named module.") % repo_name)
+
         # Bundle provenance needs the declaring module even when the root
         # module's canonical labels omit its repository name.
-        fail('docs() and docs_bundle() require a named Bazel module. Add module(name = "your_module") to MODULE.bazel.')
+        fail('docs() requires a named Bazel module. Add module(name = "your_module") to MODULE.bazel.')
     return module_name
+
+def bundle_provenance_name():
+    """Return the name that identifies the origin of a documentation bundle.
+
+    This is the module name. In a repository from ``use_repo_rule`` or from a
+    module extension, it is the canonical repository name, for example
+    ``+_repo_rules+external_spec``.
+    """
+
+    # Why the canonical repository name: Bazel gives no module name in such a
+    # repository. The canonical name is unique, and split_external_path()
+    # gives the same name for source links from that repository.
+    return native.module_name() or native.repo_name()
 
 def join_path(prefix, rest):
     """
