@@ -74,7 +74,8 @@ This section provides an overview of current process requirements and their clar
      gd_req__req_attr_uid[version==1],
      gd_req__tool_attr_uid[version==1],
      gd_req__arch_attribute_uid[version==1],
-     gd_req__saf_attr_uid[version==1]
+     gd_req__saf_attr_uid[version==1],
+     gd_req__process_management_build_blocks_check[version==1]
   :parent_covered: NO
 
   Docs-as-Code shall enforce that all Need IDs are globally unique across all included
@@ -337,7 +338,8 @@ Versioning
    gd_req__doc_attributes_manual[version==1],
    gd_req__change_attr_impact_safety[version==1],
    gd_req__doc_attr_status[version==1],
-  :parent_covered: YES
+   gd_req__process_management_build_blocks_check[version==1],
+  :parent_covered: NO: gd_req__process_management_build_blocks_check covers all process types
 
   Enforce that each Generic Document ``doc__*`` has the following attributes:
 
@@ -1058,7 +1060,7 @@ is described in the platform.
   :tags: Process / Other
   :implemented: YES
   :version: 1
-  :satisfies: gd_req__process_management_build_blocks_attr[version==1], gd_req__process_management_build_blocks_link[version==1]
+  :satisfies: gd_req__process_management_build_blocks_attr[version==1], gd_req__process_management_build_blocks_link[version==1], gd_req__process_management_build_blocks_check[version==1]
 
   Docs-as-Code shall support the following workflow types:
 
@@ -1070,7 +1072,7 @@ is described in the platform.
   :tags: Process / Other
   :implemented: YES
   :version: 1
-  :satisfies: gd_req__process_management_build_blocks_attr[version==1], gd_req__process_management_build_blocks_link[version==1]
+  :satisfies: gd_req__process_management_build_blocks_attr[version==1], gd_req__process_management_build_blocks_link[version==1], gd_req__process_management_build_blocks_check[version==1]
 
   Docs-as-Code shall support the following workproduct types:
 
@@ -1081,7 +1083,7 @@ is described in the platform.
   :tags: Process / Other
   :version: 1
   :implemented: YES
-  :satisfies: gd_req__process_management_build_blocks_attr[version==1], gd_req__process_management_build_blocks_link[version==1]
+  :satisfies: gd_req__process_management_build_blocks_attr[version==1], gd_req__process_management_build_blocks_link[version==1], gd_req__process_management_build_blocks_check[version==1]
 
   Docs-as-Code shall support the following requirement types:
 
@@ -1093,7 +1095,7 @@ is described in the platform.
   :tags: Process / Other
   :version: 1
   :implemented: YES
-  :satisfies: gd_req__process_management_build_blocks_attr[version==1], gd_req__process_management_build_blocks_link[version==1]
+  :satisfies: gd_req__process_management_build_blocks_attr[version==1], gd_req__process_management_build_blocks_link[version==1], gd_req__process_management_build_blocks_check[version==1]
 
   Docs-as-Code shall support the following requirement types:
 
